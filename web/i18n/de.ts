@@ -483,6 +483,7 @@ export default {
       slow: "Viel",
       split: "2. Teil",
     },
+    withPart: "Mit 2. Teil · die Korrektur aus der Prognose deckt ihn ab (geplant {units} {unit} um {time})",
   },
   entry: {
     addTitle: "Eintrag hinzufügen",
@@ -540,6 +541,9 @@ export default {
     saveSport: "Sport in Nightscout speichern",
     saveThis: "{what} speichern",
     saved: "{what} gespeichert",
+    secondPartOff: "2. Teil später",
+    secondPartOn: "2. Teil jetzt mit (geplant {units} {unit})",
+    secondPartTitle: "Offenen 2. Split-Teil mit dieser Dosis spritzen oder später",
     snackAlone: "Snack ohne Mahlzeit",
     snackOf: "Snack zu {meal} {time}",
     splitNoted: "2. Teil {units} {unit} vorgemerkt",

@@ -588,7 +588,13 @@ fn dose(
         "finger_mgdl": form.finger.map(|f| f.to_string()), "finger_at": form.inputs.at.map(|at| iso(&at)),
     });
     if has_carbs {
-        for key in ["fat_g", "protein_g", "surcharge_mode", "fpe_level"] {
+        for key in [
+            "fat_g",
+            "protein_g",
+            "surcharge_mode",
+            "fpe_level",
+            "second_part",
+        ] {
             request[key] = form.payload(key).cloned().unwrap_or(Value::Null);
         }
     }
@@ -973,6 +979,18 @@ pub struct EntryPlan {
     pub check_material: Value,
     /// The food entry this insulin completes instead of being saved on its own.
     pub merge: Option<MergeTarget>,
+    /// A dose with carbs that takes an open split's second part along (split::SECOND_PART_MARKER).
+    pub second_part: bool,
+}
+
+/// Whether a dose with carbs at `at` takes the open second part along (as the dose help offered it).
+fn takes_second_part(form: &Form, at: Instant) -> bool {
+    let Some(snapshot) = form.inputs.snapshot.as_ref().filter(|_| form.is_today()) else {
+        return false;
+    };
+    let choice = form.payload("second_part").and_then(Value::as_bool);
+    split::open_plan(&snapshot.treatments, at)
+        .is_some_and(|plan| split::with_second_part(&plan, at, choice))
 }
 
 /// What saving the entry stores, after the same checks the form shows. The adapter writes it.
@@ -1133,5 +1151,8 @@ pub fn save_plan(inputs: &Inputs) -> Res<SavePlan> {
         } else {
             None
         },
+        second_part: carbs > Decimal::ZERO
+            && insulin > Decimal::ZERO
+            && takes_second_part(&form, at),
     })))
 }

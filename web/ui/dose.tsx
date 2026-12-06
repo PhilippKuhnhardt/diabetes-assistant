@@ -327,7 +327,7 @@ export function DoseHelp({
       )}
       {withCarbs && help.split_plan && (
         <p class={css.doseFactor}>
-          {t("dose.openPart", {
+          {t(help.split_plan.with_part ? "dose.withPart" : "dose.openPart", {
             units: num(help.split_plan.units, 1),
             unit: UNIT.insulin,
             time: timeOnly(help.split_plan.due_at),

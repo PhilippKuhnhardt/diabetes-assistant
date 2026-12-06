@@ -695,6 +695,7 @@ export interface EntryPlan {
   same_dose: boolean;
   check_material: unknown;
   merge: MergeTarget | null;
+  second_part: boolean;
 }
 
 /** The food entry an insulin-only entry completes instead of being saved on its own (MERGE_MINUTES). (entry.rs) */
@@ -1310,6 +1311,7 @@ export interface SplitPlanView {
   due_at: string;
   state: string;
   latest_at: string;
+  with_part: boolean;
 }
 
 /** services.rs */

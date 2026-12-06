@@ -4,8 +4,13 @@
 //! hours, so the full dose up front means too much insulin early and too little late. The plan is stored with
 //! the meal entry in Nightscout (`[DASP:<IE>@<minutes>]`); any later rapid dose without carbs counts as its
 //! second part, which the dose help suggests from the current forecast next to the planned amount. Carbs
-//! eaten while it is open (a dessert) get a dose for themselves only: the forecast's rise stays with the
-//! second part.
+//! eaten while it is open choose whether their dose takes the second part along (`with_second_part`, user
+//! request 2026-12-06: holding the rise for every later snack left the second part out when a cappuccino in
+//! the afternoon was meant to carry it). The form preselects: in the first hour after the meal
+//! (`HOLD_RISE_MINUTES`, the hour from which the second part may be due early) the dose covers the new carbs
+//! only (a dessert) and the forecast's rise stays with the second part, which is not due yet; later the dose
+//! takes the forecast's rise, i.e. the second part, along. Such a dose is saved with `SECOND_PART_MARKER`
+//! and closes the plan; a dose for the carbs only leaves it open.
 //!
 //! When the second part fits best follows the glucose course: 60 to 105 min after the meal, glucose from
 //! 180 mg/dL rising by 15 mg/dL per 15 min or more means the carbs act faster or were more, so it is due
@@ -28,6 +33,11 @@ use serde::Serialize;
 pub const OPEN_AFTER_DUE_HOURS: i64 = 3;
 /// A dose this soon after the meal still belongs to its first part.
 pub const FIRST_PART_MINUTES: i64 = 15;
+/// Carbs dosed this soon after the meal leave the forecast's rise to the second part by default; later ones
+/// take it along.
+pub const HOLD_RISE_MINUTES: i64 = 60;
+/// Marks a dose with carbs that took the open second part along (in the entry's Nightscout note).
+pub const SECOND_PART_MARKER: &str = "[DASP2]";
 /// Early second part: from this long after the meal until EARLY_BEFORE_DUE before the planned time
 /// ...
 pub const EARLY_FROM_MINUTES: i64 = 60;
@@ -102,12 +112,12 @@ pub fn open_plan(treatments: &[Treatment], now: Instant) -> Option<Plan> {
     if now > due + Duration::hours(OPEN_AFTER_DUE_HOURS) {
         return None;
     }
-    // A dose with carbs of its own covers those carbs only, so the second part stays open.
+    // A dose with carbs covers those carbs only, so the second part stays open, unless it took it along.
     let injected = treatments.iter().any(|item| {
         meal.at + Duration::minutes(FIRST_PART_MINUTES) < item.at
             && item.at <= now
             && item.has_rapid_dose()
-            && item.carbs <= Decimal::ZERO
+            && (item.carbs <= Decimal::ZERO || item.notes.contains(SECOND_PART_MARKER))
     });
     if injected {
         return None;
@@ -117,6 +127,12 @@ pub fn open_plan(treatments: &[Treatment], now: Instant) -> Option<Plan> {
         units: split.units,
         due_at: due,
     })
+}
+
+/// Whether a dose with carbs takes the open second part along: the form's choice, else from an hour after
+/// the meal.
+pub fn with_second_part(plan: &Plan, now: Instant, choice: Option<bool>) -> bool {
+    choice.unwrap_or(now >= plan.meal_at + Duration::minutes(HOLD_RISE_MINUTES))
 }
 
 #[derive(Clone, Debug, Serialize)]

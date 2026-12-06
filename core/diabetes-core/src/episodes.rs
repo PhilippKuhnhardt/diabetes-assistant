@@ -31,7 +31,7 @@ pattern!(
 );
 pattern!(
     event_tag_re,
-    r"\[(?:DA[EM]:[a-f0-9-]{36}|DA2:(?:snack|meal|basal)|DASP:\d+(?:\.\d+)?@\d+|DAZ:\d+(?:\.\d+)?@\d+)\]"
+    r"\[(?:DA[EM]:[a-f0-9-]{36}|DA2:(?:snack|meal|basal)|DASP:\d+(?:\.\d+)?@\d+|DASP2|DAZ:\d+(?:\.\d+)?@\d+)\]"
 );
 pattern!(split_re, r"\[DASP:(\d+(?:\.\d+)?)@(\d+)\]");
 pattern!(surcharge_re, r"\[DAZ:(\d+(?:\.\d+)?)@(\d+)\]");
