@@ -2842,6 +2842,37 @@ class IntegrationTests(ServerTestCase):
         with self.assertRaises(urllib.error.HTTPError):
             self.request("/api/entry", method="POST", body={**body, "finger_mgdl": "5"})
 
+    def test_insulin_shortly_after_a_food_entry_without_insulin_completes_it(self):
+        # User request 2026-12-06: "Nur eintragen" and then "Nachspritzen" are one meal, not two entries.
+        self.request("/api/day?date=2026-09-23")
+        food = {"day": "2026-09-23", "at": "2026-09-23T07:00:00Z", "mode": "meal", "carbs": "60", "insulin": ""}
+        self.request("/api/entry", method="POST", body=food)
+        dose = {**food, "at": "2026-09-23T07:10:00Z", "carbs": "", "insulin": "4"}
+        preview = self.request("/api/entry/preview", method="POST", body=dose)
+        self.assertEqual(Decimal(preview["merge"]["carbs"]), Decimal(60))
+        saved = self.request("/api/entry", method="POST", body=dose)
+        self.assertEqual((saved["id"], saved["merged"]["at"]), (None, "2026-09-23T07:00:00+00:00"))
+        self.assertEqual(len(FakeNightscout.treatments), 1)
+        meal = FakeNightscout.treatments[0]
+        self.assertEqual((meal["eventType"], meal["carbs"], meal["insulin"]), ("Meal Bolus", 60, 4))
+        self.assertIn(f"[DAM:{saved['event_id']}]", meal["notes"])
+        self.assertEqual([(row["carbs"], row["insulin"]) for row in saved["day_view"]["timeline"]], [(60, 4)])
+        # Sent again (kept offline): nothing changes.
+        self.request("/api/entry", method="POST", body={**dose, "event_id": saved["event_id"]})
+        self.assertEqual((len(FakeNightscout.treatments), FakeNightscout.treatments[0]["insulin"]), (1, 4))
+        # Undo takes the insulin out of the meal again.
+        self.request(
+            "/api/entry/unmerge",
+            method="POST",
+            body={"id": saved["merged"]["id"], "day": "2026-09-23", "event_id": saved["event_id"], "units": "4"},
+        )
+        meal = FakeNightscout.treatments[0]
+        self.assertEqual((meal["insulin"], "[DAM:" in meal["notes"]), (0, False))
+        # Later than 15 minutes the insulin is its own entry.
+        late = self.request("/api/entry", method="POST", body={**dose, "at": "2026-09-23T07:16:00Z"})
+        self.assertEqual((late["kind"], late["merged"]), ("correction", None))
+        self.assertEqual(len(FakeNightscout.treatments), 2)
+
     def test_tapped_suggestion_is_saved_only_while_it_is_still_current(self):
         self.request("/api/settings")
         now = datetime.now(UTC)

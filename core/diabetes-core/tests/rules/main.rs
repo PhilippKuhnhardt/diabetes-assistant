@@ -10,6 +10,7 @@ mod correction_check;
 mod correction_scale;
 mod day;
 mod dosing;
+mod entry;
 mod episodes;
 mod forecast;
 mod fpe;

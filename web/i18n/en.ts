@@ -525,6 +525,8 @@ export default {
     },
     loseConfirm: "Data will be lost: the unfinished entry is not saved. Close anyway?",
     mealTaken: "({meal} already entered today)",
+    mergeHint: "Completes the {time} entry ({carbs} g)",
+    merged: "{units} {unit} added to the {time} entry ({carbs} g)",
     minutes: "minutes",
     more: "More …",
     morePlaces: "More places",
@@ -553,6 +555,7 @@ export default {
     sportKind: "Kind of exercise",
     time: "Time (24 h)",
     timeChip: "Time: {time}",
+    unmerged: "Insulin taken out of the entry again",
   },
   entryKind: {
     basal: "Basal",

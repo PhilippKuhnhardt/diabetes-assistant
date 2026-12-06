@@ -519,6 +519,8 @@ export default {
     },
     loseConfirm: "Daten gehen verloren: Der angefangene Eintrag wird nicht gespeichert. Trotzdem schließen?",
     mealTaken: "({meal} heute schon eingetragen)",
+    mergeHint: "Ergänzt Eintrag {time} ({carbs} g)",
+    merged: "{units} {unit} zum Eintrag {time} ({carbs} g) ergänzt",
     minutes: "Minuten",
     more: "Weitere …",
     morePlaces: "Weitere Orte",
@@ -547,6 +549,7 @@ export default {
     sportKind: "Sportart",
     time: "Zeitpunkt (24 h)",
     timeChip: "Zeit: {time}",
+    unmerged: "Insulin wieder aus dem Eintrag genommen",
   },
   entryKind: {
     basal: "Basal",

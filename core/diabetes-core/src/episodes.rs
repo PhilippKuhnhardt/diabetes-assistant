@@ -31,7 +31,7 @@ pattern!(
 );
 pattern!(
     event_tag_re,
-    r"\[(?:DAE:[a-f0-9-]{36}|DA2:(?:snack|meal|basal)|DASP:\d+(?:\.\d+)?@\d+|DAZ:\d+(?:\.\d+)?@\d+)\]"
+    r"\[(?:DA[EM]:[a-f0-9-]{36}|DA2:(?:snack|meal|basal)|DASP:\d+(?:\.\d+)?@\d+|DAZ:\d+(?:\.\d+)?@\d+)\]"
 );
 pattern!(split_re, r"\[DASP:(\d+(?:\.\d+)?)@(\d+)\]");
 pattern!(surcharge_re, r"\[DAZ:(\d+(?:\.\d+)?)@(\d+)\]");
@@ -42,6 +42,8 @@ pattern!(
 );
 pattern!(certainty_re, r"\[DAQ:(weighed|known|unsure)\]");
 pattern!(dae_re, r"\[DAE:([a-f0-9-]{36})\]");
+// The event id of an insulin-only entry merged into this food entry (entry.rs MERGE_MINUTES).
+pattern!(merge_re, r"\[DAM:([a-f0-9-]{36})\]");
 pattern!(snack_mark_re, r"\s*\[DA2:snack\]");
 pattern!(episode_id_re, r"^[a-f0-9-]{36}$");
 

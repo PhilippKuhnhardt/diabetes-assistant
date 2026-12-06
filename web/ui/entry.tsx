@@ -235,6 +235,11 @@ function EntryChips({ form, s, refs, timeOpen }: Part & { timeOpen: boolean }) {
           })}
         </button>
       )}
+      {preview?.merge && (
+        <span id="entry-merge-chip" class="chip">
+          {t("entry.mergeHint", { time: timeOnly(preview.merge.at), carbs: num(Number(preview.merge.carbs), 0) })}
+        </span>
+      )}
       {close && (
         <button
           type="button"

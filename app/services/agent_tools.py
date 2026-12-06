@@ -616,13 +616,17 @@ def save_entry(args: SaveEntryArgs) -> dict:
         "kind": saved["kind"],
         "event_id": saved["event_id"],
         "id": saved["id"],
+        # Insulin within 15 min of a food entry without insulin completes that entry (core entry.rs MERGE_MINUTES).
+        "merged_into": saved["merged"],
         "carbs_g": saved["carbs"],
         "insulin_units": saved["insulin"],
         "split_second_part_units": saved["split_units"],
         "split_due_at": _local(split_due),
         "basal": saved["basal"],
         "basal_error": saved["basal_error"],
-        "entry": next((item for item in _entries(current) if item["id"] == saved["id"]), None),
+        "entry": next(
+            (item for item in _entries(current) if item["id"] == (saved["merged"] or {}).get("id", saved["id"])), None
+        ),
     }
 
 

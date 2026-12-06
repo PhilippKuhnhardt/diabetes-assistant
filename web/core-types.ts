@@ -480,6 +480,15 @@ export type EditKind = {
   insulin: string;
 };
 
+/** The food entry's record with the merged insulin. `write` is false when the insulin is in it already (the same entry sent twice, e.g. kept offline and sent again). (diary.rs) */
+export interface Merged {
+  record: Record<string, unknown>;
+  write: boolean;
+  event_type: string;
+  insulin: string;
+  notes: string;
+}
+
 /** Changes to a sport session's own effect and duration; only what changed is set. (diary.rs) */
 export interface SportChanges {
   reset?: boolean;
@@ -685,6 +694,15 @@ export interface EntryPlan {
   tapped: boolean;
   same_dose: boolean;
   check_material: unknown;
+  merge: MergeTarget | null;
+}
+
+/** The food entry an insulin-only entry completes instead of being saved on its own (MERGE_MINUTES). (entry.rs) */
+export interface MergeTarget {
+  id: string;
+  event_id: string;
+  at: string;
+  carbs: string;
 }
 
 /** Everything the entry form shows for the values typed so far. (entry.rs) */
@@ -697,6 +715,7 @@ export interface Preview {
   place: unknown;
   on_board: OnBoardView | null;
   dose: Dose;
+  merge: MergeTarget | null;
 }
 
 /** What saving the entry stores. A blood glucose value alone is only that check. (entry.rs) */

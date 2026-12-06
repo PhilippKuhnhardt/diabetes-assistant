@@ -925,6 +925,10 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
             &serde_json::from_value(args.clone())
                 .map_err(|error| CoreError::Value(format!("inputs: {error}")))?,
         )?),
+        "diary.merge_insulin" => out(crate::diary::merge_insulin(
+            &serde_json::from_value(args.clone())
+                .map_err(|error| CoreError::Value(format!("inputs: {error}")))?,
+        )?),
         "diary.edit_kind" => out(crate::diary::edit_kind(&a.get::<Value>("payload")?)?),
         "diary.sport_changes" => out(crate::diary::sport_changes(
             &a.get::<Value>("payload")?,

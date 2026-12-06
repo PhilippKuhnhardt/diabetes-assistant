@@ -246,6 +246,8 @@ export interface EntrySaved {
   kind: string;
   event_id: string;
   id: string | null;
+  /** The food entry the insulin completed instead of being saved on its own (core entry.rs MERGE_MINUTES). */
+  merged: { id: string; at: string; carbs: string } | null;
   split_units: string | null;
   carbs: string;
   insulin: string;

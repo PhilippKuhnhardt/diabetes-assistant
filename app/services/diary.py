@@ -141,6 +141,47 @@ def save_diary_treatment(payload: dict) -> dict:
     return {"id": record_id or None, "event_id": event_id, "day": day}
 
 
+def merge_insulin(record_id: str, day: str, units, event_id: str, undo: bool = False) -> bool:
+    """Add an insulin-only entry to the food entry it completes (core entry.rs MERGE_MINUTES), or take it out
+    again. False when the food entry cannot take it any more; the insulin is then saved on its own."""
+    _, settings = config.get_settings()
+    start, end = local_day_range(day, settings["timezone"])
+    _, records = nightscout.fetch_range(start, end)
+    existing = next((item for item in records if str(item.get("_id")) == record_id), None)
+    if existing is None:
+        return False
+    merged = core.call("diary.merge_insulin", existing=existing, units=units, event_id=event_id, undo=undo)
+    if merged is None:
+        return False
+    if merged["write"]:
+        nightscout.update_treatment(record_id, merged["record"])
+        _, confirmed = nightscout.fetch_range(start, end)
+        saved = next((item for item in confirmed if str(item.get("_id")) == record_id), None)
+        if (
+            saved is None
+            or saved.get("eventType") != merged["event_type"]
+            or calculation.dec(saved.get("insulin") or 0) != calculation.dec(merged["insulin"])
+            or str(saved.get("notes") or "") != merged["notes"]
+        ):
+            raise nightscout.NightscoutError(tr("Nightscout hat die Änderung nicht bestätigt"))
+        mirror.delete_cached_treatment(record_id)
+    return True
+
+
+def unmerge_insulin(payload: dict) -> dict:
+    """The toast's undo of an insulin entry that completed a food entry: the food entry loses it again."""
+    if not nightscout.is_configured():
+        raise ValueError(tr("Zuerst Nightscout verbinden"))
+    record_id, day, event_id = payload.get("id"), payload.get("day"), payload.get("event_id")
+    if not all(isinstance(value, str) and 0 < len(value) <= 200 for value in (record_id, day, event_id)):
+        raise ValueError(tr("Ungültiger Eintrag"))
+    assert isinstance(record_id, str) and isinstance(day, str) and isinstance(event_id, str)
+    date.fromisoformat(day)
+    if not merge_insulin(record_id, day, payload.get("units"), event_id, undo=True):
+        raise ValueError(tr("Eintrag in Nightscout nicht gefunden"))
+    return {"id": record_id}
+
+
 def edit_entry(payload: dict) -> dict:
     """A saved entry changed on its card (web/ui/entry-card.tsx). The card sends what it shows, as the entry
     form does; the kind follows from the entry's kind (`original_kind`) and the new values (core diary.rs

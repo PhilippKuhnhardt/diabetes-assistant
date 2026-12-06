@@ -143,6 +143,7 @@ POST_ROUTES = {
     "/api/basal": basal.save_basal,
     "/api/basal/delete": basal.delete_basal_entry,
     "/api/treatment/delete": diary.delete_treatment,
+    "/api/entry/unmerge": diary.unmerge_insulin,
     "/api/settings": settings.save_settings,
     "/api/notifications": notifications.set_enabled,
     "/api/notifications/test": notifications.send_test,

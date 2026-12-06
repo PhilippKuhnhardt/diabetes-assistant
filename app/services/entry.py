@@ -94,6 +94,7 @@ def save(payload: dict) -> dict:
                 "kind": "finger",
                 "event_id": event_id,
                 "id": None,
+                "merged": None,
                 "split_units": None,
                 "carbs": "0",
                 "insulin": "0",
@@ -108,6 +109,26 @@ def save(payload: dict) -> dict:
         raise DoseChanged(DOSE_CHANGED)
     kind, carbs, insulin = plan["kind"], calculation.dec(plan["carbs"]), calculation.dec(plan["insulin"])
     split_units = plan["split_units"]
+    merge = plan["merge"]
+    if merge and nightscout.is_configured():
+        # Insulin close to a food entry without insulin completes it (core entry.rs MERGE_MINUTES).
+        event_id = str(uuid.UUID(str(payload.get("event_id") or uuid.uuid4())))
+        day = at.astimezone(local_zone(inputs["settings"]["timezone"])).date().isoformat()
+        if diary.merge_insulin(merge["id"], day, str(insulin), event_id):
+            return {
+                "day": day,
+                "kind": kind,
+                "event_id": event_id,
+                "id": None,
+                "merged": {"id": merge["id"], "at": merge["at"], "carbs": merge["carbs"]},
+                "split_units": None,
+                "carbs": "0",
+                "insulin": str(insulin),
+                "finger_mgdl": str(finger) if finger is not None else None,
+                "basal": None,
+                "basal_error": None,
+                "day_view": day_view.with_checks(day_view.day_payload(day)),
+            }
     saved = diary.save_diary_treatment(
         {
             "kind": kind,
@@ -167,6 +188,7 @@ def save(payload: dict) -> dict:
         "kind": kind,
         "event_id": saved["event_id"],
         "id": treatment and treatment["id"],
+        "merged": None,
         "split_units": split_units,
         "carbs": str(carbs),
         "insulin": str(insulin),

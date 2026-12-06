@@ -326,6 +326,10 @@ pub fn record(inputs: &Inputs) -> Res<DiaryRecord> {
         {
             notes += &format!(" {}", &legacy[0]);
         }
+        // Insulin entries merged into it stay recognisable after a card edit (entry.rs MERGE_MINUTES).
+        for kept in episodes::merge_re().find_iter(&old_notes) {
+            notes += &format!(" {}", kept.as_str());
+        }
         (event_type, notes)
     };
     let mut record = existing.cloned().unwrap_or_default();
@@ -443,6 +447,100 @@ pub fn edit_kind(payload: &Value) -> Res<EditKind> {
         carbs,
         insulin: units,
     })
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct MergeInputs {
+    /// The food entry's Nightscout record.
+    pub existing: Map<String, Value>,
+    /// The insulin of the entry merged into it, and that entry's event id.
+    pub units: Decimal,
+    pub event_id: String,
+    /// Take a merged entry out again (the toast's undo).
+    #[serde(default)]
+    pub undo: bool,
+}
+
+/// The food entry's record with the merged insulin. `write` is false when the insulin is in it already
+/// (the same entry sent twice, e.g. kept offline and sent again).
+#[derive(Clone, Debug, Serialize)]
+pub struct Merged {
+    pub record: Map<String, Value>,
+    pub write: bool,
+    pub event_type: String,
+    pub insulin: Decimal,
+    pub notes: String,
+}
+
+/// An insulin-only entry completing a food entry that has no insulin yet (entry.rs MERGE_MINUTES), or taken
+/// out of it again. The food entry gets the units and the mark `[DAM:<event id>]`; a snack without insulin
+/// becomes a snack bolus and back. None when the entry cannot take it (it has insulin by now, is no diary
+/// meal or snack, or holds no such merge to undo): then the insulin is saved on its own.
+pub fn merge_insulin(inputs: &MergeInputs) -> Res<Option<Merged>> {
+    if !(Decimal::ZERO < inputs.units && inputs.units <= MAX_UNITS) {
+        return Err(invalid(t("Ungültige Insulinmenge")));
+    }
+    if !episodes::episode_id_re().is_match(&inputs.event_id) {
+        return Err(invalid(t("Ungültiger Eintrag")));
+    }
+    let existing = &inputs.existing;
+    let text = |key: &str| {
+        existing
+            .get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    let (event_type, notes) = (text("eventType"), text("notes"));
+    let carbs = amount(existing.get("carbs")).unwrap_or_default();
+    let insulin = amount(existing.get("insulin")).unwrap_or_default();
+    let snack = notes.contains("[DA2:snack]");
+    let food = event_type == "Meal Bolus"
+        || (snack && ["Carb Correction", "Snack Bolus"].contains(&event_type.as_str()));
+    if !food || carbs <= Decimal::ZERO || episodes::event_id(&notes).is_none() {
+        return Ok(None);
+    }
+    let mark = format!("[DAM:{}]", inputs.event_id);
+    let holds = notes.contains(&mark);
+    let (insulin, notes, write) = if inputs.undo {
+        if !holds {
+            return Ok(None);
+        }
+        let left = (insulin - inputs.units).max(Decimal::ZERO);
+        let notes = notes.replace(&format!(" {mark}"), "").replace(&mark, "");
+        (left, notes.trim().to_string(), true)
+    } else if holds {
+        (insulin, notes, false)
+    } else if insulin.is_zero() {
+        (
+            inputs.units,
+            format!("{notes} {mark}").trim().to_string(),
+            true,
+        )
+    } else {
+        return Ok(None);
+    };
+    let event_type = if event_type == "Meal Bolus" {
+        event_type
+    } else if insulin > Decimal::ZERO {
+        "Snack Bolus".to_string()
+    } else {
+        "Carb Correction".to_string()
+    };
+    let mut record = existing.clone();
+    record.insert("eventType".into(), json!(event_type));
+    record.insert(
+        "insulin".into(),
+        json!(unit_text(insulin).to_f64().unwrap_or(0.0)),
+    );
+    record.insert("notes".into(), json!(notes));
+    Ok(Some(Merged {
+        record,
+        write,
+        event_type,
+        insulin,
+        notes,
+    }))
 }
 
 /// Changes to a sport session's own effect and duration; only what changed is set.

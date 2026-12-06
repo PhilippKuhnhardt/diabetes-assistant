@@ -62,6 +62,7 @@
  "day.meal_review": {},
  "day.with_checks": {},
  "diary.edit_kind": {},
+ "diary.merge_insulin": {},
  "diary.record": {
   "$.record.created_at": [
    "str"

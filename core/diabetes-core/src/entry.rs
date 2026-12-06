@@ -25,6 +25,11 @@ use serde_json::{Value, json};
 pub const MODES: [&str; 3] = ["meal", "exercise", "basal"];
 /// fast / slow: the ends of a correction without food after a recent meal; they take the cautious option's place there.
 pub const DOSE_VARIANTS: [&str; 5] = ["fast", "normal", "slow", "cautious", "carbs"];
+/// An insulin-only entry this close to a food entry still without insulin completes that entry (user decision
+/// 2026-12-06): "Nur eintragen" and then "Nachspritzen" save the food and its dose as two entries a few minutes
+/// apart, which the day showed as a snack without insulin and a separate correction. The food entry keeps its
+/// time, so the dose moves by at most this much; within it the effect curves barely differ.
+pub const MERGE_MINUTES: i64 = 15;
 /// The planned second part of a split bolus, offered as its own option while it is open.
 pub const SPLIT_VARIANT: &str = "split";
 /// The fields a shown suggestion depends on; saving a tapped suggestion re-checks them together with the shown
@@ -778,6 +783,68 @@ fn on_board(form: &Form, dose: &Dose) -> Option<OnBoardView> {
         .and_then(|result| result.on_board)
 }
 
+/// The food entry an insulin-only entry completes instead of being saved on its own (MERGE_MINUTES).
+#[derive(Clone, Debug, Serialize)]
+pub struct MergeTarget {
+    /// The Nightscout id and the app's event id of the food entry.
+    pub id: String,
+    pub event_id: String,
+    pub at: String,
+    pub carbs: Decimal,
+}
+
+/// The closest diary food entry without insulin within MERGE_MINUTES of an insulin-only entry: a main meal or
+/// a snack (carb entries of other tools and hypo carbs stay apart). A note typed with the insulin keeps it
+/// on its own, so the note is not lost.
+fn merge_target(form: &Form) -> Option<MergeTarget> {
+    let at = form.inputs.at?;
+    let payload = &form.inputs.payload;
+    let insulin = amount(payload.get("insulin")).ok().flatten()?;
+    if form.mode != "meal"
+        || form.carbs.is_some_and(|c| c > Decimal::ZERO)
+        || insulin <= Decimal::ZERO
+        || text_of(payload.get("notes")).is_some_and(|note| !note.is_empty())
+    {
+        return None;
+    }
+    let target = |item: &Treatment, event_id: String| MergeTarget {
+        id: item.id.clone(),
+        event_id,
+        at: iso(&item.at),
+        carbs: item.carbs,
+    };
+    // The same entry sent again (kept offline) finds the food entry it already completed.
+    if let Some(sent) = text_of(payload.get("event_id")).filter(|id| !id.is_empty()) {
+        let mark = format!("[DAM:{sent}]");
+        if let Some(item) = form
+            .inputs
+            .treatments
+            .iter()
+            .find(|i| i.notes.contains(&mark))
+        {
+            return episodes::event_id(&item.notes).map(|event_id| target(item, event_id));
+        }
+    }
+    let reach = Duration::minutes(MERGE_MINUTES);
+    form.inputs
+        .treatments
+        .iter()
+        .filter(|item| {
+            item.carbs > Decimal::ZERO
+                && item.insulin.is_zero()
+                && !item.id.is_empty()
+                && (item.event_type == "Meal Bolus"
+                    || (item.event_type == "Carb Correction" && item.notes.contains("[DA2:snack]")))
+                && (item.at - at).abs() <= reach
+        })
+        .filter_map(|item| {
+            let event_id = episodes::event_id(&item.notes)?;
+            Some((item, event_id))
+        })
+        .min_by_key(|(item, _)| ((item.at - at).abs(), std::cmp::Reverse(item.at)))
+        .map(|(item, event_id)| target(item, event_id))
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct DayTypeView {
     pub value: Option<DayType>,
@@ -796,6 +863,8 @@ pub struct Preview {
     pub place: Value,
     pub on_board: Option<OnBoardView>,
     pub dose: Dose,
+    /// The food entry the typed insulin will complete.
+    pub merge: Option<MergeTarget>,
 }
 
 /// Everything the entry form shows for the values typed so far.
@@ -831,6 +900,7 @@ pub fn preview(inputs: &Inputs) -> Res<Preview> {
         },
         on_board: on_board(&form, &dose),
         dose,
+        merge: merge_target(&form),
     })
 }
 
@@ -901,6 +971,8 @@ pub struct EntryPlan {
     pub tapped: bool,
     pub same_dose: bool,
     pub check_material: Value,
+    /// The food entry this insulin completes instead of being saved on its own.
+    pub merge: Option<MergeTarget>,
 }
 
 /// What saving the entry stores, after the same checks the form shows. The adapter writes it.
@@ -1056,5 +1128,10 @@ pub fn save_plan(inputs: &Inputs) -> Res<SavePlan> {
         check_material: view
             .map(|v| v.check_material.clone())
             .unwrap_or(Value::Null),
+        merge: if kind == "correction" {
+            merge_target(&form)
+        } else {
+            None
+        },
     })))
 }

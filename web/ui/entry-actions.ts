@@ -41,6 +41,7 @@ import {
   num,
   positionDenied,
   post,
+  timeOnly,
   toast,
   toInstant,
   UNIT,
@@ -492,6 +493,35 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
       const restore = { day: result.day, time: s.at, carbs: s.carbs, insulin: s.insulin, notes: s.notes };
       reset();
       await props().onSaved(result, result.day_view);
+      const merged = result.merged;
+      if (merged) {
+        // The insulin completed a food entry: undo takes it out again instead of deleting that entry.
+        const unmerge = async () => {
+          try {
+            await post("/api/entry/unmerge", {
+              id: merged.id,
+              day: result.day,
+              event_id: result.event_id,
+              units: result.insulin,
+            });
+            if (props().day === result.day) await props().onReloadDay();
+            toast(t("entry.unmerged"));
+          } catch (error) {
+            toast(errorText(error), true);
+          }
+        };
+        toast(
+          t("entry.merged", {
+            units: num(insulin, 2),
+            unit: UNIT.insulin,
+            time: timeOnly(merged.at),
+            carbs: num(Number(merged.carbs), 0),
+          }),
+          false,
+          { label: t("common.undo"), run: unmerge },
+        );
+        return;
+      }
       const basal = result.basal;
       const undo = async () => {
         if (basal) await deleteBasal(basal.id).catch(error => toast(errorText(error), true));
