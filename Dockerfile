@@ -14,7 +14,7 @@ COPY scripts ./scripts
 COPY web ./web
 RUN pnpm build
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     APP_HOST=0.0.0.0 APP_PORT=8765 APP_DB=/data/app.sqlite3
 WORKDIR /srv/app
