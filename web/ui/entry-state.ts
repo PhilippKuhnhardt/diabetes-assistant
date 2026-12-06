@@ -55,6 +55,8 @@ export interface FormState {
   sportFx: SportFields;
   entryAs: "meal" | "snack" | null;
   split: boolean | null;
+  /** With carbs while a split is open: whether the dose takes its second part along (null: the server's preselection). */
+  secondPart: boolean | null;
   closeMeal: boolean;
   /** A place id, "none" for no place on purpose, undefined while the server's suggestion holds. */
   place: number | "none" | undefined;
@@ -106,6 +108,7 @@ export function blank(kind: EntryKind = "meal"): FormState {
     sportFx: sportFields(null),
     entryAs: null,
     split: null,
+    secondPart: null,
     closeMeal: false,
     place: undefined,
     agent: null,
@@ -239,6 +242,7 @@ export function previewBody(s: FormState, at: FormDay) {
     as: s.entryAs || null,
     finger_mgdl: fingerActive(s, at) && s.finger ? toMgdl(s.finger) : null,
     split: s.split ?? null,
+    second_part: carbs ? s.secondPart : null,
     close_meal: Boolean(s.closeMeal),
     // Saving re-checks the shown options with these, so the preview must send the same marks.
     carbs_certainty: carbs ? certaintyValue(s) : null,

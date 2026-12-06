@@ -198,6 +198,8 @@ function EntryChips({ form, s, refs, timeOpen }: Part & { timeOpen: boolean }) {
   const assignment = preview?.assignment;
   const close = assignment?.close;
   const split = preview?.split;
+  const help = s.kind === "meal" && Number(s.carbs) > 0 ? form.help() : null;
+  const secondPart = help?.split_plan;
   const basal = basalOffer(s, form.formDay().day);
   return (
     <div class="entry-chips">
@@ -270,6 +272,21 @@ function EntryChips({ form, s, refs, timeOpen }: Part & { timeOpen: boolean }) {
                 time: timeOnly(split.due_at),
               })
             : t("entry.splitOff")}
+        </button>
+      )}
+      {secondPart && (
+        <button
+          type="button"
+          id="entry-second-part-chip"
+          class="chip"
+          title={t("entry.secondPartTitle")}
+          aria-pressed={secondPart.with_part}
+          onClick={() => form.toggle({ secondPart: !secondPart.with_part })}
+        >
+          {t(secondPart.with_part ? "entry.secondPartOn" : "entry.secondPartOff", {
+            units: num(secondPart.units, 1),
+            unit: UNIT.insulin,
+          })}
         </button>
       )}
       {basal > 0 && (

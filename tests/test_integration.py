@@ -3228,16 +3228,34 @@ class IntegrationTests(ServerTestCase):
         self.assertEqual(Decimal(dose["options"][0]["planned_units"]), later)
         self.assertEqual(dose["split_plan"]["state"], "later")
         self.assertEqual(dose["split_plan"]["due_at"], (meal_at + timedelta(minutes=120)).isoformat())
-        # A dessert while the second part is open: its dose covers its carbs only,
-        # never the forecast's rise the second part is planned for.
+        # A dessert while the second part is open, its dose chosen for its carbs only: never the forecast's
+        # rise the second part is planned for.
         with fake_days(return_value=current_day):
-            dessert = self.request("/api/entry/preview", method="POST", body={**entry, "carbs": "30"})["dose"]
+            dessert = self.request(
+                "/api/entry/preview", method="POST", body={**entry, "carbs": "30", "second_part": False}
+            )["dose"]
         self.assertGreater(Decimal(dessert["forecast_mgdl"]), Decimal(dessert["target_mgdl"]))
+        self.assertFalse(dessert["split_plan"]["with_part"])
         dessert_normal = next(option for option in dessert["options"] if option["variant"] == "normal")
         dessert_carbs = next(option for option in dessert["options"] if option["variant"] == "carbs")
         self.assertEqual(Decimal(dessert_normal["units"]), Decimal(dessert_carbs["units"]))
         self.assertNotIn("split", [option["variant"] for option in dessert["options"]])
         self.assertEqual(dessert["split_plan"]["state"], "later")
+        # More than an hour after the meal the dose takes the second part along by default, and saving it
+        # marks the entry so the plan closes.
+        with fake_days(return_value=current_day):
+            along = self.request("/api/entry/preview", method="POST", body={**entry, "carbs": "30"})["dose"]
+        self.assertTrue(along["split_plan"]["with_part"])
+        along_normal = next(option for option in along["options"] if option["variant"] == "normal")
+        self.assertGreater(Decimal(along_normal["units"]), Decimal(dessert_normal["units"]))
+        FakeNightscout.treatments.clear()
+        with fake_days(return_value=current_day):
+            self.request(
+                "/api/entry",
+                method="POST",
+                body={**entry, "carbs": "30", "insulin": along_normal["units"], "as": "snack"},
+            )
+        self.assertIn("[DASP2]", FakeNightscout.treatments[-1]["notes"])
 
     def test_calculated_fat_protein_surcharge_can_be_chosen_and_splits_carbs_now_surcharge_later(self):
         # Transition phase: static surcharge or one calculated from the agent's estimate.

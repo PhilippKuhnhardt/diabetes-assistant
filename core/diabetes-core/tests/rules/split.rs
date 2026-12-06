@@ -99,11 +99,25 @@ fn a_dose_without_carbs_after_the_first_quarter_hour_closes_the_plan() {
         )
         .is_null()
     );
-    let dessert = json!([split_meal("12:00"), snack("13:00", 20, "2")]);
+    let dessert = json!([split_meal("12:00"), snack("12:40", 20, "2")]);
     assert!(
         !call(
             "split.open_plan",
             json!({"treatments": dessert, "now": at("13:30")})
+        )
+        .is_null()
+    );
+}
+
+#[test]
+fn a_dose_with_carbs_that_took_the_second_part_along_closes_the_plan() {
+    let mut cappuccino = snack("13:00", 10, "3");
+    merge(&mut cappuccino, json!({"notes": "[DASP2]"}));
+    let treatments = json!([split_meal("12:00"), cappuccino]);
+    assert!(
+        call(
+            "split.open_plan",
+            json!({"treatments": treatments, "now": at("13:30")})
         )
         .is_null()
     );

@@ -155,6 +155,7 @@ def save(payload: dict) -> dict:
             ),
             **({"split_units": split_units, "split_delay_minutes": plan["split_delay_minutes"]} if split_units else {}),
             **({"fpe_surcharge": plan["fpe_surcharge"]} if plan["fpe_surcharge"] else {}),
+            **({"second_part": True} if plan["second_part"] else {}),
         }
     )
     day = saved["day"]

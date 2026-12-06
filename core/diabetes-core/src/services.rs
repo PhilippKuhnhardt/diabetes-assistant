@@ -405,6 +405,9 @@ pub struct SplitPlanView {
     pub due_at: Instant,
     pub state: &'static str,
     pub latest_at: Instant,
+    /// Whether a dose with carbs takes the second part along (split::with_second_part, the form's choice
+    /// `second_part` or its preselection).
+    pub with_part: bool,
 }
 
 /// The calculated against the static fat/protein surcharge, as the entry form offers the choice.
@@ -652,6 +655,9 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
         meal_surcharge = calculated.as_ref().map(|c| c.mgdl);
     }
     let plan = split::open_plan(treatments, now);
+    let with_part = plan.as_ref().is_some_and(|p| {
+        split::with_second_part(p, now, payload.get("second_part").and_then(Value::as_bool))
+    });
     let dose = DoseOptions {
         activity_change: payload
             .get("activity_change_mgdl")
@@ -669,7 +675,7 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
             .as_ref()
             .map(|a| (a.effects.lowering_mgdl, a.effects.raising_mgdl)),
         finger,
-        hold_rise: plan.is_some() && carbs > Decimal::ZERO,
+        hold_rise: plan.is_some() && !with_part && carbs > Decimal::ZERO,
     };
     let suggestion = dosing::suggest(carbs, settings, &snapshot.entries, treatments, now, &dose)?;
     // A correction without food also shows the ends of what was right after recent meals.
@@ -694,6 +700,7 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
             due_at: plan.due_at,
             state: when.state,
             latest_at: when.latest_at,
+            with_part,
         }
     });
     let on_board = active

@@ -489,6 +489,7 @@ export default {
       slow: "Much",
       split: "2nd part",
     },
+    withPart: "With the 2nd part · the forecast's correction covers it (planned {units} {unit} at {time})",
   },
   entry: {
     addTitle: "Add entry",
@@ -546,6 +547,9 @@ export default {
     saveSport: "Save exercise to Nightscout",
     saveThis: "Save {what}",
     saved: "{what} saved",
+    secondPartOff: "2nd part later",
+    secondPartOn: "2nd part now (planned {units} {unit})",
+    secondPartTitle: "Inject the open 2nd split part with this dose or later",
     snackAlone: "Snack without a meal",
     snackOf: "Snack with {meal} {time}",
     splitNoted: "2nd part {units} {unit} noted",

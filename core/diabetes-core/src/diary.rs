@@ -13,6 +13,7 @@ use crate::limits::{
 };
 use crate::model::Certainty;
 use crate::model::{Instant, Settings, decimal_of};
+use crate::split;
 use crate::wire::truthy;
 use crate::{CoreError, Res};
 use rust_decimal::prelude::ToPrimitive;
@@ -325,6 +326,12 @@ pub fn record(inputs: &Inputs) -> Res<DiaryRecord> {
                 .filter(|c| &c[3] == "meal")
         {
             notes += &format!(" {}", &legacy[0]);
+        }
+        // A dose that took an open split's second part along keeps saying so (split.rs open_plan).
+        let second_part = payload.get("second_part") == Some(&Value::Bool(true))
+            || (existing.is_some() && old_notes.contains(split::SECOND_PART_MARKER));
+        if eats && second_part && !notes.contains(split::SECOND_PART_MARKER) {
+            notes += &format!(" {}", split::SECOND_PART_MARKER);
         }
         // Insulin entries merged into it stay recognisable after a card edit (entry.rs MERGE_MINUTES).
         for kept in episodes::merge_re().find_iter(&old_notes) {

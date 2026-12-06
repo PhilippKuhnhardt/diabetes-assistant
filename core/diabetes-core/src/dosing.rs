@@ -7,7 +7,8 @@
 //! letting the remaining carbs and surcharge only cancel active insulin. Below 70 mg/dL the same forecast
 //! applies (no special rule, user request 2026-10-23). A finger-stick value newer than the latest CGM value is
 //! the start glucose instead (same 15-minute freshness, no trend). `hold_rise`: while a split's second part is
-//! open the forecast's rise above a target belongs to that part, so the options only correct downwards.
+//! open and the carbs' dose leaves it for later (split::with_second_part) the forecast's rise above a target
+//! belongs to that part, so the options only correct downwards.
 
 use crate::calculation::{ScheduleKey, isf_at, schedule_value_at};
 use crate::context::t;
