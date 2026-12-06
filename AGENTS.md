@@ -38,5 +38,5 @@ A private German diary and analysis web app for type 1 diabetes: FreeStyle Libre
 ## Running and deploying
 
 - Locally: `docker compose up -d --build` at 127.0.0.1:8765 with deployment environment variables (no env_file); `pnpm dev` proxies the API to that port. Keep Docker/VPS deployment viable.
-- Production (Coolify on a 4 GB VPS) never builds: CI builds the image for every push to main after the tests, pushes `ghcr.io/<owner>/diabetes-assistent:<sha>` and calls Coolify's deploy API; deploy/coolify.Dockerfile only pulls it.
+- Production (Coolify on a 4 GB VPS) never builds: CI builds the image for every push to main after the tests, pushes `ghcr.io/<owner>/diabetes-assistant:<sha>` and calls Coolify's deploy API; deploy/coolify.Dockerfile only pulls it.
 - Maintainer workflow: the maintainer does not review code line by line; once CI is green, Claude merges its own PRs. New alarm kinds and any use of recorded-only data (carb certainty, places) in a calculation need the user's go.
