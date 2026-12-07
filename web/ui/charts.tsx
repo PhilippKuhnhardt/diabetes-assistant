@@ -113,7 +113,7 @@ export function compactLayout(width: number): Layout {
 }
 
 // The width of an element, kept current while it is resized, opened (a <details>) or shown again.
-export function useWidth<T extends HTMLElement = HTMLDivElement>(): [RefObject<T>, number] {
+export function useWidth<T extends HTMLElement = HTMLDivElement>(): [RefObject<T | null>, number] {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {

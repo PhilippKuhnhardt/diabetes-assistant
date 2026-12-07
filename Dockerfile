@@ -8,7 +8,8 @@ RUN PYO3_NO_PYTHON=1 cargo build --release --locked -p diabetes-core-py
 FROM node:26.13.1-bookworm-slim AS web
 WORKDIR /web
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN corepack enable && pnpm install --frozen-lockfile
+# Node 25 dropped corepack: install the pnpm that package.json pins.
+RUN npm install -g "$(node -p "require('./package.json').packageManager")" && pnpm install --frozen-lockfile
 COPY vite.config.ts tsconfig.json ./
 COPY scripts ./scripts
 COPY web ./web

@@ -5,7 +5,7 @@
 // (standard, own value, none) and effect duration; basal its units. Saving and deleting stay in
 // app.tsx (onSave, onDelete), which knows the day and redraws it.
 
-import type { ComponentChildren, JSX } from "preact";
+import type { ComponentChildren, TargetedMouseEvent, TargetedSubmitEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { AgentSession, AgentView, FpeView, Named, TimelineItem } from "../api.ts";
 import type { Num } from "../types.ts";
@@ -43,7 +43,7 @@ function Meter({
   onClick,
 }: {
   level: number | null;
-  onClick: (event: JSX.TargetedMouseEvent<HTMLButtonElement>) => void;
+  onClick: (event: TargetedMouseEvent<HTMLButtonElement>) => void;
 }) {
   return (
     <button
@@ -232,7 +232,7 @@ export function EntryCard({
     });
   }
 
-  async function save(event: JSX.TargetedSubmitEvent<HTMLFormElement>) {
+  async function save(event: TargetedSubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     await submit();
   }

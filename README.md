@@ -70,7 +70,7 @@ With `API_READ_KEY` set, `GET /api/v1/…` with `Authorization: Bearer <API_READ
 Python packages and the Python version are managed with [uv](https://docs.astral.sh/uv/) (`pyproject.toml`, `uv.lock`), the Rust version with `rust-toolchain.toml`, the web packages with [pnpm](https://pnpm.io/) (`package.json`, `pnpm-lock.yaml`).
 
 ```sh
-uv sync                                   # Python 3.14 and the locked packages in .venv
+uv sync                                   # Python 3.15 and the locked packages in .venv
 uv run python core/build.py               # the Rust core
 uv run ruff check . && uv run ruff format --check . && uv run ty check
 cargo fmt --manifest-path core/Cargo.toml --all --check

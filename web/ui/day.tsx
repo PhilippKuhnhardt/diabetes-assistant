@@ -5,7 +5,7 @@
 // own (the day's chart, effects and night cards were removed 2026-11-23). Everything shown comes from the day payload
 // (/api/day) and the week (/api/days/week); actions post and then reload the day.
 
-import type { ComponentChildren, JSX } from "preact";
+import type { ComponentChildren, TargetedKeyboardEvent, TargetedMouseEvent, TargetedPointerEvent } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type {
   DayMeal,
@@ -86,7 +86,7 @@ export function dayBounds(data: DayPayload | null | undefined, day: string): { d
 }
 
 // Runs an action from a button: the button waits, errors become a toast.
-async function act(event: JSX.TargetedMouseEvent<HTMLButtonElement>, action: () => Promise<unknown>): Promise<void> {
+async function act(event: TargetedMouseEvent<HTMLButtonElement>, action: () => Promise<unknown>): Promise<void> {
   const button = event.currentTarget;
   button.disabled = true;
   try {
@@ -137,7 +137,7 @@ function EntryRow({ item, data, ctx }: { item: TimelineItem; data: DayPayload; c
     .join(" + ");
   const detail = item.description || item.notes || "";
   if (item.kind === "finger") {
-    const remove = (event: JSX.TargetedMouseEvent<HTMLButtonElement>) => {
+    const remove = (event: TargetedMouseEvent<HTMLButtonElement>) => {
       if (!window.confirm(t("history.confirmFingerDelete", { time: timeOnly(item.at) }))) return;
       return act(event, async () => {
         await post("/api/treatment/delete", { id: item.id, day: ctx.day });
@@ -875,7 +875,7 @@ function WindowEditor({
     const name = target instanceof Element ? target.closest<SVGElement>("[data-handle]")?.dataset.handle : undefined;
     return name === "start" || name === "end" ? name : undefined;
   };
-  function onPointerDown(event: JSX.TargetedPointerEvent<HTMLDivElement>) {
+  function onPointerDown(event: TargetedPointerEvent<HTMLDivElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if (!chart.current?.querySelector("svg")) return;
     const { t, msPerPixel } = pointerTime(event);
@@ -896,14 +896,14 @@ function WindowEditor({
     setDragging(true);
     setEd(state => ({ ...state, active: chosen }));
   }
-  function onPointerMove(event: JSX.TargetedPointerEvent<HTMLDivElement>) {
+  function onPointerMove(event: TargetedPointerEvent<HTMLDivElement>) {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
     event.preventDefault();
     const { t, msPerPixel } = pointerTime(event);
     setEd(state => place(state, current.handle, t, SNAP_PIXELS * msPerPixel));
   }
-  function onPointerUp(event: JSX.TargetedPointerEvent<HTMLDivElement>) {
+  function onPointerUp(event: TargetedPointerEvent<HTMLDivElement>) {
     if (drag.current) {
       drag.current = null;
       setDragging(false);
@@ -922,7 +922,7 @@ function WindowEditor({
     const next = place(ed, handle, ed[handle] + minutes * MINUTE);
     settle({ ...next, active: handle, snapped: { ...next.snapped, [handle]: null } });
   };
-  function onKeyDown(event: JSX.TargetedKeyboardEvent<HTMLDivElement>) {
+  function onKeyDown(event: TargetedKeyboardEvent<HTMLDivElement>) {
     const handle = handleOf(event.target);
     if (!handle || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
     event.preventDefault();

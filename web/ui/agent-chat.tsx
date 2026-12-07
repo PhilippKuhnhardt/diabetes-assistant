@@ -3,7 +3,7 @@
 // they are, fat-rich and fast, and takes that value over. Nothing is saved here: "übernehmen" only
 // fills the form the chat was opened from, and the dose help calculates as always.
 
-import { Fragment, type JSX } from "preact";
+import { Fragment, type JSX, type TargetedEvent, type TargetedKeyboardEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { AgentJob, AgentSession, AgentView, ConversationRow, Estimate, EstimateResult } from "../api.ts";
 import type { Certainty, Num } from "../types.ts";
@@ -561,7 +561,7 @@ export function MealChat({
     if (node) node.scrollTop = node.scrollHeight;
   }, [conversation.length, busy]);
 
-  async function addPhotos(event: JSX.TargetedEvent<HTMLInputElement>) {
+  async function addPhotos(event: TargetedEvent<HTMLInputElement>) {
     const files = [...(event.currentTarget.files ?? [])].slice(0, Math.max(0, photoRoom));
     event.currentTarget.value = "";
     try {
@@ -737,7 +737,7 @@ export function MealChat({
   const voice = info?.transcribe_available && canRecord();
   const placeholder = followUp ? t("chat.placeholderFollowUp") : t("chat.placeholder");
   const ready = Boolean(text.trim() || photos.length);
-  const onKey = (event: JSX.TargetedKeyboardEvent<HTMLTextAreaElement>) => {
+  const onKey = (event: TargetedKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
       send();

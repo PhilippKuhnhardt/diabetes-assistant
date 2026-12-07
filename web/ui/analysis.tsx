@@ -2,7 +2,7 @@
 // moved to "Verlauf" 2026-11-26). Three sub-pages: Werte (the chosen period), Automatik (how the Automatik would have done,
 // with "Übernehmen" for a settings change the server attaches) and Gerichte (the dish catalogue).
 // The summary comes from /api/summary; every number, verdict and best cell is the server's.
-import type { ComponentChildren, JSX } from "preact";
+import type { AriaRole, ComponentChildren, JSX, TargetedMouseEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type {
   BasalDriftNight,
@@ -72,7 +72,7 @@ const Section = ({
   className = `${css.analysisList} panel`,
 }: {
   title: string;
-  hint: string | { text: string; role: JSX.AriaRole };
+  hint: string | { text: string; role: AriaRole };
   children: ComponentChildren;
   className?: string;
 }) => (
@@ -428,10 +428,7 @@ function Calculations({ groups, onOpenMeal }: { groups: Record<MealKind, MealGro
 // Per sport kind: what the factors assumed for sport against what the meals measured, with "Übernehmen"
 // for a standard that fits the measurements better (user decision 2026-11-27).
 /** Saves a settings change the analysis attached. */
-type Apply = (
-  event: JSX.TargetedMouseEvent<HTMLButtonElement>,
-  change: SettingsPatch | Record<string, unknown>,
-) => void;
+type Apply = (event: TargetedMouseEvent<HTMLButtonElement>, change: SettingsPatch | Record<string, unknown>) => void;
 
 function SportAnalysis({ analysis, apply }: { analysis: SportAnalysisData | undefined; apply: Apply }) {
   const sessions = analysis?.sessions || [];
