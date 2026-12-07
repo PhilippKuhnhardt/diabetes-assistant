@@ -192,8 +192,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-App-Version", WEB_VERSION)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", CSP)
-        self.end_headers()
-        self.wfile.write(body)
+        # A page that left (a reload, a closed tab) no longer reads the answer: nothing to send, and no 500
+        # to try after it (the BrokenPipeError tracebacks in the click tests' log, CI 2026-12-06).
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except BrokenPipeError, ConnectionResetError:
+            self.close_connection = True
 
     def _accepts_gzip(self) -> bool:
         return any(part.split(";")[0].strip() == "gzip" for part in self.headers.get("Accept-Encoding", "").split(","))

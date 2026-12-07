@@ -127,6 +127,25 @@ PROFILE = {
 }
 
 
+def moment(value) -> float:
+    """A Nightscout time as epoch milliseconds: given as milliseconds or as an ISO string."""
+    if isinstance(value, int | float) or str(value).isdigit():
+        return float(value)
+    return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp() * 1000
+
+
+def in_range(records: list[dict], field: str, query: dict) -> list[dict]:
+    """The records a Nightscout query asks for: find[field][$gte] / [$lt] and count (newest first)."""
+    lo = moment(query[f"find[{field}][$gte]"][0]) if f"find[{field}][$gte]" in query else -math.inf
+    hi = moment(query[f"find[{field}][$lt]"][0]) if f"find[{field}][$lt]" in query else math.inf
+    found = sorted(
+        ((at, record) for record in records if field in record and lo <= (at := moment(record[field])) < hi),
+        key=lambda item: item[0],
+        reverse=True,
+    )
+    return [record for _, record in found[: int(query["count"][0]) if "count" in query else None]]
+
+
 class NS(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
@@ -140,11 +159,15 @@ class NS(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self):
-        p = urllib.parse.urlparse(self.path).path
+        url = urllib.parse.urlparse(self.path)
+        p, query = url.path, urllib.parse.parse_qs(url.query)
+        # The range of a query, as Nightscout reads it. Answering every query with all records made the
+        # analysis's first load mirror the whole fake history into each of its ~120 days, which took
+        # over the click test's 10 s on a slow runner (flaky "every tab opens", CI 2026-12-06).
         if p.endswith(("/entries/sgv.json", "/entries.json")):
-            return self._send(current_entries())
+            return self._send(in_range(current_entries(), "date", query))
         if p.endswith("/treatments.json"):
-            return self._send(treat)
+            return self._send(in_range(treat, "created_at", query))
         if "profile" in p:
             return self._send(PROFILE if p.endswith("current") else [PROFILE])
         if "status" in p:
