@@ -3,7 +3,7 @@ name = "diabetes-assistent"
 version = "0.1.0"
 description = "Private diary and analysis web app for meal-specific insulin factors from CGM data."
 license = "AGPL-3.0-only"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = [
     # Vendor SDKs for the meal agent.
     "anthropic==2.14.0",
@@ -45,7 +45,7 @@ ignore = [
 ]
 
 [tool.ty.environment]
-python-version = "3.14"
+python-version = "3.15"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/e2e/server.py" = ["E402"]  # the fake server sets the environment before it imports the app

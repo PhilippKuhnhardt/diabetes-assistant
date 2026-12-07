@@ -1,7 +1,14 @@
 // "Mehr": profile and model settings. Wide screens show every panel; phones show a list of pages and
 // one page at a time (app.tsx keeps which page is open and marks #settings-view for the CSS).
 // Every value comes from /api/settings and its neighbours; saving sends it back and the server checks it.
-import type { ComponentChildren, JSX } from "preact";
+import type {
+  ComponentChildren,
+  PartialInputHTMLAttributes,
+  TargetedEvent,
+  TargetedKeyboardEvent,
+  TargetedMouseEvent,
+  TargetedSubmitEvent,
+} from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type {
   AgentView,
@@ -148,7 +155,7 @@ function Nightscout({ page, data, onReload }: { page: Page; data: SettingsData; 
       setTest(errorText(error));
     }
   }
-  async function syncProfile(event: JSX.TargetedMouseEvent<HTMLButtonElement>) {
+  async function syncProfile(event: TargetedMouseEvent<HTMLButtonElement>) {
     const button = event.currentTarget;
     button.disabled = true;
     setStatus(t("settings.ns.syncing"));
@@ -256,7 +263,7 @@ function Timezone({
       })
     : "";
   const now = new Date();
-  const run = (event: JSX.TargetedMouseEvent<HTMLButtonElement>, payload: ZoneSwitch) =>
+  const run = (event: TargetedMouseEvent<HTMLButtonElement>, payload: ZoneSwitch) =>
     busy(event, async () => {
       if (at && !payload.undo) payload.at = new Date(at).toISOString();
       if (await onSwitchZone(payload)) setAt("");
@@ -322,7 +329,7 @@ function Vacation({
   const past = (vacation?.periods || []).flatMap(period =>
     period.end_day ? [`${dateText(period.start_day)}–${dateText(period.end_day)}`] : [],
   );
-  async function toggle(event: JSX.TargetedEvent<HTMLInputElement>) {
+  async function toggle(event: TargetedEvent<HTMLInputElement>) {
     const active = event.currentTarget.checked;
     setSaving(true);
     try {
@@ -400,7 +407,7 @@ function Notifications({ page }: { page: Page }) {
       setSaving(null);
     }
   }
-  const sendTest = (event: JSX.TargetedMouseEvent<HTMLButtonElement>) =>
+  const sendTest = (event: TargetedMouseEvent<HTMLButtonElement>) =>
     busy(event, async () => toast((await post<{ message: string }>("/api/notifications/test", {})).message));
   return (
     <Panel id="notify" page={page} title={t("settings.pages.notify")}>
@@ -501,7 +508,7 @@ function Agent({ page, info, onInfo }: { page: Page; info: AgentView | null; onI
     }
   }
   type ModelList = { provider: string; models: ProviderModel[] };
-  const loadModels = (event: JSX.TargetedMouseEvent<HTMLButtonElement>) =>
+  const loadModels = (event: TargetedMouseEvent<HTMLButtonElement>) =>
     busy(event, async () => {
       const provider = info.provider;
       const data = await api<ModelList>(`/api/agent/models?provider=${encodeURIComponent(provider)}`);
@@ -623,9 +630,9 @@ type PlaceAction = (body: Record<string, unknown>) => Promise<boolean>;
 
 function Place({ place, act, maxAccuracy }: { place: PlaceView; act: PlaceAction; maxAccuracy: number }) {
   const [coords, setCoords] = useState("");
-  const toggle = (action: string, key: string) => (event: JSX.TargetedEvent<HTMLInputElement>) =>
+  const toggle = (action: string, key: string) => (event: TargetedEvent<HTMLInputElement>) =>
     act({ action, id: place.id, [key]: event.currentTarget.checked });
-  const here = (event: JSX.TargetedMouseEvent<HTMLButtonElement>) =>
+  const here = (event: TargetedMouseEvent<HTMLButtonElement>) =>
     busy(event, async () => {
       let position: Position;
       try {
@@ -853,7 +860,7 @@ function Schedule({
   const list = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<string | null>(null);
   const isIc = kind === "ic";
-  async function save(event?: JSX.TargetedMouseEvent<HTMLButtonElement>) {
+  async function save(event?: TargetedMouseEvent<HTMLButtonElement>) {
     const button = event?.currentTarget;
     const inputs = [...(list.current?.querySelectorAll("input") ?? [])];
     if (button?.disabled || !inputs.every(input => input.reportValidity())) return;
@@ -883,7 +890,7 @@ function Schedule({
       if (button) button.disabled = false;
     }
   }
-  const onKeyDown = (event: JSX.TargetedKeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (event: TargetedKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
       event.preventDefault();
       save();
@@ -1046,7 +1053,9 @@ const Field = ({ label, unit, children }: { label: string; unit?: string; childr
     {children}
   </label>
 );
-const NumberInput = (props: JSX.InputHTMLAttributes<HTMLInputElement>) => <input type="number" required {...props} />;
+const NumberInput = (props: Omit<PartialInputHTMLAttributes<HTMLInputElement>, "type" | "role">) => (
+  <input type="number" required {...props} />
+);
 // A glucose setting (stored in mg/dL) in the display unit. An unchanged field sends its stored value back, so
 // rounding to mmol/L never moves a setting nobody touched.
 const GlucoseInput = ({
@@ -1090,7 +1099,7 @@ function ModelForm({ page, data, onReload }: { page: Page; data: SettingsData; o
   const ownKinds = Object.keys(s.sport_custom || {});
   const [added, setAdded] = useState<string[]>([]);
   const allKinds = [...BUILTIN_SPORT_KINDS, ...ownKinds, ...added];
-  async function submit(event: JSX.TargetedSubmitEvent<HTMLFormElement>) {
+  async function submit(event: TargetedSubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const elements = event.currentTarget.elements;
     const input = (name: string) => elements.namedItem(name) as HTMLInputElement;

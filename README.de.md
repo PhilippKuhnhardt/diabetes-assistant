@@ -105,7 +105,7 @@ Unter Mehr → Benachrichtigungen lassen sie sich einzeln abschalten und testen.
 Python-Pakete und die Python-Version verwaltet [uv](https://docs.astral.sh/uv/) (`pyproject.toml`, `uv.lock`), die Rust-Version `rust-toolchain.toml`, die Web-Pakete [pnpm](https://pnpm.io/) (`package.json`, `pnpm-lock.yaml`).
 
 ```sh
-uv sync                                   # Python 3.14 und die festgelegten Pakete in .venv
+uv sync                                   # Python 3.15 und die festgelegten Pakete in .venv
 uv run python core/build.py               # der Rust-Kern
 uv run ruff check . && uv run ruff format --check . && uv run ty check
 cargo fmt --manifest-path core/Cargo.toml --all --check

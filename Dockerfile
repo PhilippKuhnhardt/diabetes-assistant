@@ -1,20 +1,21 @@
 # The calculation core is Rust (core/); Python serves the API and the page and calls it (app/core.py).
-FROM rust:1.91.0-slim-bookworm AS core
+FROM rust:1.100.0-slim-bookworm AS core
 WORKDIR /core
 COPY core ./
 RUN PYO3_NO_PYTHON=1 cargo build --release --locked -p diabetes-core-py
 
 # The page (web/) built by Vite into dist/.
-FROM node:22.23.5-bookworm-slim AS web
+FROM node:26.13.1-bookworm-slim AS web
 WORKDIR /web
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN corepack enable && pnpm install --frozen-lockfile
+# Node 25 dropped corepack: install the pnpm that package.json pins.
+RUN npm install -g "$(node -p "require('./package.json').packageManager")" && pnpm install --frozen-lockfile
 COPY vite.config.ts tsconfig.json ./
 COPY scripts ./scripts
 COPY web ./web
 RUN pnpm build
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     APP_HOST=0.0.0.0 APP_PORT=8765 APP_DB=/data/app.sqlite3
 WORKDIR /srv/app
