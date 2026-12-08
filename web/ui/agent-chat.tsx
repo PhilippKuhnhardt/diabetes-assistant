@@ -14,7 +14,7 @@ import { GlucoseBadge } from "./glucose.tsx";
 import { t } from "./i18n.ts";
 import { api, errorCode, errorText, NO_ANSWER, num, toast } from "./lib.tsx";
 import { CERTAINTY_LEVELS, CertaintySlider, FactorChips } from "./meal-fields.tsx";
-import { canRecord, photoDataURL, recordingToWav, startRecording } from "./media.ts";
+import { canRecord, pastedImages, photoDataURL, recordingToWav, startRecording } from "./media.ts";
 
 type ChatIconName = "camera" | "mic" | "stop" | "send";
 
@@ -562,8 +562,26 @@ export function MealChat({
   }, [conversation.length, busy]);
 
   async function addPhotos(event: TargetedEvent<HTMLInputElement>) {
-    const files = [...(event.currentTarget.files ?? [])].slice(0, Math.max(0, photoRoom));
+    const files = [...(event.currentTarget.files ?? [])];
     event.currentTarget.value = "";
+    await addFiles(files);
+  }
+
+  // A photo pasted from the clipboard (iOS keyboard "Einfügen") joins the message like a picked one;
+  // pasted text stays with the field.
+  function pastePhotos(event: TargetedEvent<HTMLTextAreaElement, ClipboardEvent>) {
+    const files = pastedImages(event.clipboardData);
+    if (!files.length) return;
+    event.preventDefault();
+    if (photoRoom <= 0) {
+      toast(t("chat.photoFull"), true);
+      return;
+    }
+    void addFiles(files);
+  }
+
+  async function addFiles(all: Blob[]) {
+    const files = all.slice(0, Math.max(0, photoRoom));
     try {
       for (const file of files) {
         // One at a time, so each shows (and is kept in the draft) as soon as it is ready.
@@ -815,6 +833,7 @@ export function MealChat({
             value={text}
             onInput={event => setText(event.currentTarget.value)}
             onKeyDown={onKey}
+            onPaste={pastePhotos}
           />
           {estimate && ready ? (
             <button

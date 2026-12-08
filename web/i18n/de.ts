@@ -361,6 +361,7 @@ export default {
     notUnderstood: "Nichts verstanden",
     ofEstimate: "{factor} der Schätzung",
     photo: "Foto {n}",
+    photoFull: "Keine weiteren Fotos möglich",
     photoTitle: "Foto",
     photoUnreadable: "Foto konnte nicht gelesen werden",
     placeholder: "Was und wie viel?",
