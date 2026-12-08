@@ -31,6 +31,17 @@ export function photoDataURL(file: Blob): Promise<string> {
   });
 }
 
+// The images among what was pasted: files first, else file items (Safari fills only one of them).
+export function pastedImages(data: DataTransfer | null): File[] {
+  if (!data) return [];
+  const files = [...data.files].filter(file => file.type.startsWith("image/"));
+  if (files.length) return files;
+  return [...data.items]
+    .filter(item => item.kind === "file" && item.type.startsWith("image/"))
+    .map(item => item.getAsFile())
+    .filter((file): file is File => file !== null);
+}
+
 export const canRecord = (): boolean =>
   typeof navigator.mediaDevices?.getUserMedia === "function" && "MediaRecorder" in window;
 
