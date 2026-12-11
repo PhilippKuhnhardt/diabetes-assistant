@@ -11,7 +11,7 @@ fn the_meal_slider_spans_three_quarters_to_one_fifth_more() {
     close(&range["max_units"], "9.5");
     close(&range["recommended_units"], "8");
     assert!(range.get("tempo").is_none());
-    assert_eq!(range["corridor_mgdl"], json!([-89, -44, -8, 33, 79]));
+    assert_eq!(range["corridor_mgdl"], json!([-81, -36, 0, 41, 87]));
 }
 
 #[test]
@@ -37,7 +37,7 @@ fn the_correction_slider_always_recommends_the_normal_dose() {
     close(&range["min_units"], "2");
     close(&range["max_units"], "4");
     assert!(range.get("tempo").is_none());
-    assert_eq!(range["corridor_mgdl"], json!([-105, -75, -35, -10, 25]));
+    assert_eq!(range["corridor_mgdl"], json!([-70, -40, 0, 25, 60]));
 }
 
 #[test]
@@ -51,15 +51,15 @@ fn the_correction_corridor_widens_after_recent_insulin_and_unsure_carbs() {
     };
     assert_eq!(
         corridor(json!({"minutes_since_insulin": 60, "unsure": false})),
-        json!([-105, -70, -30, 15, 60])
+        json!([-75, -40, 0, 45, 90])
     );
     assert_eq!(
         corridor(json!({"minutes_since_insulin": 60, "unsure": true})),
-        json!([-100, -75, -35, 65, 130])
+        json!([-65, -40, 0, 100, 165])
     );
     assert_eq!(
         corridor(json!({"minutes_since_insulin": 120, "unsure": true})),
-        json!([-105, -75, -35, -10, 25])
+        json!([-70, -40, 0, 25, 60])
     );
 }
 
@@ -89,4 +89,23 @@ fn the_situation_reads_the_last_dose_and_the_meals_certainty() {
         empty,
         json!({"minutes_since_insulin": null, "unsure": false})
     );
+}
+
+/// User decision 2026-12-11: the expected value is the corridor's median, so it always lies inside "meist".
+#[test]
+fn the_corridor_is_centred_on_the_expected_value() {
+    for (correction, situation) in [
+        (false, Value::Null),
+        (true, Value::Null),
+        (true, json!({"minutes_since_insulin": 30, "unsure": false})),
+        (true, json!({"minutes_since_insulin": 30, "unsure": true})),
+    ] {
+        let range = call(
+            "correction_scale.dose_range",
+            json!({"normal_units": 3, "correction": correction, "situation": situation}),
+        );
+        let corridor = range["corridor_mgdl"].as_array().unwrap();
+        assert_eq!(corridor[2], json!(0));
+        assert!(corridor[1].as_i64().unwrap() < 0 && corridor[3].as_i64().unwrap() > 0);
+    }
 }

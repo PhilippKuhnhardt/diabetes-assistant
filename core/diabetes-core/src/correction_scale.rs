@@ -62,22 +62,28 @@ pub fn situation(treatments: &[Treatment], now: Instant) -> Situation {
     }
 }
 
-/// Where glucose ended about 4 h later relative to the expected value (10/25/50/75/90 %, mg/dL).
-/// Correction (1,072 decision points after 124 meals, 21.09.-29.11.2026, analysen/korrektur-sicherheit-2026-11-29):
-/// the lower side stays near -105 whatever the time since meal or insulin; only the upper side narrows once
-/// the last rapid dose is 2 h old, and unsure carbs widen it before that.
+/// How far glucose about 4 h later spread around the expected value (10/25/50/75/90 %, mg/dL), centred on it:
+/// the median is 0, so the expected value always sits inside "meist" (user decision 2026-12-11: "Erwartet ist
+/// höher als meist"; the forecast has to be right, a fixed offset is no answer).
+/// Measured (analysen/korrektur-sicherheit-2026-11-29, 1,072 correction decision points after 124 meals,
+/// 21.09.-29.11.2026; 117 main meals) the ends lay at -105/-70/-30/+15/+60 (last rapid dose under 2 h ago),
+/// -100/-75/-35/+65/+130 (the same with unsure carbs), -105/-75/-35/-10/+25 (2 h and longer) and
+/// -89/-44/-8/+33/+79 (meal). Their medians were not a stable property of the model: the same miss was -33 in
+/// Sep-Oct, -18 on vacation and +46 in December (analysen/prognose-anstieg-2026-12-11), so only the spread
+/// around the median is kept. The upper side still narrows once the last rapid dose is 2 h old, and unsure carbs
+/// widen it before that.
 pub fn corridor(situation: Option<&Situation>, correction: bool) -> [i64; 5] {
     if !correction {
-        return [-89, -44, -8, 33, 79];
+        return [-81, -36, 0, 41, 87];
     }
     let situation = situation.cloned().unwrap_or_default();
     let recent = situation
         .minutes_since_insulin
         .is_some_and(|minutes| minutes < RECENT_INSULIN_MINUTES);
     match (recent, situation.unsure) {
-        (true, true) => [-100, -75, -35, 65, 130],
-        (true, false) => [-105, -70, -30, 15, 60],
-        (false, _) => [-105, -75, -35, -10, 25],
+        (true, true) => [-65, -40, 0, 100, 165],
+        (true, false) => [-75, -40, 0, 45, 90],
+        (false, _) => [-70, -40, 0, 25, 60],
     }
 }
 

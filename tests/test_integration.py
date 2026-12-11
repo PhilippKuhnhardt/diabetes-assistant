@@ -2987,7 +2987,7 @@ class IntegrationTests(ServerTestCase):
             self.assertLessEqual(Decimal(slider["min_units"]), normal - 1)
             self.assertEqual(Decimal(slider["max_units"]), dosing.half_units(normal * Decimal("1.4")))
             # No rapid dose today: the corridor of "last insulin 2 h or longer ago".
-            self.assertEqual([int(v) for v in slider["corridor_mgdl"]], [-105, -75, -35, -10, 25])
+            self.assertEqual([int(v) for v in slider["corridor_mgdl"]], [-70, -40, 0, 25, 60])
             self.assertIsNotNone(slider["expected_mgdl"])
             meal = self.request("/api/entry/preview", method="POST", body={**entry, "carbs": "60"})["dose"]
             self.assertEqual(variants(meal), ["normal", "carbs"])
