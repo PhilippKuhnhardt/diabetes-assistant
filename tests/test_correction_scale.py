@@ -10,10 +10,10 @@ MEAL = {"at": MEAL_AT, "role": "meal", "carbs": "80", "insulin": "6", "eventType
 
 # Where glucose ended about 4 h later relative to the expected value (core correction_scale.rs corridor).
 CORRIDOR = {
-    "recent": (-105, -70, -30, 15, 60),
-    "recent_unsure": (-100, -75, -35, 65, 130),
-    "later": (-105, -75, -35, -10, 25),
-    "meal": (-89, -44, -8, 33, 79),
+    "recent": (-75, -40, 0, 45, 90),
+    "recent_unsure": (-65, -40, 0, 100, 165),
+    "later": (-70, -40, 0, 25, 60),
+    "meal": (-81, -36, 0, 41, 87),
 }
 
 
