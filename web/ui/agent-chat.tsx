@@ -6,8 +6,10 @@
 import { Fragment, type JSX, type TargetedEvent, type TargetedKeyboardEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { AgentJob, AgentSession, AgentView, ConversationRow, Estimate, EstimateResult } from "../api.ts";
+import type { DayTypeView } from "../core-types.ts";
 import type { Certainty, Num } from "../types.ts";
 import css from "./agent-chat.module.css";
+import { type DayTypeKey, DayTypeSwitch } from "./day.tsx";
 import { type Draft, dropDraft, loadDraft, saveDraft } from "./drafts.ts";
 import { rememberFired } from "./fired.ts";
 import { GlucoseBadge } from "./glucose.tsx";
@@ -258,6 +260,34 @@ export interface FireOptions {
 }
 
 /** What "übernehmen" hands to the form: the picked portion of the estimate and the marks set. */
+/** The entry form's day type, offered in the chat too while the form's preview offers it. */
+export interface ChatDayType {
+  view: () => DayTypeView | null;
+  saving: () => boolean;
+  choose: (value: DayTypeKey) => void;
+  listen: (listener: () => void) => () => void;
+}
+
+// Work or free day for the breakfast factor, drawn from the entry form's state and redrawn when it changes.
+function ChatDayTypeRow({ dayType }: { dayType: ChatDayType }) {
+  const [, redraw] = useState(0);
+  useEffect(() => dayType.listen(() => redraw(n => n + 1)), [dayType]);
+  const view = dayType.view();
+  if (!view) return null;
+  return (
+    <div class={`entry-day-type ${css.chatDayType}`}>
+      <span class="hint">{t("entry.dayTypeLabel")}</span>
+      <DayTypeSwitch
+        label={t("entry.dayTypeLabel")}
+        value={view.value}
+        data="chat-day-type"
+        disabled={dayType.saving()}
+        onChoose={dayType.choose}
+      />
+    </div>
+  );
+}
+
 export interface ChatResult {
   session: string | null;
   estimate: Estimate;
@@ -342,6 +372,7 @@ export function MealChat({
   draftKey,
   guard,
   fire,
+  dayType,
   onApply,
   onClose,
 }: {
@@ -355,6 +386,8 @@ export function MealChat({
   guard?: { check: () => boolean };
   // "Fire and forget" from the entry form: send, let the server estimate and save without insulin, close.
   fire?: { options: () => FireOptions; onFired: () => void };
+  // From the entry form: the work/free switch while the form offers it (before breakfast end).
+  dayType?: ChatDayType;
   onApply: (result: ChatResult) => void;
   onClose: () => void;
 }) {
@@ -790,6 +823,7 @@ export function MealChat({
         )}
       </div>
       <div class={css.chatFoot}>
+        {dayType && <ChatDayTypeRow dayType={dayType} />}
         {picked && estimate && portion != null && (
           <div class={css.chatPick}>
             <PortionPick estimate={estimate} portion={portion} previous={previousCarbs} onChange={setPortion}>

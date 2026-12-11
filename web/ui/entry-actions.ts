@@ -4,7 +4,7 @@
 // each await; `set` stores a change, keeps the draft and asks the form to draw.
 
 import type { AgentView, BasalSaved, DayPayload, EntryPreview, EntrySaved, Settings } from "../api.ts";
-import type { ChatResult } from "./agent-chat.tsx";
+import type { ChatDayType, ChatResult } from "./agent-chat.tsx";
 import type { DayTypeKey } from "./day.tsx";
 import { CHAT_ENTRY, dropDraft } from "./drafts.ts";
 import { deleteBasal, entryPayload, keptUnsent, type PendingIds, saveBasal, savedMessage } from "./entry-save.ts";
@@ -99,10 +99,13 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
   let pending: PendingIds = { event: null, basal: {} };
 
   const state = () => store;
+  // The meal chat opened from this form draws the day type switch from the form's state (openAgent).
+  const listeners = new Set<() => void>();
   const set = (patch: Patch) => {
     store = { ...store, ...(typeof patch === "function" ? patch(store) : patch) };
     keepFormDraft(props().day, store);
     redraw();
+    for (const listener of listeners) listener();
   };
   const formDay = (): FormDay => ({ day: props().day, today: props().today });
   const help = (s = store) => doseHelp(s, props().day);
@@ -286,6 +289,18 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
 
   // ---- The meal agent ----
 
+  // The day type the preview offers (before breakfast end), also inside the meal chat: the chat opens first
+  // when "Essen" is picked, and "Nur eintragen" saves without the form (user feedback 2026-12-11).
+  const chatDayType: ChatDayType = {
+    view: () => (store.kind === "meal" ? store.preview?.day_type : null) ?? null,
+    saving: () => store.dayTypeSaving,
+    choose: chooseDayType,
+    listen: listener => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+
   function openAgent() {
     const { agentInfo } = props();
     if (!agentInfo?.available) {
@@ -298,6 +313,7 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
       previousCarbs: store.carbs,
       sessionId: store.agent?.session_id || null,
       draftKey: CHAT_ENTRY,
+      dayType: chatDayType,
       context: () => {
         let at: string | null = null;
         try {

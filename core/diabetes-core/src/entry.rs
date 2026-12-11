@@ -863,7 +863,7 @@ pub struct Preview {
     pub day: String,
     pub assignment: Option<AssignmentView>,
     pub basal_units: Decimal,
-    /// Asked once, with the day's first meal before breakfast end.
+    /// Offered with every food entry before breakfast end.
     pub day_type: Option<DayTypeView>,
     pub split: Option<SplitChip>,
     pub place: Value,
@@ -878,15 +878,12 @@ pub struct Preview {
 pub fn preview(inputs: &Inputs) -> Res<Preview> {
     let form = Form::new(inputs)?;
     let assignment = assignment(&form);
-    // The day type is asked once, with the day's first meal; later it is changed in "Verlauf".
-    let first_meal = !inputs
-        .treatments
-        .iter()
-        .any(|item| item.carbs > Decimal::ZERO);
-    let day_type_visible = form.mode == "meal"
-        && inputs.day_type.is_some()
-        && form.before_breakfast_end()
-        && first_meal;
+    // The day type is offered with every food entry before breakfast end, later it is changed in
+    // "Verlauf". It used to be offered only while the day had no carb entry yet, but a meal saved through
+    // "Nur eintragen" and dosed afterwards, or a coffee before breakfast, then hid it for the whole morning
+    // (user feedback 2026-12-11).
+    let day_type_visible =
+        form.mode == "meal" && inputs.day_type.is_some() && form.before_breakfast_end();
     let split = split_chip(&form, assignment.as_ref());
     let (dose, split) = dose(&form, assignment.as_ref(), split)?;
     let has_carbs = form.carbs.is_some_and(|c| c > Decimal::ZERO);

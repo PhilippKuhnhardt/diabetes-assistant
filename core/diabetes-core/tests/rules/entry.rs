@@ -118,3 +118,37 @@ fn merging_refuses_an_entry_that_has_insulin_by_now() {
     assert!(merge(snack("06:50", 2), "4", false).is_null());
     assert!(merge(snack("06:50", 0), "4", true).is_null());
 }
+
+fn preview_day_type(time: &str, treatments: Vec<Value>) -> Value {
+    let mut merged_settings = call("settings.defaults", json!({}));
+    if let (Value::Object(merged), Value::Object(own)) = (&mut merged_settings, settings(json!({})))
+    {
+        merged.extend(own);
+    }
+    call(
+        "entry.preview",
+        json!({
+            "payload": {"mode": "meal", "carbs": "40", "insulin": ""},
+            "settings": merged_settings,
+            "at": at(time),
+            "day": "2026-09-23",
+            "today": "2026-09-24",
+            "treatments": treatments,
+            "day_type": "free",
+            "day_type_source": "manual",
+        }),
+    )["day_type"]
+        .clone()
+}
+
+#[test]
+fn day_type_is_offered_with_every_food_entry_before_breakfast_end() {
+    let first = preview_day_type("07:30", vec![]);
+    assert_eq!(first["value"], "free");
+    assert_eq!(first["source"], "manual");
+    // A food entry already saved (e.g. through "Nur eintragen") no longer hides it.
+    let later = preview_day_type("07:45", vec![snack("07:30", 0)]);
+    assert_eq!(later["value"], "free");
+    // After breakfast end it is changed in "Verlauf" only.
+    assert!(preview_day_type("15:00", vec![]).is_null());
+}
