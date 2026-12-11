@@ -513,9 +513,6 @@ pub struct DoseHelp {
     pub suggestion: dosing::DoseSuggestion,
     /// The basal drift the dose counts (setting `basal_drift`), None while off or without a night.
     pub basal_drift: Option<BasalDriftHelp>,
-    /// Only without carbs (absent with carbs): the ends of what was right after recent meals, null without them.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub correction_scale: Option<Option<correction_scale::Scale>>,
     /// Only without carbs: what sets the corridor of the dose slider.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub correction_situation: Option<correction_scale::Situation>,
@@ -559,11 +556,6 @@ impl DoseHelp {
         } else {
             (s.entry_units, s.expected_glucose_mgdl)
         }
-    }
-
-    /// The correction scale of an entry without carbs.
-    pub fn scale(&self) -> Option<&correction_scale::Scale> {
-        self.correction_scale.as_ref().and_then(Option::as_ref)
     }
 
     /// The carbs-only option (no correction) with the factor the options use.
@@ -678,17 +670,6 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
         hold_rise: plan.is_some() && !with_part && carbs > Decimal::ZERO,
     };
     let suggestion = dosing::suggest(carbs, settings, &snapshot.entries, treatments, now, &dose)?;
-    // A correction without food also shows the ends of what was right after recent meals.
-    let correction_scale = carbs.is_zero().then(|| {
-        let normal = correction_scale::Normal {
-            forecast_mgdl: suggestion.forecast_mgdl,
-            correction_units: suggestion.correction_units,
-            entry_units: suggestion.entry_units,
-            isf_mgdl_per_unit: suggestion.isf_mgdl_per_unit,
-        };
-        let rise = correction_scale::meal_rise(&snapshot.entries, treatments, now);
-        correction_scale::scale(&normal, rise.as_ref())
-    });
     let correction_situation = carbs
         .is_zero()
         .then(|| correction_scale::situation(treatments, now));
@@ -740,7 +721,6 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
     Ok(DoseHelp {
         basal_drift,
         suggestion,
-        correction_scale,
         correction_situation,
         split_plan,
         on_board,

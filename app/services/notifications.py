@@ -87,7 +87,7 @@ def warning_reminders(now: datetime, settings: dict, warnings: list[dict], enabl
 
 def correction_reminder(now: datetime, settings: dict, hit: dict, correction: dict | None) -> dict:
     """The "BZ prüfen" text for a due check (correction_check.due) with the dose help's correction:
-    normal and cautious IE, and after a recent meal the ends fast/slow with the tempo the rise leans to."""
+    normal and cautious IE."""
     return _reminders(
         [core.call("notifications.correction_reminder", now=now, settings=settings, hit=hit, correction=correction)]
     )[0]

@@ -24,7 +24,7 @@ use serde_json::{Value, json};
 
 pub const MODES: [&str; 3] = ["meal", "exercise", "basal"];
 /// fast / slow: the ends of a correction without food after a recent meal; they take the cautious option's place there.
-pub const DOSE_VARIANTS: [&str; 5] = ["fast", "normal", "slow", "cautious", "carbs"];
+pub const DOSE_VARIANTS: [&str; 3] = ["normal", "cautious", "carbs"];
 /// An insulin-only entry this close to a food entry still without insulin completes that entry (user decision
 /// 2026-12-06): "Nur eintragen" and then "Nachspritzen" save the food and its dose as two entries a few minutes
 /// apart, which the day showed as a snack without insulin and a separate correction. The food entry keeps its
@@ -480,8 +480,6 @@ pub struct DoseOption {
     pub units: Decimal,
     pub expected_mgdl: Option<Decimal>,
     pub savable: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub suggested: Option<bool>,
     /// Split active: the whole dose, the later part and when it is due.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub full_units: Option<Decimal>,
@@ -510,7 +508,6 @@ impl DoseOption {
             units,
             expected_mgdl,
             savable: units <= MAX_UNITS,
-            suggested: None,
             full_units: None,
             later_units: None,
             later_at: None,
@@ -638,25 +635,10 @@ fn dose(
             }
         }
     }
-    let scale = help.scale().filter(|_| carbs.is_zero());
     let active = split.as_ref().filter(|chip| chip.active);
     let mut options: Vec<DoseOption> = Vec::new();
     for variant in DOSE_VARIANTS {
         if variant == "carbs" && !has_carbs {
-            continue;
-        }
-        if variant == "fast" || variant == "slow" {
-            if let Some(scale) = scale {
-                let (units, expected) = if variant == "fast" {
-                    (scale.fast_entry_units, scale.fast_expected_glucose_mgdl)
-                } else {
-                    (scale.slow_entry_units, scale.slow_expected_glucose_mgdl)
-                };
-                options.push(DoseOption {
-                    suggested: Some(scale.tempo.as_deref() == Some(variant)),
-                    ..DoseOption::new(variant, units, Some(expected))
-                });
-            }
             continue;
         }
         if variant == "cautious" {
@@ -677,9 +659,6 @@ fn dose(
             option.later_units = Some(later);
             option.later_at = Some(chip.due_at.clone());
             option.savable = first <= MAX_UNITS;
-        }
-        if let (Some(scale), "normal") = (scale, variant) {
-            option.suggested = Some(scale.tempo.as_deref() == Some("normal"));
         }
         options.push(option);
     }
@@ -734,7 +713,6 @@ fn dose(
         help.suggestion.isf_mgdl_per_unit,
         &options,
         carbs,
-        scale,
         help.correction_situation.as_ref(),
         split.as_ref(),
     );
@@ -754,17 +732,15 @@ fn slider(
     isf: Option<Decimal>,
     options: &[DoseOption],
     carbs: Decimal,
-    scale: Option<&correction_scale::Scale>,
     situation: Option<&correction_scale::Situation>,
     split: Option<&SplitChip>,
 ) -> Option<Slider> {
     let find = |variant: &str| options.iter().find(|o| o.variant == variant);
     let base = find(SPLIT_VARIANT).or_else(|| find("normal"))?;
     let normal = base.full_units.unwrap_or(base.units);
-    let tempo = scale.and_then(|s| s.tempo.as_deref());
     let active = split.filter(|chip| chip.active);
     Some(Slider {
-        range: correction_scale::dose_range(normal, carbs.is_zero(), tempo, situation),
+        range: correction_scale::dose_range(normal, carbs.is_zero(), situation),
         expected_mgdl: base.expected_mgdl,
         isf_mgdl_per_unit: isf,
         first_percent: active.map(|c| c.first_percent),

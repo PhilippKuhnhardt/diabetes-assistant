@@ -67,14 +67,14 @@ fn the_automatik_factor_doses_a_lunch() {
 }
 
 #[test]
-fn without_carbs_the_correction_scale_and_situation_come_along() {
+fn without_carbs_the_correction_situation_comes_along() {
     let meal = treatment(
         0,
         "08:00",
         json!({"eventType": "Meal Bolus", "role": "meal", "carbs": 60, "insulin": 1}),
     );
     let result = help(snapshot("11:00", 250, json!({"treatments": [meal]})));
-    assert!(result["correction_scale"].is_object());
+    assert!(result.get("correction_scale").is_none());
     assert_eq!(result["correction_situation"]["minutes_since_insulin"], 180);
     assert!(num(&result["correction_units"]) > dec("0"));
     let on_board = &result["on_board"];

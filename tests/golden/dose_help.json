@@ -40,7 +40,6 @@
   "cautious_forecast_mgdl": "40",
   "cautious_target_mgdl": "150",
   "cautious_total_units": "0",
-  "correction_scale": null,
   "correction_situation": {
    "minutes_since_insulin": 35,
    "unsure": false

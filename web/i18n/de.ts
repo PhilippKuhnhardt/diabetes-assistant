@@ -479,9 +479,7 @@ export default {
     variants: {
       carbs: "Nur KH",
       cautious: "Vorsichtig",
-      fast: "Wenig",
       normal: "Normal",
-      slow: "Viel",
       split: "2. Teil",
     },
     withPart: "Mit 2. Teil · die Korrektur aus der Prognose deckt ihn ab (geplant {units} {unit} um {time})",

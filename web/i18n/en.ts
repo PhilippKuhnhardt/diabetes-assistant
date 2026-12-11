@@ -485,9 +485,7 @@ export default {
     variants: {
       carbs: "Carbs only",
       cautious: "Cautious",
-      fast: "Little",
       normal: "Normal",
-      slow: "Much",
       split: "2nd part",
     },
     withPart: "With the 2nd part · the forecast's correction covers it (planned {units} {unit} at {time})",

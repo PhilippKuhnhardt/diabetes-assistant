@@ -22,8 +22,8 @@ Faktor = IE pro KE. KF (Korrekturfaktor) = mg/dL, um die 1 IE den BZ senkt. Basa
 Split = Mahlzeitendosis in zwei Teilen, Rest später. Snack = Zwischenmahlzeit, die zu einer Hauptmahlzeit \
 zählt. KH-Sicherheit: weighed = gewogen oder genormt, \
 known = Zutaten bekannt, nur Gewicht geschätzt, unsure = unbekannte Zutaten oder sehr unklare Menge. fat_protein = fett-/ \
-eiweißreich. fast = wirkt schnell (nur erfasst). Optionen: normal = auf Zielwert, carbs = nur KH ohne Korrektur, \
-fast / slow = wenig / viel bei einer Korrektur nach dem Essen. Slider = Spanne von wenig bis viel Bedarf mit Empfehlung \
+eiweißreich. fast = wirkt schnell (nur erfasst). Optionen: normal = auf Zielwert, carbs = nur KH ohne Korrektur. \
+Slider = Spanne von wenig bis viel Bedarf mit Empfehlung (immer die Dosis auf den Zielwert) \
 und Korridor (wo der BZ nach etwa 4 h meist landet, Abweichung vom erwarteten Wert in mg/dL). Wirkt noch = Insulin und KH, die noch wirken.""",
     """Diabetes diary of one person (type 1, CGM readings from Nightscout, rapid-acting insulin by pen).
 Terms: carbs (KH) = carbohydrates in grams. CU (KE) = 10 g carbs. U (IE) = insulin units. BG (BZ) = blood glucose in mg/dL. \
@@ -31,8 +31,8 @@ Factor = U per CU. CF (KF, correction factor) = mg/dL by which 1 U lowers BG. Ba
 Split = meal dose in two parts, the rest later. Snack = in-between meal that counts towards a main meal. \
 Carb certainty: weighed = weighed or standardised, \
 known = ingredients known, only the weight estimated, unsure = unknown ingredients or a very unclear amount. fat_protein = rich in \
-fat/protein. fast = acts fast (recorded only). Options: normal = to target, carbs = carbs only without correction, \
-fast / slow = little / much in a correction after eating. Slider = range from little to much need with a recommendation \
+fat/protein. fast = acts fast (recorded only). Options: normal = to target, carbs = carbs only without correction. \
+Slider = range from little to much need with a recommendation (always the dose to the target) \
 and corridor (where BG usually lands after about 4 h, deviation from the expected value in mg/dL). On board = insulin and carbs still acting.""",
 )
 

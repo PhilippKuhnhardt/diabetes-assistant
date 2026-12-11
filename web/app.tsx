@@ -937,9 +937,10 @@ function quickAddHints() {
   };
   const preview = state.preview;
   const dose = preview && "options" in preview.dose ? preview.dose : null;
+  // The recommended correction is always the normal one, to the target (user decision 2026-12-11).
   const suggested =
     today && preview && dose && preview.day === state.day && preview.mode === "meal" && !(Number(dose.carbs_g) > 0)
-      ? dose.options.find(option => option.suggested)
+      ? dose.options.find(option => option.variant === "normal")
       : null;
   if (suggested && Number(suggested.units) > 0)
     hints.manual = t("app.hints.correction", { units: num(suggested.units, 1), unit: UNIT.insulin });
