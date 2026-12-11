@@ -16,7 +16,7 @@ through the phone) can link the same crate to compute offline. Python in `app/` 
 | `episodes` | `app/episodes.py`: normalizing Nightscout records, snack grouping, meals of a day |
 | `on_board` | "Wirkt noch" (insulin, stomach, surcharge, sport); read through `services.dose_help` and the day |
 | `dosing` | dose options; read through `services.dose_help` and `entry` |
-| `split`, `correction_scale`, `fpe` | split bolus, correction scale and dose slider, fat/protein surcharge |
+| `split`, `correction_scale`, `fpe` | split bolus, dose slider, fat/protein surcharge |
 | `glucose`, `glucose_alerts`, `correction_check` | CGM status and trend, early warnings, "BZ prüfen" |
 | `drift` | basal drift per night and day, the Basal tab's drift and adjustment cards (setting `basal_drift`) |
 | `forecast`, `stats` | Automatik incl. place factor, backtest, tuning, trade-offs |

@@ -60,14 +60,6 @@ pub struct Correction {
     pub normal: Option<Decimal>,
     #[serde(default, deserialize_with = "crate::model::opt_amount")]
     pub cautious: Option<Decimal>,
-    /// The ends of what was right after recent meals (fast = little need, slow = much) and the tempo
-    /// the meal's rise leans to.
-    #[serde(default, deserialize_with = "crate::model::opt_amount")]
-    pub fast: Option<Decimal>,
-    #[serde(default, deserialize_with = "crate::model::opt_amount")]
-    pub slow: Option<Decimal>,
-    #[serde(default)]
-    pub tempo: Option<String>,
 }
 
 pub fn label(kind: &str) -> String {
@@ -262,26 +254,7 @@ pub fn correction_reminder(
         match correction.normal {
             Some(normal) if normal > Decimal::ZERO => {
                 message += &tr(". Korrektur {units} IE", &[("units", units(normal))]);
-                if let (Some(fast), Some(slow)) = (correction.fast, correction.slow) {
-                    // The ends of what was right after recent meals; the meal's rise leans to one.
-                    message += &tr(
-                        " (wenig {fast} · viel {slow} IE",
-                        &[("fast", units(fast)), ("slow", units(slow))],
-                    );
-                    if let Some(tempo) = correction
-                        .tempo
-                        .as_deref()
-                        .filter(|tempo| !tempo.is_empty())
-                    {
-                        let lean = t(match tempo {
-                            "fast" => "wenig",
-                            "slow" => "viel",
-                            _ => "normal",
-                        });
-                        message += &tr(", eher {lean}", &[("lean", lean)]);
-                    }
-                    message += ")";
-                } else if let Some(cautious) = correction.cautious.filter(|c| *c != normal) {
+                if let Some(cautious) = correction.cautious.filter(|c| *c != normal) {
                     message += &tr(" (vorsichtig {units} IE)", &[("units", units(cautious))]);
                 }
             }
@@ -321,13 +294,9 @@ fn dose_help_now(snapshot: &Snapshot) -> Option<DoseHelp> {
 
 fn correction_of(result: &DoseHelp) -> Option<Correction> {
     let normal = result.suggestion.entry_units?;
-    let scale = result.scale();
     Some(Correction {
         normal: Some(normal),
         cautious: result.suggestion.cautious_entry_units,
-        fast: scale.map(|s| s.fast_entry_units),
-        slow: scale.map(|s| s.slow_entry_units),
-        tempo: scale.and_then(|s| s.tempo.clone()),
     })
 }
 

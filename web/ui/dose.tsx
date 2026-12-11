@@ -29,9 +29,8 @@ const landColor = (value: number) =>
           : "#e9b45a";
 export const halfUnits = (value: number): number => Math.round(value * 2) / 2;
 
-// fast / slow: ends of a correction after a meal; the one the rise leans to is marked by colour only.
 const doseLabels: Record<string, string> = Object.fromEntries(
-  ["split", "fast", "normal", "slow", "cautious", "carbs"].map(key => [key, t(`dose.variants.${key}`)]),
+  ["split", "normal", "cautious", "carbs"].map(key => [key, t(`dose.variants.${key}`)]),
 );
 
 /** The slider's position: a dragged or typed dose (`follow` false: typed, may lie outside), or the "0" button. */
@@ -227,7 +226,7 @@ function DoseOption({
   return (
     <button
       type="button"
-      class={`${css.doseOption} apply-dose${before ? ` ${css.isChanged}` : ""}${option.suggested ? ` ${css.isSuggested}` : ""}`}
+      class={`${css.doseOption} apply-dose${before ? ` ${css.isChanged}` : ""}`}
       data-variant={option.variant}
       aria-pressed={chosen}
       title={t("dose.optionTitle", { label, units: num(option.units, 2), unit: UNIT.insulin })}

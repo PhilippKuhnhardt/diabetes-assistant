@@ -434,19 +434,6 @@ class CorrectionCheckTests(unittest.TestCase):
             due["message"],
             "BZ 205 (+15 in 30 min), Prognose Ende 231, Mahlzeit um 12:00. Korrektur 2,5 IE (vorsichtig 1,5 IE)",
         )
-        scaled = notifications.correction_reminder(
-            now,
-            SETTINGS,
-            hit,
-            {
-                "normal": Decimal("3"),
-                "cautious": Decimal("2"),
-                "fast": Decimal("2"),
-                "slow": Decimal("4"),
-                "tempo": "fast",
-            },
-        )
-        self.assertTrue(scaled["message"].endswith("Korrektur 3 IE (wenig 2 · viel 4 IE, eher wenig)"))
         none = notifications.correction_reminder(now, SETTINGS, hit, {"normal": Decimal(0), "cautious": Decimal(0)})
         self.assertTrue(none["message"].endswith("Laut Dosishilfe keine Korrektur nötig"))
         bare = notifications.correction_reminder(now, SETTINGS, hit, None)

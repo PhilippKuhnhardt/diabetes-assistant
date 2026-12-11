@@ -42,8 +42,6 @@
  "volle IE jeder schnell wirksamen Injektion im Fenster": "full units of every rapid-acting injection in the window",
  "{label} um {time} ({carbs} g KH) im Auswertungsfenster": "{label} at {time} ({carbs} g carbs) in the analysis window",
  " (vorsichtig {units} IE)": " (cautious {units} U)",
- " (wenig {fast} · viel {slow} IE": " (little {fast} · much {slow} U",
- ", eher {lean}": ", rather {lean}",
  ". Korrektur {units} IE": ". Correction {units} U",
  ". Laut Dosishilfe keine Korrektur nötig": ". No correction needed according to the dose help",
  "2. Split-Teil jetzt: BZ steigt schnell": "2nd split part now: BG rising fast",

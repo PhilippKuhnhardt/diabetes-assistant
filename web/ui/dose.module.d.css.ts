@@ -35,7 +35,6 @@ declare const styles: {
   readonly isHigh: string;
   readonly isLow: string;
   readonly isOk: string;
-  readonly isSuggested: string;
   readonly isZero: string;
 };
 export default styles;

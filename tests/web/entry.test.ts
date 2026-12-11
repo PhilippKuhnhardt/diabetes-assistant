@@ -23,7 +23,6 @@ const slider = (over: Partial<Slider> = {}): Slider => ({
   max_units: "8",
   recommended_units: "5",
   normal_units: "5",
-  tempo: null,
   corridor_mgdl: [-40, -20, 0, 20, 40],
   expected_mgdl: "120",
   isf_mgdl_per_unit: "40",

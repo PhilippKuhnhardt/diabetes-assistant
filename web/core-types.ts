@@ -140,26 +140,7 @@ export interface DoseRange {
   max_units: string;
   recommended_units: string;
   normal_units: string;
-  tempo: string | null;
   corridor_mgdl: number[];
-}
-
-/** correction_scale.rs */
-export interface Rise {
-  meal_at: string;
-  slope_mgdl_per_min: string | null;
-  tempo: string | null;
-}
-
-/** correction_scale.rs */
-export interface Scale {
-  meal_at: string;
-  tempo: string | null;
-  slope_mgdl_per_min: string | null;
-  fast_entry_units: string;
-  fast_expected_glucose_mgdl: string;
-  slow_entry_units: string;
-  slow_expected_glucose_mgdl: string;
 }
 
 /** What sets how far a correction may miss: minutes since the last rapid dose and whether the latest main meal (at most TO_MINUTES ago) has unsure carbs. (correction_scale.rs) */
@@ -662,7 +643,6 @@ export type DoseOption = SecondPart & {
   units: string;
   expected_mgdl: string | null;
   savable: boolean;
-  suggested?: boolean;
   full_units?: string;
   later_units?: string;
   later_at?: string;
@@ -1233,7 +1213,6 @@ export interface CarbRest {
 /** The dose help for one entry: the dose suggestion with the factor it used and where that came from, the correction scale (without carbs), the open split plan and "Wirkt noch". (services.rs) */
 export type DoseHelp = DoseSuggestion & {
   basal_drift: BasalDriftHelp | null;
-  correction_scale?: Scale | null;
   correction_situation?: Situation;
   split_plan: SplitPlanView | null;
   on_board: OnBoardView | null;

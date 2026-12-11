@@ -2983,7 +2983,7 @@ class IntegrationTests(ServerTestCase):
             self.assertEqual(variants(correction), ["normal"])
             slider, normal = correction["slider"], Decimal(correction["options"][0]["units"])
             self.assertEqual(Decimal(slider["normal_units"]), normal)
-            self.assertEqual(Decimal(slider["recommended_units"]), normal)  # no recent meal: no tendency
+            self.assertEqual(Decimal(slider["recommended_units"]), normal)
             self.assertLessEqual(Decimal(slider["min_units"]), normal - 1)
             self.assertEqual(Decimal(slider["max_units"]), dosing.half_units(normal * Decimal("1.4")))
             # No rapid dose today: the corridor of "last insulin 2 h or longer ago".
@@ -2996,14 +2996,13 @@ class IntegrationTests(ServerTestCase):
                 Decimal(meal["slider"]["max_units"]),
                 max(dosing.half_units(normal * Decimal("1.2")), normal + Decimal("0.5")),
             )
-            self.assertIsNone(meal["slider"]["tempo"])
             # A dose chosen on the slider saves as own IE.
             self.request("/api/entry", method="POST", body={**entry, "insulin": str(normal - 1)})
         self.assertEqual(Decimal(str(FakeNightscout.treatments[0]["insulin"])), normal - 1)
 
-    def test_correction_after_a_meal_shows_the_ends_and_marks_the_rise(self):
-        # User request 2026-11-15: little / normal / much need instead of the cautious correction; the rise
-        # after the meal only marks a tendency.
+    def test_correction_after_a_steep_meal_still_aims_at_the_target(self):
+        # User decision 2026-12-11: the meal's rise no longer moves the recommendation to a slider end, so the
+        # recommended correction always lands on the target in the forecast.
         self.request("/api/settings")
         self.request("/api/settings", method="POST", body={"dose_target_mgdl": "120"})
         now = datetime.now(UTC).replace(second=0, microsecond=0)
@@ -3035,23 +3034,26 @@ class IntegrationTests(ServerTestCase):
         entry = {"day": today, "at": now.isoformat(), "mode": "meal", "carbs": "", "as": "meal"}
         with fake_days(return_value=current_day):
             dose = self.request("/api/entry/preview", method="POST", body=entry)["dose"]
-            options = {item["variant"]: item for item in dose["options"]}
-            self.assertEqual([item["variant"] for item in dose["options"]], ["fast", "normal", "slow"])
-            self.assertEqual(dose["correction_scale"]["tempo"], "fast")
-            self.assertEqual([item["variant"] for item in dose["options"] if item.get("suggested")], ["fast"])
-            self.assertLess(Decimal(options["fast"]["units"]), Decimal(options["normal"]["units"]))
-            self.assertGreater(Decimal(options["slow"]["units"]), Decimal(options["normal"]["units"]))
+            self.assertEqual([item["variant"] for item in dose["options"]], ["normal"])
+            self.assertNotIn("correction_scale", dose)
+            normal = dose["options"][0]
+            slider = dose["slider"]
+            self.assertEqual(Decimal(slider["recommended_units"]), Decimal(normal["units"]))
+            self.assertNotIn("tempo", slider)
+            # Rounded to 0.5 IE, the recommended dose lands within a quarter unit of the target.
+            isf = Decimal(slider["isf_mgdl_per_unit"])
+            self.assertLessEqual(abs(Decimal(slider["expected_mgdl"]) - 120), isf / 4)
             self.request(
                 "/api/entry",
                 method="POST",
                 body={
                     **entry,
-                    "insulin": options["fast"]["units"],
+                    "insulin": normal["units"],
                     "dose_check": dose["check"],
-                    "dose_variant": "fast",
+                    "dose_variant": "normal",
                 },
             )
-        self.assertEqual(Decimal(str(FakeNightscout.treatments[-1]["insulin"])), Decimal(options["fast"]["units"]))
+        self.assertEqual(Decimal(str(FakeNightscout.treatments[-1]["insulin"])), Decimal(normal["units"]))
 
     def test_tapped_suggestion_saves_while_earlier_insulin_still_acts(self):
         # What still acts decays every second; the shown doses stay the same, so saving must not fail.
