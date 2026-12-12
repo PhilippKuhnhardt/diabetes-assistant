@@ -19,6 +19,20 @@ fn a_split_is_offered_for_large_or_fat_meals_and_snacks() {
 }
 
 #[test]
+fn the_later_part_is_the_carbs_share_without_correction() {
+    let later = |carb_units: &str, first_percent: i64| {
+        call(
+            "split.later_part",
+            json!({"carb_units": carb_units, "first_percent": first_percent}),
+        )
+    };
+    // 11 IE for the carbs at 60 %: 6.5 now, 4.5 later, whatever the correction does to the first part.
+    close(&later("11", 60), "4.5");
+    close(&later("10", 60), "4");
+    close(&later("-1", 60), "0");
+}
+
+#[test]
 fn no_split_offered_when_switched_off() {
     let off = settings(json!({"split_min_grams": 0}));
     assert!(call("split.offer", json!({"carbs": 120, "settings": off})).is_null());

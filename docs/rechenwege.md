@@ -71,12 +71,15 @@ split      = carbs (and correction) now, the surcharge (rounded to 0.5 IE) as th
 
 ### Split bolus
 
-From `split_min_grams` carbs (default 80 g, 0 = off), "Split" is preselected for a main meal or a snack, and for one marked fat/protein-rich regardless of the carb amount (since 14 Nov); since 12 Dec snacks follow the same rules (a 116 g burger as a snack of lunch could not be split), and the latest split entry's plan is the open one. If the Normal recommendation (full dose) is smaller than `split_min_units` (default 6.5 IE in 0.5 steps, 0 = always), e.g. because a low BG shrinks it, there is no split and everything is suggested at once; this also applies with a fat mark. Each option then shows the first part and the rest:
+From `split_min_grams` carbs (default 80 g, 0 = off), "Split" is preselected for a main meal or a snack, and for one marked fat/protein-rich regardless of the carb amount (since 14 Nov); since 12 Dec snacks follow the same rules (a 116 g burger as a snack of lunch could not be split), and the latest split entry's plan is the open one. If the carbs-only dose (no correction) is smaller than `split_min_units` (default 6.5 IE in 0.5 steps, 0 = always), there is no split and everything is suggested at once; this also applies with a fat mark. Each option then shows the first part and the rest:
 
 ```text
-now     = rounded to 0.5 IE (recommendation × split_first_percent / 100)     (default 60 %)
-later   = recommendation − now, at meal + split_delay_minutes                (default 120 min)
+C       = carbs-only dose (carbs and surcharge, no correction)
+later   = C − rounded to 0.5 IE (C × split_first_percent / 100), at meal + split_delay_minutes   (default 60 %, 120 min)
+now     = recommendation − later   (at least 0; the whole correction, up or down, is in this part)
 ```
+
+Since 12 Dec (user decision after 108 g at 57 mg/dL): a low BG makes the first part smaller and leaves the second part as usual, a high BG adds its correction to the first part instead of delaying 40 % of it. Before, both parts were shares of the recommendation. The chip shows the resulting shares (now / recommendation), the slider changes the first part only.
 
 - The option's expected value applies to the full recommendation, i.e. both parts.
 - When an entry for today is saved, `later = chosen recommendation − IE actually entered` is stored as the mark `[DASP:<IE>@<min>]` in the meal's Nightscout note.

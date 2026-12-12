@@ -77,6 +77,13 @@ pub fn worth_it(full_units: Option<Decimal>, settings: &Settings) -> bool {
     full_units.is_none_or(|units| units >= settings.split_min_units)
 }
 
+/// The later part of the usual split: the carbs' dose (no correction) beyond `first_percent`, in half units.
+/// The correction belongs to the first part (user decision 2026-12-12).
+pub fn later_part(carb_units: Decimal, first_percent: i64) -> Decimal {
+    let carb_units = carb_units.max(Decimal::ZERO);
+    carb_units - half_units(carb_units * Decimal::from(first_percent) / dec!(100))
+}
+
 /// The injectable first part and the rest; with later_units (calculated surcharge) the rest is that.
 pub fn parts(
     full_units: Decimal,
