@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
@@ -3177,11 +3177,15 @@ class IntegrationTests(ServerTestCase):
         entry = {"day": today, "at": now.isoformat(), "mode": "meal", "carbs": "100", "as": "meal"}
         with fake_days(return_value=current_day):
             preview = self.request("/api/entry/preview", method="POST", body=entry)
-            self.assertEqual((preview["split"]["active"], preview["split"]["first_percent"]), (True, 60))
+            self.assertTrue(preview["split"]["active"])
             normal = preview["dose"]["options"][0]
             full, first, later = (Decimal(normal[key]) for key in ("full_units", "units", "later_units"))
             self.assertEqual(first + later, full)
-            self.assertEqual(first, dosing.half_units(full * Decimal("0.6")))
+            # The later part is 40 % of the carbs' dose; the correction stays with the first part (2026-12-12).
+            carbs_only = next(option for option in preview["dose"]["options"] if option["variant"] == "carbs")
+            carb_units = Decimal(carbs_only["full_units"])
+            self.assertEqual(later, carb_units - dosing.half_units(carb_units * Decimal("0.6")))
+            self.assertEqual(Decimal(carbs_only["later_units"]), later)
             off = self.request("/api/entry/preview", method="POST", body={**entry, "split": False})
             self.assertFalse(off["split"]["active"])
             self.assertNotIn("later_units", off["dose"]["options"][0])
@@ -3193,8 +3197,9 @@ class IntegrationTests(ServerTestCase):
             self.assertNotIn("later_units", small["dose"]["options"][0])
             self.request("/api/settings", method="POST", body={"split_min_units": 5})
             slider = self.request("/api/entry/preview", method="POST", body=entry)["dose"]["slider"]
-            self.assertEqual((Decimal(slider["normal_units"]), slider["first_percent"]), (full, 60))
-            # A total chosen on the slider: the second part is the rest of it.
+            # The slider keeps the later part fixed: a total chosen on it changes the first part only.
+            self.assertEqual((Decimal(slider["normal_units"]), Decimal(slider["later_units"])), (full, later))
+            # A total chosen on the slider: the second part is the rest of what is saved now.
             saved = self.request(
                 "/api/entry", method="POST", body={**entry, "insulin": str(first), "dose_total_units": str(full + 1)}
             )
@@ -3258,6 +3263,35 @@ class IntegrationTests(ServerTestCase):
                 body={**entry, "carbs": "30", "insulin": along_normal["units"], "as": "snack"},
             )
         self.assertIn("[DASP2]", FakeNightscout.treatments[-1]["notes"])
+
+    def test_a_low_glucose_shrinks_the_first_split_part_only(self):
+        # User decision 2026-12-12: at a low BG the correction lowers the dose now, the second part stays the
+        # carbs' usual share; the same holds for a correction upwards.
+        self.request("/api/settings")
+        self.request("/api/settings", method="POST", body={"split_min_units": 0})
+        now = datetime.now(UTC)
+        today = now.astimezone(ZoneInfo("Europe/Berlin")).date().isoformat()
+
+        def options(mgdl: int) -> dict[str, Any]:
+            current_day = {
+                "day": today,
+                "entries": [{"at": (now - timedelta(minutes=2)).isoformat(), "sgv": mgdl}],
+                "treatments": [],
+                "basal": [],
+                "day_type": "work",
+                "day_type_source": "weekday",
+                "meals": [],
+            }
+            entry = {"day": today, "at": now.isoformat(), "mode": "meal", "carbs": "108", "as": "meal"}
+            with fake_days(return_value=current_day):
+                preview = self.request("/api/entry/preview", method="POST", body=entry)
+            return {option["variant"]: option for option in preview["dose"]["options"]}
+
+        low, usual, high = options(60), options(120), options(250)
+        for case in (low, usual, high):
+            self.assertEqual(Decimal(case["normal"]["later_units"]), Decimal(usual["carbs"]["later_units"]))
+        self.assertLess(Decimal(low["normal"]["units"]), Decimal(usual["normal"]["units"]))
+        self.assertGreater(Decimal(high["normal"]["units"]), Decimal(usual["normal"]["units"]))
 
     def test_a_large_snack_is_split_like_a_main_meal(self):
         # User request 2026-12-12: a 116 g burger counted as a snack of lunch and could not be split.
@@ -3385,9 +3419,23 @@ class IntegrationTests(ServerTestCase):
                 method="POST",
                 body={**entry, "fpe_level": "fat", "insulin": normal["units"], "dose_variant": "normal"},
             )
+            # Too little surcharge for "carbs now, surcharge later": a large meal splits by the usual share,
+            # never "100/0" (user report 2026-12-12).
+            large = self.request(
+                "/api/entry/preview", method="POST", body={**entry, "carbs": "108", "fpe_level": "none"}
+            )["split"]
+            self.assertIsNone(large.get("fpe"))
+            self.assertGreater(Decimal(large["later_units"]), 0)
         note = FakeNightscout.treatments[-1]["notes"]
         self.assertEqual(episodes.surcharge_plan(note), {"mgdl": "200", "minutes": 480})
         self.assertNotIn("[DAQ:fat]", note)
+        # Without an Automatik factor no surcharge is dosed, so the same holds with the fat level.
+        with fake_days(return_value=current_day):
+            large = self.request(
+                "/api/entry/preview", method="POST", body={**entry, "carbs": "108", "fpe_level": "fat"}
+            )["split"]
+        self.assertIsNone(large.get("fpe"))
+        self.assertGreater(Decimal(large["later_units"]), 0)
         self.assertEqual(fpe.level_of({"mgdl": "200", "minutes": 480}, False), "fat")
         self.assertEqual(fpe.level_of(None, True), "fat")
         self.assertEqual(fpe.level_of(None, False), "normal")

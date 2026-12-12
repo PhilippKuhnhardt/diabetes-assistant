@@ -600,10 +600,25 @@ fn dose(
     let (normal_units, normal_expected) = help.normal();
     let settings = form.settings();
     let mut split = split;
-    if split.is_some() && !split::worth_it(normal_units, settings) {
-        // The normal dose is too small to split (e.g. shrunk by a low glucose): all of it now, no chip.
+    // The second part covers the carbs, the correction belongs to now (user decision 2026-12-12: at 57 mg/dL
+    // the first part is smaller, the second part as usual), so whether a split is worth it, and its later
+    // part, follow the carbs-only dose.
+    let carb_units = help.carbs_only().0;
+    if split.is_some() && !split::worth_it(carb_units, settings) {
+        // The carbs' dose is too small to split: all of it now, no chip.
         split = None;
     }
+    let first_share = |later: Decimal| {
+        let share = match normal_units {
+            Some(full) if full > Decimal::ZERO => dec!(100) * (full - later) / full,
+            _ => dec!(100),
+        };
+        share
+            .clamp(Decimal::ZERO, dec!(100))
+            .round_dp_with_strategy(0, RoundingStrategy::MidpointNearestEven)
+            .to_i64()
+            .unwrap_or(100)
+    };
     if let Some(chip) = split.clone().filter(|chip| chip.fpe.is_some()) {
         // Calculated surcharge: the carbs (and correction) now, the surcharge later.
         let chosen = fpe_surcharge(form).is_some();
@@ -612,26 +627,39 @@ fn dose(
             // The static surcharge was used after all: the usual rule (carbs, fat mark) decides.
             if carbs < minimum && !form.flag("fat_protein") {
                 split = None;
+            } else {
+                split = Some(SplitChip { fpe: None, ..chip });
             }
         } else {
             let later = half_units(help.suggestion.auto_surcharge_units.unwrap_or_default());
-            if later < fpe::SPLIT_LATER_MIN_UNITS && carbs < minimum {
-                split = None;
+            if later < fpe::SPLIT_LATER_MIN_UNITS {
+                // Too little surcharge for "carbs now, surcharge later" (none at all without an Automatik
+                // factor): a large meal splits by the usual share instead of "100/0" (user report
+                // 2026-12-12: 108 g at 57 mg/dL showed the whole dose now), a small one not at all.
+                if carbs < minimum {
+                    split = None;
+                } else {
+                    split = Some(SplitChip { fpe: None, ..chip });
+                }
             } else {
-                let share = match normal_units {
-                    Some(full) if full > Decimal::ZERO => dec!(100) * (full - later) / full,
-                    _ => dec!(100),
-                };
                 split = Some(SplitChip {
                     later_units: Some(later),
-                    first_percent: share
-                        .clamp(Decimal::ZERO, dec!(100))
-                        .round_dp_with_strategy(0, RoundingStrategy::MidpointNearestEven)
-                        .to_i64()
-                        .unwrap_or(100),
+                    first_percent: first_share(later),
                     ..chip
                 });
             }
+        }
+    }
+    if let Some(chip) = split.clone().filter(|chip| chip.fpe.is_none()) {
+        // The usual split: the later part is the carbs' share after split_first_percent, the first part the rest
+        // of the chosen total, so a correction (up or down) is all in the first part.
+        if let Some(base) = carb_units {
+            let later = split::later_part(base, chip.first_percent);
+            split = Some(SplitChip {
+                later_units: Some(later),
+                first_percent: first_share(later),
+                ..chip
+            });
         }
     }
     let active = split.as_ref().filter(|chip| chip.active);

@@ -430,6 +430,10 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
             a.dec("full_units"),
             &a.get::<Settings>("settings")?,
         )),
+        "split.later_part" => out(split::later_part(
+            a.dec_or("carb_units", Decimal::ZERO),
+            a.int_or("first_percent", 60),
+        )),
         "split.parts" => out(split::parts(
             a.dec_or("full_units", Decimal::ZERO),
             a.int_or("first_percent", 60),
