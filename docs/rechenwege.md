@@ -71,7 +71,7 @@ split      = carbs (and correction) now, the surcharge (rounded to 0.5 IE) as th
 
 ### Split bolus
 
-From `split_min_grams` carbs (default 80 g, 0 = off), "Split" is preselected for a main meal, and for a main meal marked fat/protein-rich regardless of the carb amount (since 14 Nov); a snack gets none. If the Normal recommendation (full dose) is smaller than `split_min_units` (default 6.5 IE in 0.5 steps, 0 = always), e.g. because a low BG shrinks it, there is no split and everything is suggested at once; this also applies with a fat mark. Each option then shows the first part and the rest:
+From `split_min_grams` carbs (default 80 g, 0 = off), "Split" is preselected for a main meal or a snack, and for one marked fat/protein-rich regardless of the carb amount (since 14 Nov); since 12 Dec snacks follow the same rules (a 116 g burger as a snack of lunch could not be split), and the latest split entry's plan is the open one. If the Normal recommendation (full dose) is smaller than `split_min_units` (default 6.5 IE in 0.5 steps, 0 = always), e.g. because a low BG shrinks it, there is no split and everything is suggested at once; this also applies with a fat mark. Each option then shows the first part and the rest:
 
 ```text
 now     = rounded to 0.5 IE (recommendation × split_first_percent / 100)     (default 60 %)

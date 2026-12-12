@@ -3259,6 +3259,41 @@ class IntegrationTests(ServerTestCase):
             )
         self.assertIn("[DASP2]", FakeNightscout.treatments[-1]["notes"])
 
+    def test_a_large_snack_is_split_like_a_main_meal(self):
+        # User request 2026-12-12: a 116 g burger counted as a snack of lunch and could not be split.
+        self.request("/api/settings")
+        # The dose depends on the clock time (test profile I:C), so no minimum dose for the split here.
+        self.request("/api/settings", method="POST", body={"split_min_units": 0})
+        now = datetime.now(UTC)
+        today = now.astimezone(ZoneInfo("Europe/Berlin")).date().isoformat()
+        meal_at = now - timedelta(minutes=40)
+        current_day = {
+            "day": today,
+            "entries": [{"at": (now - timedelta(minutes=2)).isoformat(), "sgv": 120}],
+            "treatments": [
+                {"at": meal_at.isoformat(), "role": "meal", "eventType": "Meal Bolus", "carbs": "30", "insulin": "3"}
+            ],
+            "basal": [],
+            "day_type": "work",
+            "day_type_source": "weekday",
+            "meals": [],
+        }
+        entry = {"day": today, "at": now.isoformat(), "mode": "meal", "carbs": "116", "as": "snack"}
+        FakeNightscout.treatments.clear()
+        with fake_days(return_value=current_day):
+            preview = self.request("/api/entry/preview", method="POST", body=entry)
+            self.assertTrue(preview["assignment"]["snack"])
+            self.assertTrue(preview["split"]["active"])
+            normal = preview["dose"]["options"][0]
+            first, later = Decimal(normal["units"]), Decimal(normal["later_units"])
+            saved = self.request(
+                "/api/entry", method="POST", body={**entry, "insulin": str(first), "dose_variant": "normal"}
+            )
+        self.assertEqual(Decimal(saved["split_units"]), later)
+        note = FakeNightscout.treatments[-1]["notes"]
+        self.assertIn("[DA2:snack]", note)
+        self.assertIn(episodes.split_tag(unit_text(later), 120), note)
+
     def test_calculated_fat_protein_surcharge_can_be_chosen_and_splits_carbs_now_surcharge_later(self):
         # Transition phase: static surcharge or one calculated from the agent's estimate.
         self.request("/api/settings")

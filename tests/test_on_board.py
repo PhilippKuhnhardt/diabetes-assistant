@@ -412,17 +412,13 @@ class TimelineTests(unittest.TestCase):
 class SplitTests(unittest.TestCase):
     settings: ClassVar[dict] = {"split_min_grams": 80, "split_first_percent": 60, "split_delay_minutes": 120}
 
-    def test_offered_for_large_main_meals_only(self):
-        self.assertEqual(split.offer(Decimal(80), False, self.settings), {"first_percent": 60, "delay_minutes": 120})
-        self.assertIsNone(split.offer(Decimal(79), False, self.settings))
-        self.assertIsNone(split.offer(Decimal(120), True, self.settings))
-        self.assertIsNone(split.offer(Decimal(120), False, {**self.settings, "split_min_grams": 0}))
-        # A fat/protein main meal is split whatever its size, unless split is switched off.
-        self.assertEqual(
-            split.offer(Decimal(50), False, self.settings, fat=True), {"first_percent": 60, "delay_minutes": 120}
-        )
-        self.assertIsNone(split.offer(Decimal(50), True, self.settings, fat=True))
-        self.assertIsNone(split.offer(Decimal(50), False, {**self.settings, "split_min_grams": 0}, fat=True))
+    def test_offered_for_large_meals_and_snacks(self):
+        self.assertEqual(split.offer(Decimal(80), self.settings), {"first_percent": 60, "delay_minutes": 120})
+        self.assertIsNone(split.offer(Decimal(79), self.settings))
+        self.assertIsNone(split.offer(Decimal(120), {**self.settings, "split_min_grams": 0}))
+        # A fat/protein meal is split whatever its size, unless split is switched off.
+        self.assertEqual(split.offer(Decimal(50), self.settings, fat=True), {"first_percent": 60, "delay_minutes": 120})
+        self.assertIsNone(split.offer(Decimal(50), {**self.settings, "split_min_grams": 0}, fat=True))
 
     def test_small_doses_are_not_worth_splitting(self):
         self.assertFalse(split.worth_it("4.5", {"split_min_units": 5}))
@@ -436,7 +432,7 @@ class SplitTests(unittest.TestCase):
         self.assertFalse(split.worth_it("6", {"split_min_units": "6.5"}))
         # The limit also holds for a fat/protein meal: it is offered whatever its size, but not split below 5 IE.
         settings = {**self.settings, "split_min_units": 5}
-        self.assertIsNotNone(split.offer(Decimal(30), False, settings, fat=True))
+        self.assertIsNotNone(split.offer(Decimal(30), settings, fat=True))
         self.assertFalse(split.worth_it("4.5", settings))
 
     def test_first_part_is_rounded_to_half_units_and_the_rest_completes_the_dose(self):

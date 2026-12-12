@@ -440,18 +440,17 @@ pub struct SplitChip {
     pub later_units: Option<Decimal>,
 }
 
-/// The split-bolus chip: offered and preselected for a large or fat/protein main meal; the form can switch it off.
-fn split_chip(form: &Form, assignment: Option<&Assignment>) -> Option<SplitChip> {
+/// The split-bolus chip: offered and preselected for a large or fat/protein meal or snack; the form can switch it off.
+fn split_chip(form: &Form) -> Option<SplitChip> {
     let (carbs, at) = (form.carbs.filter(|c| !c.is_zero())?, form.inputs.at?);
     if form.mode != "meal" {
         return None;
     }
     let calculated = fpe_surcharge(form);
-    // With the calculated surcharge every main meal may split ("carbs now, surcharge later"); the dose drops the
+    // With the calculated surcharge every meal or snack may split ("carbs now, surcharge later"); the dose drops the
     // split again when the surcharge part stays small.
     let offer = split::offer(
         carbs,
-        assignment.is_some_and(|a| a.snack),
         form.settings(),
         form.flag("fat_protein") || calculated.is_some(),
     )?;
@@ -860,7 +859,7 @@ pub fn preview(inputs: &Inputs) -> Res<Preview> {
     // (user feedback 2026-12-11).
     let day_type_visible =
         form.mode == "meal" && inputs.day_type.is_some() && form.before_breakfast_end();
-    let split = split_chip(&form, assignment.as_ref());
+    let split = split_chip(&form);
     let (dose, split) = dose(&form, assignment.as_ref(), split)?;
     let has_carbs = form.carbs.is_some_and(|c| c > Decimal::ZERO);
     Ok(Preview {
@@ -1026,7 +1025,7 @@ pub fn save_plan(inputs: &Inputs) -> Res<SavePlan> {
         .unwrap_or_default();
     let sport_drop = sport_drop.filter(|drop| *drop != kind_drop);
     let split = if carbs > Decimal::ZERO {
-        split_chip(&form, assignment.as_ref())
+        split_chip(&form)
     } else {
         None
     };
@@ -1103,7 +1102,7 @@ pub fn save_plan(inputs: &Inputs) -> Res<SavePlan> {
         basal_units: basal,
         sport_drop,
         sport_minutes,
-        split_units: split_units.filter(|_| kind == "meal"),
+        split_units: split_units.filter(|_| kind == "meal" || kind == "snack"),
         split_delay_minutes: split.as_ref().map(|chip| chip.delay_minutes),
         fpe_surcharge: calculated.map(|c| SurchargeMark {
             mgdl: c.mgdl,

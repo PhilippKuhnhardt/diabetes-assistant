@@ -1,4 +1,4 @@
-"""split.rs: split bolus for large main meals."""
+"""split.rs: split bolus for large meals and snacks."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from decimal import Decimal
 from app import core
 
 
-def offer(carbs: Decimal, snack: bool, settings: dict, fat: bool = False) -> dict | None:
-    return core.call("split.offer", carbs=carbs, snack=snack, settings=settings, fat=fat)
+def offer(carbs: Decimal, settings: dict, fat: bool = False) -> dict | None:
+    return core.call("split.offer", carbs=carbs, settings=settings, fat=fat)
 
 
 def worth_it(full_units, settings: dict) -> bool:

@@ -1,22 +1,21 @@
 use crate::common::*;
 use serde_json::{Value, json};
 
-fn offer(carbs: i64, snack: bool, fat: bool) -> Value {
+fn offer(carbs: i64, fat: bool) -> Value {
     call(
         "split.offer",
-        json!({"carbs": carbs, "snack": snack, "fat": fat, "settings": settings(json!({}))}),
+        json!({"carbs": carbs, "fat": fat, "settings": settings(json!({}))}),
     )
 }
 
 #[test]
-fn a_split_is_offered_for_large_or_fat_main_meals() {
-    let large = offer(80, false, false);
+fn a_split_is_offered_for_large_or_fat_meals_and_snacks() {
+    let large = offer(80, false);
     assert_eq!(large["first_percent"], 60);
     assert_eq!(large["delay_minutes"], 120);
-    assert!(!offer(60, false, true).is_null());
-    assert!(offer(79, false, false).is_null());
-    assert!(offer(100, true, false).is_null());
-    assert!(offer(0, false, true).is_null());
+    assert!(!offer(60, true).is_null());
+    assert!(offer(79, false).is_null());
+    assert!(offer(0, true).is_null());
 }
 
 #[test]
@@ -79,6 +78,23 @@ fn the_latest_split_meal_is_open_until_its_second_part() {
     assert_eq!(plan["meal_at"], utc("12:00"));
     close(&plan["units"], "4");
     assert_eq!(plan["due_at"], utc("14:00"));
+}
+
+#[test]
+fn a_split_snack_opens_its_own_plan() {
+    let mut burger = snack("13:35", 116, "7");
+    merge(
+        &mut burger,
+        json!({"split": {"units": 5, "delay_minutes": 120}}),
+    );
+    let treatments = json!([meal("11:40", 30, "4"), burger]);
+    let plan = call(
+        "split.open_plan",
+        json!({"treatments": treatments, "now": at("14:00")}),
+    );
+    assert_eq!(plan["meal_at"], utc("13:35"));
+    close(&plan["units"], "5");
+    assert_eq!(plan["due_at"], utc("15:35"));
 }
 
 #[test]

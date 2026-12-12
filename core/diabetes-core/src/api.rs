@@ -423,7 +423,6 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
 
         "split.offer" => out(split::offer(
             a.dec_or("carbs", Decimal::ZERO),
-            a.bool("snack"),
             &a.get::<Settings>("settings")?,
             a.bool("fat"),
         )),
