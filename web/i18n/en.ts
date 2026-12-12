@@ -719,7 +719,7 @@ export default {
       vacationOptions: {
         all: "Vacation counts like any other day",
         separate: "On vacation all meals, afterwards without vacation",
-        vacation_only: "On vacation only vacation meals, afterwards without vacation",
+        vacation_only: "On vacation only meals of this vacation, afterwards without vacation",
       },
       validFrom: "Valid from",
       version: "Settings version {version}",

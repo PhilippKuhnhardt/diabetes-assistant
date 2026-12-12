@@ -714,7 +714,7 @@ export default {
       vacationOptions: {
         all: "Urlaub zählt wie jeder andere Tag",
         separate: "Im Urlaub alle Mahlzeiten, danach ohne Urlaub",
-        vacation_only: "Im Urlaub nur Urlaubsmahlzeiten, danach ohne Urlaub",
+        vacation_only: "Im Urlaub nur Mahlzeiten dieses Urlaubs, danach ohne Urlaub",
       },
       validFrom: "Gültig ab",
       version: "Einstellungsversion {version}",

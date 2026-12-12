@@ -18,7 +18,7 @@ def counted_days(today: date, days_back: int, periods: list[dict], mode: str) ->
     "separate" and "vacation_only" skip vacation days and move the days before them up by the
     vacation's length, so after coming home the lookback and the half-life reach the meals before
     the vacation as if it had not happened, and new meals take over as usual. During a vacation
-    "separate" counts every day as before; "vacation_only" counts only vacation days. "all" counts
+    "separate" counts every day as before; "vacation_only" counts only the current vacation's days. "all" counts
     every day everywhere. (The rule: services.rs counted_days.)"""
     return core.call("factors.counted_days", today=today, days_back=days_back, periods=periods, mode=mode)
 
