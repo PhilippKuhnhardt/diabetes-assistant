@@ -248,7 +248,8 @@ pub fn record(inputs: &Inputs) -> Res<DiaryRecord> {
         }
         let mut split = String::new();
         let split_units = payload.get("split_units").filter(|v| !v.is_null());
-        if let Some(split_units) = split_units.filter(|_| kind == "meal") {
+        let eats_dose = kind == "meal" || kind == "snack";
+        if let Some(split_units) = split_units.filter(|_| eats_dose) {
             let later = decimal_of(split_units);
             let delay = amount(payload.get("split_delay_minutes"))
                 .and_then(|d| d.trunc().to_i64())
@@ -263,7 +264,7 @@ pub fn record(inputs: &Inputs) -> Res<DiaryRecord> {
                 }
                 _ => return Err(invalid(t("Ungültiger Split-Bolus"))),
             }
-        } else if kind == "meal"
+        } else if eats_dose
             && existing.is_some()
             && let Some(kept) = episodes::split_re()
                 .find(&old_notes)

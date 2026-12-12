@@ -1,4 +1,4 @@
-//! Split bolus for large main meals: a share of the dose now, the rest later.
+//! Split bolus for large meals and snacks: a share of the dose now, the rest later.
 //!
 //! Rapid insulin is mostly done after 2 h while a large meal and its fat/protein still raise glucose for
 //! hours, so the full dose up front means too much insulin early and too little late. The plan is stored with
@@ -17,6 +17,9 @@
 //! early; at the planned time, glucose below 110 or falling by more than 5 mg/dL per 15 min means the first
 //! part still lowers enough, so it waits (checked again every round) until 60 min past the planned time. Its
 //! amount is always the current forecast's correction; the planned IE stay as orientation.
+//!
+//! Snacks split by the same rules as main meals (user request 2026-12-12: a 116 g burger with fries counted as a
+//! snack of lunch and could not be split); the latest split entry's plan is the open one.
 //!
 //! `worth_it`: a small second part hardly acts and costs an extra injection (user choice 2026-11-06: not
 //! under 5 IE, raised to 6.5 IE 2026-11-17, setting `split_min_units`).
@@ -57,10 +60,10 @@ pub struct Offer {
     pub delay_minutes: i64,
 }
 
-/// Whether the entry form offers a split: a main meal from split_min_grams, or any fat/protein main meal.
-pub fn offer(carbs: Decimal, snack: bool, settings: &Settings, fat: bool) -> Option<Offer> {
+/// Whether the entry form offers a split: a meal or snack from split_min_grams, or any fat/protein one.
+pub fn offer(carbs: Decimal, settings: &Settings, fat: bool) -> Option<Offer> {
     let minimum = settings.split_min_grams;
-    if snack || minimum <= 0 || carbs <= Decimal::ZERO || (carbs < Decimal::from(minimum) && !fat) {
+    if minimum <= 0 || carbs <= Decimal::ZERO || (carbs < Decimal::from(minimum) && !fat) {
         return None;
     }
     Some(Offer {
@@ -99,7 +102,7 @@ pub struct Plan {
 pub fn open_plan(treatments: &[Treatment], now: Instant) -> Option<Plan> {
     let meal = treatments
         .iter()
-        .filter(|item| item.split.is_some() && item.is_main_meal() && item.at <= now)
+        .filter(|item| item.split.is_some() && item.carbs > Decimal::ZERO && item.at <= now)
         .fold(None::<&Treatment>, |best, item| {
             if best.is_none_or(|b| item.at > b.at) {
                 Some(item)
