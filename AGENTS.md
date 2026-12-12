@@ -14,6 +14,7 @@ A private German diary and analysis web app for type 1 diabetes: FreeStyle Libre
 - SQLite (on the persistent data mount) mirrors Nightscout, caches the current profile, stores versioned settings and everything the app owns: calculated days (`day_results`, recalculated when their fingerprint of inputs plus the app's code hash changes), manual windows, checks, places, dishes, agent sessions, basal doses. Calculated meal factors, manual windows, places and dishes are never written to Nightscout.
 - Insulinfaktor is **IE per KE** (1 KE = 10 g carbs); Korrekturfaktor (KF) is **mg/dL per IE**; Nightscout I:C is g/IE = 10 / (IE/KE). Lower IE/KE = less insulin = the cautious side.
 - The model (meal factor, "Wirkt noch", forecasts) rests on stated assumptions, not physiological facts or dosing advice; show inputs, endpoint, doses, assumptions and equation where a result is shown.
+- Never build a safety rule (a dose cap, guard, clamp, warning or override that changes what the model suggests or shows) without the user's confirmation first (user decision 2026-12-12: "Wenn das Modellverhalten unerwartet anders funktioniert, bringt das mehr Gefahren mit sich als es verhindert. Ich kann selbst einschätzen was ich spritze"). Propose it and wait for the go; the model should behave predictably from its stated rules.
 - Credentials, the app password and API keys come only from deployment environment variables, never from tracked files. Never commit personal data fetched through the read API; tests and golden files use synthetic data only.
 
 ## Where code lives
