@@ -348,6 +348,25 @@ fn counted_days_skip_vacations() {
 }
 
 #[test]
+fn counted_days_during_a_vacation_only_count_the_current_one() {
+    // A ski trip from 2026-12-11 a week after a long holiday: vacation_only learns from the ski
+    // days alone, separate still counts every day.
+    let counted = |mode: &str| {
+        call(
+            "factors.counted_days",
+            json!({"today": "2026-12-12", "days_back": 10, "mode": mode,
+                   "periods": [{"start_day": "2026-11-08", "end_day": "2026-12-05"},
+                               {"start_day": "2026-12-11"}]}),
+        )
+    };
+    assert_eq!(
+        counted("vacation_only"),
+        json!([["2026-12-12", "2026-12-12"], ["2026-12-11", "2026-12-11"]])
+    );
+    assert_eq!(counted("separate").as_array().unwrap().len(), 11);
+}
+
+#[test]
 fn the_meal_surcharge_with_and_without_fat() {
     let method = settings(
         json!({"auto_method": "surcharge", "auto_surcharge_mgdl": 40, "auto_fat_surcharge_mgdl": 100}),

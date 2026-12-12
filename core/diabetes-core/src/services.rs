@@ -120,7 +120,8 @@ pub fn day_type_for(
 
 /// (calendar day, day as the Automatik counts it) from today back over days_back days, newest
 /// first: outside a vacation, "separate" and "vacation_only" skip vacation days and move the days
-/// before them up; during one, "vacation_only" counts only vacation days.
+/// before them up; during one, "vacation_only" counts only the days of the current vacation, so an
+/// earlier trip (a summer holiday before a ski trip) does not set the factors of this one.
 pub fn counted_days(
     today: NaiveDate,
     days_back: i64,
@@ -134,9 +135,14 @@ pub fn counted_days(
         return calendar.into_iter().map(|day| (day, day)).collect();
     }
     if in_vacation(today, periods) {
+        let current: Vec<VacationPeriod> = periods
+            .iter()
+            .filter(|p| in_vacation(today, std::slice::from_ref(*p)))
+            .cloned()
+            .collect();
         return calendar
             .into_iter()
-            .filter(|day| mode != "vacation_only" || in_vacation(*day, periods))
+            .filter(|day| mode != "vacation_only" || in_vacation(*day, &current))
             .map(|day| (day, day))
             .collect();
     }

@@ -26,7 +26,7 @@ CARB_UNITS = ("ke", "be", "g")
 
 # Vacation meals in the Automatik:
 # "separate" = during a vacation all meals count, outside one vacation days are skipped (default);
-# "vacation_only" = the same, but during a vacation only vacation meals count; "all" = vacation counts like any day.
+# "vacation_only" = the same, but during a vacation only the current vacation's meals count; "all" = vacation counts like any day.
 AUTO_VACATION_MODES = ("separate", "vacation_only", "all")
 
 # Settings only the server reads. Every setting the core reads takes its default from the core
