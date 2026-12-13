@@ -2,7 +2,7 @@
 // fills, what the button and the toast name, what stays on the device. These were steps of the old click test.
 import { beforeEach, describe, expect, it } from "vitest";
 import type { DoseOption, DoseView, EntrySaved, Slider } from "../../web/api.ts";
-import { firstPart, sliderUnits } from "../../web/ui/dose.tsx";
+import { factorLine, firstPart, sliderUnits } from "../../web/ui/dose.tsx";
 import { savedMessage } from "../../web/ui/entry-save.ts";
 import {
   blank,
@@ -148,5 +148,36 @@ describe("what stays on the device", () => {
     ]);
     dropUnsent("e1");
     expect(unsentEntries().map(item => item.payload.event_id)).toEqual(["e2"]);
+  });
+});
+
+describe("the dose help's factor line", () => {
+  const help = (over: Partial<DoseView>) =>
+    ({
+      carbs_g: "60",
+      auto_units_per_ke: null,
+      units_per_ke: "1.25",
+      factor_source: "nightscout",
+      auto_factor_count: 2,
+      auto_factor_min_meals: 4,
+      breakfast_factor_count: null,
+      breakfast_factor_days: null,
+      ...over,
+    }) as DoseView;
+
+  it("names Nightscout's I:C until the Automatik has enough meals", () => {
+    expect(factorLine(help({}))).toBe(
+      "Faktor 1,25 IE/KE · Insulinfaktor aus Nightscout, bis die Automatik 4 Mahlzeiten dieser Art hat (bisher 2)",
+    );
+  });
+
+  it("names the Automatik once it has a factor", () => {
+    expect(factorLine(help({ auto_units_per_ke: "1.1", auto_factor_count: 12 }))).toBe(
+      "Faktor 1,1 IE/KE · Automatik aus 12 Mahlzeiten",
+    );
+  });
+
+  it("stays away without carbs", () => {
+    expect(factorLine(help({ carbs_g: "0" }))).toBeNull();
   });
 });

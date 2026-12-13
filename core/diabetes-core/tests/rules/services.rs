@@ -402,3 +402,32 @@ fn carbs_out_of_range_are_refused() {
     );
     assert!(error.contains("500 g"));
 }
+
+#[test]
+fn a_stand_in_factor_carries_no_surcharge_in_what_still_acts() {
+    // A lunch saved 30 min ago with the fat mark, surcharge method on. Without 4 lunches the dose help
+    // values it at Nightscout's I:C with no surcharge, so "Wirkt noch" adds none either.
+    let method = settings(
+        json!({"auto_method": "surcharge", "auto_surcharge_mgdl": 40,
+                                 "auto_fat_surcharge_mgdl": 120}),
+    );
+    let lunch = treatment(
+        0,
+        "10:30",
+        json!({"eventType": "Meal Bolus", "role": "meal", "carbs": 60, "insulin": 6,
+               "fat_protein": true}),
+    );
+    let without = help(snapshot(
+        "11:00",
+        100,
+        json!({"settings": method.clone(), "treatments": [lunch.clone()], "meal_points": []}),
+    ));
+    assert!(without["auto_units_per_ke"].is_null());
+    close(&without["on_board"]["surcharge_mgdl"], "0");
+    let with = help(snapshot(
+        "11:00",
+        100,
+        json!({"settings": method, "treatments": [lunch]}),
+    ));
+    assert!(num(&with["on_board"]["surcharge_mgdl"]) > dec("0"));
+}

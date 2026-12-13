@@ -459,6 +459,11 @@ export default {
     changed: "Neu berechnet mit neueren Daten{cgm}. Markierte Werte haben sich geändert, bitte prüfen.",
     correctionOnly: "Korrektur ohne Essen",
     expectedIn4h: "erwartet in 4 h",
+    factorAuto: "Faktor {value} {unit} · Automatik aus {count} Mahlzeiten",
+    factorBreakfast:
+      "Faktor {value} {unit} · Median deiner {count} Frühstücke der letzten {days} Tage, bis die Automatik {min} Mahlzeiten hat",
+    factorNightscout:
+      "Faktor {value} {unit} · Insulinfaktor aus Nightscout, bis die Automatik {min} Mahlzeiten dieser Art hat (bisher {count})",
     fingerStart: "Startwert blutig {value} um {time}",
     insulinIn: "Insulin in {unit}",
     later: "+ {units} {unit} um {time}",

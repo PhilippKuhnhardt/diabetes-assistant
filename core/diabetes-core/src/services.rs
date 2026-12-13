@@ -325,19 +325,30 @@ impl<'a> Factors<'a> {
             .clone()
     }
 
-    /// IE/KE that values a carb entry at `at`: the Automatik factor of its clock-time meal kind, else Nightscout's I:C.
-    pub fn carb_factor(&self, at: Instant) -> Option<Decimal> {
+    /// The Automatik key of a carb entry at `at`: its clock-time meal kind, breakfast by today's day type.
+    fn key_at(&self, at: Instant) -> MealKey {
         let settings = &self.snapshot.settings;
         let kind = MealKind::at_minute(local_zone(&settings.timezone).minute_of_day(&at), settings);
-        let key: MealKey = (
+        (
             kind,
             if kind == MealKind::Breakfast {
                 self.day_type
             } else {
                 None
             },
-        );
-        self.prediction(&key).units_per_ke.or_else(|| {
+        )
+    }
+
+    /// Whether the Automatik values a carb entry at `at`; only then does it carry the meal surcharge
+    /// (on_board.rs SourceOptions::surcharge_for), as in the dose help.
+    pub fn with_surcharge(&self, at: Instant) -> bool {
+        self.prediction(&self.key_at(at)).units_per_ke.is_some()
+    }
+
+    /// IE/KE that values a carb entry at `at`: the Automatik factor of its clock-time meal kind, else Nightscout's I:C.
+    pub fn carb_factor(&self, at: Instant) -> Option<Decimal> {
+        let settings = &self.snapshot.settings;
+        self.prediction(&self.key_at(at)).units_per_ke.or_else(|| {
             schedule_value_at(
                 at,
                 &settings.ic_schedule,
@@ -363,6 +374,7 @@ impl<'a> Factors<'a> {
         let snapshot = self.snapshot;
         let settings = &snapshot.settings;
         let carb_factor = |at: Instant| self.carb_factor(at);
+        let with_surcharge = |at: Instant| self.with_surcharge(at);
         let entry_scale = |item: &Treatment| self.entry_scale(item);
         let options = SourceOptions {
             carb_factor: &carb_factor,
@@ -370,6 +382,7 @@ impl<'a> Factors<'a> {
                 .surcharge_method()
                 .then_some(settings.auto_surcharge_mgdl),
             fat_surcharge_mgdl: fat_surcharge(settings),
+            surcharge_for: Some(&with_surcharge),
             keep_all: false,
             sport_overrides: snapshot
                 .sport_overrides
