@@ -1225,264 +1225,354 @@
   "tradeoffs": {
    "cloud": [
     {
-     "above": 29,
+     "above": 28,
      "below": 11,
-     "variants": 1
-    },
-    {
-     "above": 33,
-     "below": 13,
      "variants": 3
-    },
-    {
-     "above": 35,
-     "below": 15,
-     "variants": 1
-    },
-    {
-     "above": 38,
-     "below": 15,
-     "variants": 2
-    },
-    {
-     "above": 38,
-     "below": 14,
-     "variants": 1
-    },
-    {
-     "above": 27,
-     "below": 12,
-     "variants": 6
     },
     {
      "above": 32,
      "below": 13,
      "variants": 4
+    },
+    {
+     "above": 34,
+     "below": 13,
+     "variants": 3
+    },
+    {
+     "above": 34,
+     "below": 14,
+     "variants": 1
+    },
+    {
+     "above": 35,
+     "below": 13,
+     "variants": 4
+    },
+    {
+     "above": 26,
+     "below": 12,
+     "variants": 3
     },
     {
      "above": 30,
-     "below": 16,
-     "variants": 3
+     "below": 13,
+     "variants": 4
     },
     {
-     "above": 32,
-     "below": 15,
-     "variants": 3
+     "above": 31,
+     "below": 13,
+     "variants": 5
     },
     {
-     "above": 36,
+     "above": 30,
+     "below": 14,
+     "variants": 6
+    },
+    {
+     "above": 33,
      "below": 14,
      "variants": 2
     },
     {
-     "above": 23,
+     "above": 22,
      "below": 12,
      "variants": 3
     },
     {
      "above": 27,
-     "below": 13,
-     "variants": 8
-    },
-    {
-     "above": 26,
-     "below": 16,
+     "below": 14,
      "variants": 4
-    },
-    {
-     "above": 27,
-     "below": 16,
-     "variants": 5
-    },
-    {
-     "above": 31,
-     "below": 15,
-     "variants": 3
-    },
-    {
-     "above": 22,
-     "below": 13,
-     "variants": 9
     },
     {
      "above": 25,
      "below": 13,
-     "variants": 5
+     "variants": 3
     },
     {
-     "above": 24,
+     "above": 26,
+     "below": 15,
+     "variants": 10
+    },
+    {
+     "above": 27,
      "below": 16,
+     "variants": 1
+    },
+    {
+     "above": 21,
+     "below": 13,
+     "variants": 9
+    },
+    {
+     "above": 23,
+     "below": 15,
+     "variants": 13
+    },
+    {
+     "above": 22,
+     "below": 13,
      "variants": 11
     },
     {
-     "above": 28,
+     "above": 24,
      "below": 15,
-     "variants": 6
+     "variants": 16
     },
     {
-     "above": 21,
-     "below": 13,
-     "variants": 6
+     "above": 26,
+     "below": 16,
+     "variants": 8
     },
     {
      "above": 20,
-     "below": 15,
+     "below": 13,
      "variants": 6
     },
     {
      "above": 25,
-     "below": 17,
-     "variants": 9
-    },
-    {
-     "above": 27,
-     "below": 15,
-     "variants": 4
-    },
-    {
-     "above": 19,
-     "below": 15,
+     "below": 16,
      "variants": 3
-    },
-    {
-     "above": 23,
-     "below": 17,
-     "variants": 5
-    },
-    {
-     "above": 23,
-     "below": 18,
-     "variants": 2
-    },
-    {
-     "above": 24,
-     "below": 18,
-     "variants": 2
     },
     {
      "above": 18,
-     "below": 17,
-     "variants": 6
-    },
-    {
-     "above": 22,
-     "below": 17,
-     "variants": 8
+     "below": 15,
+     "variants": 3
     },
     {
      "above": 21,
-     "below": 18,
-     "variants": 8
-    },
-    {
-     "above": 24,
-     "below": 20,
-     "variants": 2
-    },
-    {
-     "above": 28,
-     "below": 12,
-     "variants": 3
-    },
-    {
-     "above": 31,
-     "below": 13,
-     "variants": 2
-    },
-    {
-     "above": 35,
-     "below": 12,
-     "variants": 3
-    },
-    {
-     "above": 37,
-     "below": 13,
-     "variants": 3
-    },
-    {
-     "above": 26,
-     "below": 12,
-     "variants": 5
-    },
-    {
-     "above": 28,
-     "below": 14,
-     "variants": 3
-    },
-    {
-     "above": 24,
-     "below": 12,
-     "variants": 4
-    },
-    {
-     "above": 26,
-     "below": 13,
-     "variants": 3
-    },
-    {
-     "above": 24,
-     "below": 15,
-     "variants": 21
-    },
-    {
-     "above": 26,
-     "below": 15,
-     "variants": 8
-    },
-    {
-     "above": 22,
-     "below": 12,
-     "variants": 3
-    },
-    {
-     "above": 25,
-     "below": 14,
-     "variants": 2
-    },
-    {
-     "above": 25,
      "below": 16,
-     "variants": 6
-    },
-    {
-     "above": 28,
-     "below": 16,
-     "variants": 3
-    },
-    {
-     "above": 22,
-     "below": 14,
      "variants": 7
     },
     {
      "above": 22,
      "below": 16,
+     "variants": 13
+    },
+    {
+     "above": 22,
+     "below": 18,
+     "variants": 1
+    },
+    {
+     "above": 23,
+     "below": 18,
      "variants": 6
     },
     {
-     "above": 27,
+     "above": 17,
+     "below": 17,
+     "variants": 12
+    },
+    {
+     "above": 20,
      "below": 18,
+     "variants": 3
+    },
+    {
+     "above": 19,
+     "below": 17,
+     "variants": 9
+    },
+    {
+     "above": 20,
+     "below": 19,
+     "variants": 4
+    },
+    {
+     "above": 23,
+     "below": 19,
+     "variants": 3
+    },
+    {
+     "above": 27,
+     "below": 12,
      "variants": 2
+    },
+    {
+     "above": 31,
+     "below": 12,
+     "variants": 9
+    },
+    {
+     "above": 25,
+     "below": 12,
+     "variants": 4
+    },
+    {
+     "above": 28,
+     "below": 15,
+     "variants": 8
+    },
+    {
+     "above": 28,
+     "below": 13,
+     "variants": 3
+    },
+    {
+     "above": 29,
+     "below": 14,
+     "variants": 4
+    },
+    {
+     "above": 23,
+     "below": 12,
+     "variants": 3
+    },
+    {
+     "above": 23,
+     "below": 13,
+     "variants": 5
+    },
+    {
+     "above": 25,
+     "below": 14,
+     "variants": 3
+    },
+    {
+     "above": 21,
+     "below": 12,
+     "variants": 3
+    },
+    {
+     "above": 22,
+     "below": 15,
+     "variants": 18
+    },
+    {
+     "above": 21,
+     "below": 14,
+     "variants": 8
+    },
+    {
+     "above": 26,
+     "below": 17,
+     "variants": 3
+    },
+    {
+     "above": 20,
+     "below": 15,
+     "variants": 18
+    },
+    {
+     "above": 21,
+     "below": 15,
+     "variants": 9
+    },
+    {
+     "above": 24,
+     "below": 17,
+     "variants": 3
+    },
+    {
+     "above": 19,
+     "below": 15,
+     "variants": 5
+    },
+    {
+     "above": 18,
+     "below": 16,
+     "variants": 5
     },
     {
      "above": 19,
      "below": 16,
+     "variants": 9
+    },
+    {
+     "above": 18,
+     "below": 18,
+     "variants": 5
+    },
+    {
+     "above": 19,
+     "below": 19,
+     "variants": 3
+    },
+    {
+     "above": 29,
+     "below": 13,
+     "variants": 5
+    },
+    {
+     "above": 35,
+     "below": 12,
+     "variants": 4
+    },
+    {
+     "above": 25,
+     "below": 15,
+     "variants": 7
+    },
+    {
+     "above": 25,
+     "below": 17,
+     "variants": 2
+    },
+    {
+     "above": 19,
+     "below": 14,
      "variants": 2
     },
     {
      "above": 21,
+     "below": 19,
+     "variants": 2
+    },
+    {
+     "above": 18,
+     "below": 19,
+     "variants": 9
+    },
+    {
+     "above": 26,
+     "below": 11,
+     "variants": 5
+    },
+    {
+     "above": 31,
+     "below": 11,
+     "variants": 4
+    },
+    {
+     "above": 34,
+     "below": 12,
+     "variants": 2
+    },
+    {
+     "above": 27,
+     "below": 15,
+     "variants": 6
+    },
+    {
+     "above": 28,
+     "below": 12,
+     "variants": 3
+    },
+    {
+     "above": 24,
+     "below": 13,
+     "variants": 7
+    },
+    {
+     "above": 23,
+     "below": 16,
+     "variants": 6
+    },
+    {
+     "above": 20,
+     "below": 14,
+     "variants": 5
+    },
+    {
+     "above": 18,
      "below": 17,
      "variants": 14
     },
     {
-     "above": 24,
-     "below": 19,
-     "variants": 3
-    },
-    {
-     "above": 20,
+     "above": 15,
      "below": 16,
-     "variants": 4
+     "variants": 3
     },
     {
      "above": 17,
@@ -1490,204 +1580,79 @@
      "variants": 3
     },
     {
-     "above": 21,
+     "above": 16,
      "below": 19,
-     "variants": 7
+     "variants": 3
     },
     {
-     "above": 20,
-     "below": 17,
-     "variants": 17
+     "above": 25,
+     "below": 11,
+     "variants": 4
+    },
+    {
+     "above": 30,
+     "below": 11,
+     "variants": 4
     },
     {
      "above": 30,
      "below": 12,
-     "variants": 5
-    },
-    {
-     "above": 32,
-     "below": 12,
-     "variants": 5
-    },
-    {
-     "above": 38,
-     "below": 12,
      "variants": 1
     },
     {
-     "above": 29,
-     "below": 13,
-     "variants": 3
-    },
-    {
-     "above": 32,
-     "below": 14,
-     "variants": 1
-    },
-    {
-     "above": 24,
-     "below": 13,
-     "variants": 8
-    },
-    {
-     "above": 29,
-     "below": 15,
-     "variants": 4
-    },
-    {
-     "above": 23,
-     "below": 15,
-     "variants": 13
-    },
-    {
-     "above": 28,
+     "above": 22,
      "below": 17,
-     "variants": 3
-    },
-    {
-     "above": 20,
-     "below": 14,
-     "variants": 2
-    },
-    {
-     "above": 18,
-     "below": 19,
-     "variants": 4
-    },
-    {
-     "above": 20,
-     "below": 18,
-     "variants": 5
-    },
-    {
-     "above": 27,
-     "below": 11,
-     "variants": 4
-    },
-    {
-     "above": 31,
-     "below": 12,
-     "variants": 6
-    },
-    {
-     "above": 33,
-     "below": 12,
-     "variants": 2
-    },
-    {
-     "above": 36,
-     "below": 12,
-     "variants": 3
-    },
-    {
-     "above": 29,
-     "below": 12,
-     "variants": 4
-    },
-    {
-     "above": 33,
-     "below": 15,
-     "variants": 1
+     "variants": 9
     },
     {
      "above": 24,
-     "below": 14,
+     "below": 16,
      "variants": 5
     },
     {
-     "above": 25,
+     "above": 17,
      "below": 15,
-     "variants": 13
-    },
-    {
-     "above": 23,
-     "below": 16,
-     "variants": 15
-    },
-    {
-     "above": 21,
-     "below": 14,
      "variants": 3
     },
     {
      "above": 19,
-     "below": 19,
-     "variants": 2
-    },
-    {
-     "above": 15,
-     "below": 16,
-     "variants": 2
+     "below": 18,
+     "variants": 1
     },
     {
      "above": 16,
-     "below": 19,
-     "variants": 2
+     "below": 17,
+     "variants": 4
     },
     {
-     "above": 20,
-     "below": 20,
-     "variants": 7
-    },
-    {
-     "above": 19,
+     "above": 17,
      "below": 18,
      "variants": 7
     },
     {
-     "above": 26,
-     "below": 11,
-     "variants": 4
-    },
-    {
-     "above": 37,
-     "below": 12,
-     "variants": 2
-    },
-    {
-     "above": 33,
-     "below": 14,
-     "variants": 3
-    },
-    {
-     "above": 21,
-     "below": 15,
-     "variants": 6
-    },
-    {
-     "above": 18,
-     "below": 15,
-     "variants": 2
-    },
-    {
-     "above": 19,
-     "below": 17,
-     "variants": 5
-    },
-    {
-     "above": 23,
-     "below": 19,
-     "variants": 2
-    },
-    {
-     "above": 15,
-     "below": 19,
-     "variants": 2
-    },
-    {
-     "above": 26,
+     "above": 25,
      "below": 10,
      "variants": 3
     },
     {
-     "above": 22,
-     "below": 15,
-     "variants": 6
+     "above": 31,
+     "below": 14,
+     "variants": 3
     },
     {
      "above": 23,
      "below": 14,
-     "variants": 3
+     "variants": 8
+    },
+    {
+     "above": 26,
+     "below": 14,
+     "variants": 4
+    },
+    {
+     "above": 20,
+     "below": 17,
+     "variants": 7
     },
     {
      "above": 16,
@@ -1700,214 +1665,179 @@
      "variants": 2
     },
     {
-     "above": 22,
-     "below": 20,
-     "variants": 1
+     "above": 16,
+     "below": 18,
+     "variants": 6
     },
     {
-     "above": 30,
+     "above": 29,
      "below": 10,
-     "variants": 1
-    },
-    {
-     "above": 37,
-     "below": 16,
      "variants": 2
     },
     {
-     "above": 37,
-     "below": 15,
-     "variants": 2
-    },
-    {
-     "above": 39,
-     "below": 14,
-     "variants": 1
-    },
-    {
-     "above": 28,
-     "below": 13,
+     "above": 33,
+     "below": 12,
      "variants": 4
     },
     {
      "above": 33,
+     "below": 15,
+     "variants": 1
+    },
+    {
+     "above": 37,
+     "below": 14,
+     "variants": 1
+    },
+    {
+     "above": 27,
+     "below": 13,
+     "variants": 4
+    },
+    {
+     "above": 32,
+     "below": 14,
+     "variants": 1
+    },
+    {
+     "above": 31,
      "below": 16,
      "variants": 1
     },
     {
      "above": 34,
-     "below": 17,
-     "variants": 2
-    },
-    {
-     "above": 23,
-     "below": 13,
-     "variants": 10
+     "below": 15,
+     "variants": 3
     },
     {
      "above": 29,
      "below": 17,
-     "variants": 6
+     "variants": 3
     },
     {
-     "above": 30,
-     "below": 17,
-     "variants": 2
-    },
-    {
-     "above": 19,
-     "below": 13,
+     "above": 29,
+     "below": 16,
      "variants": 2
     },
     {
      "above": 24,
-     "below": 17,
-     "variants": 8
-    },
-    {
-     "above": 17,
      "below": 18,
      "variants": 1
-    },
-    {
-     "above": 22,
-     "below": 18,
-     "variants": 3
-    },
-    {
-     "above": 26,
-     "below": 17,
-     "variants": 4
-    },
-    {
-     "above": 17,
-     "below": 20,
-     "variants": 2
-    },
-    {
-     "above": 20,
-     "below": 19,
-     "variants": 3
-    },
-    {
-     "above": 25,
-     "below": 19,
-     "variants": 2
-    },
-    {
-     "above": 28,
-     "below": 9,
-     "variants": 2
-    },
-    {
-     "above": 31,
-     "below": 11,
-     "variants": 1
-    },
-    {
-     "above": 38,
-     "below": 13,
-     "variants": 2
-    },
-    {
-     "above": 31,
-     "below": 14,
-     "variants": 2
-    },
-    {
-     "above": 30,
-     "below": 14,
-     "variants": 5
-    },
-    {
-     "above": 34,
-     "below": 14,
-     "variants": 2
-    },
-    {
-     "above": 29,
-     "below": 16,
-     "variants": 5
-    },
-    {
-     "above": 27,
-     "below": 9,
-     "variants": 3
-    },
-    {
-     "above": 34,
-     "below": 11,
-     "variants": 2
-    },
-    {
-     "above": 34,
-     "below": 12,
-     "variants": 3
-    },
-    {
-     "above": 36,
-     "below": 11,
-     "variants": 2
-    },
-    {
-     "above": 40,
-     "below": 12,
-     "variants": 3
-    },
-    {
-     "above": 30,
-     "below": 13,
-     "variants": 1
-    },
-    {
-     "above": 31,
-     "below": 17,
-     "variants": 2
     },
     {
      "above": 27,
      "below": 17,
-     "variants": 8
-    },
-    {
-     "above": 25,
-     "below": 18,
-     "variants": 1
-    },
-    {
-     "above": 16,
-     "below": 17,
-     "variants": 3
-    },
-    {
-     "above": 35,
-     "below": 11,
-     "variants": 4
-    },
-    {
-     "above": 29,
-     "below": 14,
-     "variants": 2
-    },
-    {
-     "above": 35,
-     "below": 14,
-     "variants": 2
-    },
-    {
-     "above": 16,
-     "below": 14,
      "variants": 2
     },
     {
      "above": 18,
+     "below": 13,
+     "variants": 2
+    },
+    {
+     "above": 21,
+     "below": 18,
+     "variants": 4
+    },
+    {
+     "above": 23,
+     "below": 17,
+     "variants": 2
+    },
+    {
+     "above": 16,
+     "below": 20,
+     "variants": 2
+    },
+    {
+     "above": 19,
+     "below": 21,
+     "variants": 2
+    },
+    {
+     "above": 22,
+     "below": 19,
+     "variants": 1
+    },
+    {
+     "above": 27,
+     "below": 9,
+     "variants": 2
+    },
+    {
+     "above": 34,
+     "below": 11,
+     "variants": 4
+    },
+    {
+     "above": 37,
+     "below": 12,
+     "variants": 1
+    },
+    {
+     "above": 28,
+     "below": 14,
+     "variants": 3
+    },
+    {
+     "above": 30,
+     "below": 15,
+     "variants": 1
+    },
+    {
+     "above": 24,
+     "below": 14,
+     "variants": 4
+    },
+    {
+     "above": 28,
      "below": 16,
      "variants": 3
     },
     {
-     "above": 21,
-     "below": 16,
+     "above": 22,
+     "below": 14,
+     "variants": 9
+    },
+    {
+     "above": 26,
+     "below": 9,
+     "variants": 3
+    },
+    {
+     "above": 32,
+     "below": 12,
+     "variants": 2
+    },
+    {
+     "above": 35,
+     "below": 11,
      "variants": 4
+    },
+    {
+     "above": 15,
+     "below": 17,
+     "variants": 2
+    },
+    {
+     "above": 15,
+     "below": 19,
+     "variants": 2
+    },
+    {
+     "above": 32,
+     "below": 11,
+     "variants": 4
+    },
+    {
+     "above": 33,
+     "below": 10,
+     "variants": 3
+    },
+    {
+     "above": 15,
+     "below": 14,
+     "variants": 2
     },
     {
      "above": 14,
@@ -1915,49 +1845,69 @@
      "variants": 2
     },
     {
-     "above": 29,
+     "above": 28,
      "below": 8,
      "variants": 3
     },
     {
-     "above": 33,
-     "below": 11,
-     "variants": 3
+     "above": 32,
+     "below": 10,
+     "variants": 2
     },
     {
-     "above": 39,
-     "below": 11,
-     "variants": 3
-    },
-    {
-     "above": 25,
+     "above": 24,
      "below": 10,
      "variants": 1
     },
     {
-     "above": 17,
-     "below": 14,
-     "variants": 2
+     "above": 30,
+     "below": 10,
+     "variants": 1
     },
     {
-     "above": 29,
+     "above": 20,
+     "below": 16,
+     "variants": 3
+    },
+    {
+     "above": 16,
+     "below": 14,
+     "variants": 1
+    },
+    {
+     "above": 14,
+     "below": 19,
+     "variants": 1
+    },
+    {
+     "above": 28,
      "below": 7,
      "variants": 1
     },
     {
-     "above": 32,
-     "below": 11,
-     "variants": 3
+     "above": 31,
+     "below": 10,
+     "variants": 1
     },
     {
-     "above": 36,
-     "below": 13,
-     "variants": 2
+     "above": 29,
+     "below": 11,
+     "variants": 4
     },
     {
      "above": 26,
-     "below": 14,
+     "below": 13,
      "variants": 1
+    },
+    {
+     "above": 21,
+     "below": 17,
+     "variants": 4
+    },
+    {
+     "above": 17,
+     "below": 14,
+     "variants": 4
     },
     {
      "above": 14,
@@ -1965,163 +1915,153 @@
      "variants": 3
     },
     {
-     "above": 15,
-     "below": 17,
-     "variants": 2
-    },
-    {
-     "above": 17,
-     "below": 17,
-     "variants": 2
-    },
-    {
-     "above": 38,
-     "below": 16,
-     "variants": 2
-    },
-    {
-     "above": 41,
-     "below": 14,
-     "variants": 1
-    },
-    {
-     "above": 27,
-     "below": 14,
-     "variants": 1
-    },
-    {
-     "above": 34,
-     "below": 15,
-     "variants": 1
-    },
-    {
-     "above": 33,
-     "below": 17,
-     "variants": 2
-    },
-    {
-     "above": 35,
-     "below": 17,
-     "variants": 2
-    },
-    {
-     "above": 32,
-     "below": 17,
-     "variants": 1
-    },
-    {
-     "above": 18,
-     "below": 14,
-     "variants": 3
-    },
-    {
-     "above": 18,
+     "above": 14,
      "below": 18,
-     "variants": 3
+     "variants": 4
     },
     {
-     "above": 17,
-     "below": 16,
-     "variants": 1
-    },
-    {
-     "above": 18,
-     "below": 20,
-     "variants": 1
-    },
-    {
-     "above": 31,
-     "below": 16,
-     "variants": 2
-    },
-    {
-     "above": 21,
+     "above": 29,
      "below": 12,
-     "variants": 2
-    },
-    {
-     "above": 16,
-     "below": 16,
-     "variants": 1
-    },
-    {
-     "above": 28,
-     "below": 8,
-     "variants": 1
-    },
-    {
-     "above": 39,
-     "below": 13,
-     "variants": 1
-    },
-    {
-     "above": 40,
-     "below": 10,
-     "variants": 1
-    },
-    {
-     "above": 16,
-     "below": 18,
-     "variants": 1
-    },
-    {
-     "above": 39,
-     "below": 12,
-     "variants": 1
-    },
-    {
-     "above": 24,
-     "below": 10,
      "variants": 1
     },
     {
      "above": 37,
-     "below": 14,
-     "variants": 1
-    },
-    {
-     "above": 30,
-     "below": 11,
-     "variants": 1
-    },
-    {
-     "above": 25,
-     "below": 11,
-     "variants": 1
-    },
-    {
-     "above": 35,
      "below": 13,
      "variants": 1
     },
     {
-     "above": 22,
+     "above": 38,
+     "below": 14,
+     "variants": 1
+    },
+    {
+     "above": 32,
+     "below": 15,
+     "variants": 2
+    },
+    {
+     "above": 30,
+     "below": 17,
+     "variants": 1
+    },
+    {
+     "above": 29,
+     "below": 15,
+     "variants": 1
+    },
+    {
+     "above": 31,
+     "below": 17,
+     "variants": 1
+    },
+    {
+     "above": 25,
+     "below": 18,
+     "variants": 1
+    },
+    {
+     "above": 19,
+     "below": 20,
+     "variants": 1
+    },
+    {
+     "above": 21,
+     "below": 20,
+     "variants": 1
+    },
+    {
+     "above": 33,
+     "below": 11,
+     "variants": 2
+    },
+    {
+     "above": 37,
+     "below": 11,
+     "variants": 2
+    },
+    {
+     "above": 16,
+     "below": 16,
+     "variants": 1
+    },
+    {
+     "above": 20,
+     "below": 20,
+     "variants": 1
+    },
+    {
+     "above": 35,
+     "below": 10,
+     "variants": 1
+    },
+    {
+     "above": 20,
+     "below": 12,
+     "variants": 2
+    },
+    {
+     "above": 17,
+     "below": 16,
+     "variants": 2
+    },
+    {
+     "above": 27,
+     "below": 8,
+     "variants": 1
+    },
+    {
+     "above": 34,
+     "below": 10,
+     "variants": 1
+    },
+    {
+     "above": 23,
      "below": 11,
      "variants": 1
     },
     {
-     "above": 17,
-     "below": 15,
+     "above": 36,
+     "below": 11,
+     "variants": 1
+    },
+    {
+     "above": 23,
+     "below": 10,
+     "variants": 1
+    },
+    {
+     "above": 24,
+     "below": 11,
+     "variants": 1
+    },
+    {
+     "above": 21,
+     "below": 11,
+     "variants": 1
+    },
+    {
+     "above": 14,
+     "below": 17,
      "variants": 1
     }
    ],
    "current": {
-    "above": 23,
+    "above": 22,
     "apply": {},
     "below": 13,
     "changes": [],
     "half_life_days": "5",
     "in_range": 44,
     "lookback_days": 30,
-    "median_abs_deviation": "0.1244121039485410675571083815",
-    "median_glucose": "126.77616469846867437020743621",
+    "median_abs_deviation": "0.1239431635542671391782996093",
+    "median_glucose": "126.67125529321163977030074224",
     "percentile": "37.5",
     "surcharge_mgdl": "0",
-    "variants": 10
+    "variants": 11
    },
    "line": [
     {
-     "above": 29,
+     "above": 28,
      "apply": {
       "auto_half_life_days": "14",
       "auto_lookback_days": 15,
@@ -2135,18 +2075,18 @@
      ],
      "delta_above": 6,
      "delta_below": -6,
-     "delta_median_glucose": "11.72389406780266329972669672",
+     "delta_median_glucose": "11.72808983942303449975207842",
      "half_life_days": "14",
      "in_range": 44,
      "lookback_days": 15,
-     "median_abs_deviation": "0.1472836679754519359978304902",
-     "median_glucose": "138.50005876627133766993413293",
+     "median_abs_deviation": "0.1460234785251372978157933971",
+     "median_glucose": "138.39934513263467427005282066",
      "percentile": "25",
      "surcharge_mgdl": "0",
      "variants": 1
     },
     {
-     "above": 28,
+     "above": 27,
      "apply": {
       "auto_percentile": "25"
      },
@@ -2156,18 +2096,18 @@
      ],
      "delta_above": 5,
      "delta_below": -5,
-     "delta_median_glucose": "13.26618530579658794243204907",
+     "delta_median_glucose": "13.21877665774735338248278245",
      "half_life_days": "5",
      "in_range": 44,
      "lookback_days": 30,
-     "median_abs_deviation": "0.1404478786846673864672914012",
-     "median_glucose": "140.04235000426526231263948528",
+     "median_abs_deviation": "0.1394825148902234815065814557",
+     "median_glucose": "139.89003195095899315278352469",
      "percentile": "25",
      "surcharge_mgdl": "0",
      "variants": 1
     },
     {
-     "above": 27,
+     "above": 26,
      "apply": {
       "auto_half_life_days": "2",
       "auto_percentile": "25"
@@ -2179,18 +2119,18 @@
      ],
      "delta_above": 4,
      "delta_below": -4,
-     "delta_median_glucose": "14.1646731332396895570579036",
+     "delta_median_glucose": "13.72066562470269144839276284",
      "half_life_days": "2",
      "in_range": 44,
      "lookback_days": 30,
-     "median_abs_deviation": "0.138737994674410118689868596",
-     "median_glucose": "140.94083783170836392726533981",
+     "median_abs_deviation": "0.1365455282279892791070569156",
+     "median_glucose": "140.39192091791433121869350508",
      "percentile": "25",
      "surcharge_mgdl": "0",
      "variants": 3
     },
     {
-     "above": 24,
+     "above": 23,
      "apply": {
       "auto_half_life_days": "7",
       "auto_percentile": "30"
@@ -2202,18 +2142,18 @@
      ],
      "delta_above": 1,
      "delta_below": -3,
-     "delta_median_glucose": "9.26389265186192513314916783",
+     "delta_median_glucose": "8.09407767772741937581503211",
      "half_life_days": "7",
      "in_range": 46,
      "lookback_days": 30,
-     "median_abs_deviation": "0.1338178675471205285611202289",
-     "median_glucose": "136.04005735033059950335660404",
+     "median_abs_deviation": "0.1292907595729314213140911114",
+     "median_glucose": "134.76533297093905914611577435",
      "percentile": "30",
      "surcharge_mgdl": "0",
      "variants": 1
     },
     {
-     "above": 22,
+     "above": 21,
      "apply": {
       "auto_half_life_days": "14",
       "auto_percentile": "35"
@@ -2225,18 +2165,18 @@
      ],
      "delta_above": -1,
      "delta_below": -2,
-     "delta_median_glucose": "1.3566840036648874097957411",
+     "delta_median_glucose": "1.23399807184516760912541132",
      "half_life_days": "14",
      "in_range": 47,
      "lookback_days": 30,
-     "median_abs_deviation": "0.1308859730418917406380057972",
-     "median_glucose": "128.13284870213356178000317731",
+     "median_abs_deviation": "0.1328080637346807757580572658",
+     "median_glucose": "127.90525336505680737942615356",
      "percentile": "35",
      "surcharge_mgdl": "0",
      "variants": 1
     },
     {
-     "above": 21,
+     "above": 20,
      "apply": {
       "auto_half_life_days": "3",
       "auto_percentile": "40"
@@ -2248,18 +2188,18 @@
      ],
      "delta_above": -2,
      "delta_below": -1,
-     "delta_median_glucose": "-0.18505376395103498116819285",
+     "delta_median_glucose": "-0.22786267211683000262485986",
      "half_life_days": "3",
      "in_range": 47,
      "lookback_days": 30,
-     "median_abs_deviation": "0.130022044170306304029639497",
-     "median_glucose": "126.59111093451763938903924336",
+     "median_abs_deviation": "0.1297388563552945909544880559",
+     "median_glucose": "126.44339262109480976767588238",
      "percentile": "40",
      "surcharge_mgdl": "0",
      "variants": 2
     },
     {
-     "above": 19,
+     "above": 18,
      "apply": {
       "auto_half_life_days": "1",
       "auto_lookback_days": 15,
@@ -2273,12 +2213,12 @@
      ],
      "delta_above": -4,
      "delta_below": 0,
-     "delta_median_glucose": "-2.14841192714577365923244079",
+     "delta_median_glucose": "-2.55310320256925060876396985",
      "half_life_days": "1",
      "in_range": 48,
      "lookback_days": 15,
-     "median_abs_deviation": "0.1249834996816263372455469133",
-     "median_glucose": "124.62775277132290071097499542",
+     "median_abs_deviation": "0.1248051197519250354593582033",
+     "median_glucose": "124.11815209064238916153677239",
      "percentile": "40",
      "surcharge_mgdl": "0",
      "variants": 2
@@ -2292,20 +2232,20 @@
      "changes": [
       "percentile"
      ],
-     "delta_above": -9,
+     "delta_above": -8,
      "delta_below": 1,
-     "delta_median_glucose": "-6.73299146166859308378002938",
+     "delta_median_glucose": "-8.31679595730351816468991432",
      "half_life_days": "5",
-     "in_range": 52,
+     "in_range": 51,
      "lookback_days": 30,
-     "median_abs_deviation": "0.1085402448083609240805021406",
-     "median_glucose": "120.04317323680008128642740683",
+     "median_abs_deviation": "0.1116012732049849746105734359",
+     "median_glucose": "118.35445933590812160561082792",
      "percentile": "50",
      "surcharge_mgdl": "0",
      "variants": 3
     }
    ],
-   "meal_count": 80
+   "meal_count": 79
   },
   "tuning": [
    {
@@ -2440,7 +2380,7 @@
        "auto_method": "percentile"
       },
       "below": 15,
-      "best": false,
+      "best": true,
       "count": 88,
       "glucose_count": 88,
       "in_range": 49,
@@ -2456,35 +2396,35 @@
        "auto_method": "surcharge",
        "auto_surcharge_mgdl": "20"
       },
-      "below": 16,
-      "best": true,
+      "below": 17,
+      "best": false,
       "count": 88,
       "glucose_count": 88,
-      "in_range": 50,
-      "mean_glucose": "123.71869271535683402470520545",
-      "median_abs_deviation": "0.1230986937313383447513885056",
-      "median_glucose": "126.86419317889215461846581274",
+      "in_range": 49,
+      "mean_glucose": "124.00088719160249901274014084",
+      "median_abs_deviation": "0.1394807986229831424172123584",
+      "median_glucose": "128.0420887420029788397114452",
       "value": 20
      },
      {
-      "above": 25,
+      "above": 24,
       "active": false,
       "apply": {
        "auto_method": "surcharge",
        "auto_surcharge_mgdl": "40"
       },
-      "below": 16,
+      "below": 17,
       "best": false,
       "count": 88,
       "glucose_count": 88,
       "in_range": 47,
-      "mean_glucose": "126.06563652285882763306500215",
-      "median_abs_deviation": "0.13784545261040503311942291",
-      "median_glucose": "129.83251813424538394713090827",
+      "mean_glucose": "125.02305355226066855492226322",
+      "median_abs_deviation": "0.1305747973952593817229292416",
+      "median_glucose": "127.45565178120358698940733903",
       "value": 40
      },
      {
-      "above": 26,
+      "above": 24,
       "active": false,
       "apply": {
        "auto_method": "surcharge",
@@ -2494,27 +2434,27 @@
       "best": false,
       "count": 88,
       "glucose_count": 88,
-      "in_range": 46,
-      "mean_glucose": "130.33811601988843777129466805",
-      "median_abs_deviation": "0.1528002140360862313309776974",
-      "median_glucose": "129.1524751305944554160030333",
+      "in_range": 48,
+      "mean_glucose": "128.21682452055767865043828493",
+      "median_abs_deviation": "0.1498589180044540169449281464",
+      "median_glucose": "126.90004897952152577900442832",
       "value": 60
      },
      {
-      "above": 31,
+      "above": 28,
       "active": false,
       "apply": {
        "auto_method": "surcharge",
        "auto_surcharge_mgdl": "80"
       },
-      "below": 18,
+      "below": 16,
       "best": false,
       "count": 88,
       "glucose_count": 88,
-      "in_range": 39,
-      "mean_glucose": "134.43000584490821329266843478",
-      "median_abs_deviation": "0.166311490448455440240911201",
-      "median_glucose": "129.4157659495305818149609042",
+      "in_range": 44,
+      "mean_glucose": "131.99991937428407054604258069",
+      "median_abs_deviation": "0.1499069351374264293711959237",
+      "median_glucose": "129.92799233266148182189154776",
       "value": 80
      }
     ],
@@ -2789,19 +2729,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
-       "below": "20",
-       "in_range": "50"
+       "above": "28.75",
+       "below": "16.25",
+       "in_range": "55"
       },
       "stats": {
-       "above": 24,
-       "below": 16,
+       "above": 23,
+       "below": 13,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 40,
-       "mean_glucose": "129.04531871724201222355151379",
-       "median_abs_deviation": "0.1817853299092661303369946464",
-       "median_glucose": "130.48902691929709941237982685"
+       "in_range": 44,
+       "mean_glucose": "127.25791499763389137854825471",
+       "median_abs_deviation": "0.1635133574127924374404806182",
+       "median_glucose": "124.15288926806623260558547964"
       }
      }
     ],
@@ -2875,19 +2815,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
-       "below": "18.75",
-       "in_range": "51.25"
+       "above": "27.5",
+       "below": "17.5",
+       "in_range": "55"
       },
       "stats": {
-       "above": 24,
-       "below": 15,
+       "above": 22,
+       "below": 14,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "127.00474940488454873967130616",
-       "median_abs_deviation": "0.1502167502197921141992716291",
-       "median_glucose": "128.327666676599868020852254"
+       "in_range": 44,
+       "mean_glucose": "126.07806612648544036520993544",
+       "median_abs_deviation": "0.1407486208193145628849258332",
+       "median_glucose": "123.87789722491774297086123173"
       }
      }
     ],
@@ -2961,19 +2901,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "28.75",
+       "above": "26.25",
        "below": "18.75",
-       "in_range": "52.5"
+       "in_range": "55"
       },
       "stats": {
-       "above": 23,
+       "above": 21,
        "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 42,
-       "mean_glucose": "126.66605683032654969047080261",
-       "median_abs_deviation": "0.1491948803753534463431574786",
-       "median_glucose": "126.70705745487919663284655812"
+       "in_range": 44,
+       "mean_glucose": "125.4195351175970812119763518",
+       "median_abs_deviation": "0.1393761108078539661198994594",
+       "median_glucose": "124.63469318789562101353384436"
       }
      }
     ],
@@ -3047,19 +2987,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "28.75",
-       "below": "20",
-       "in_range": "51.25"
+       "above": "26.25",
+       "below": "18.75",
+       "in_range": "55"
       },
       "stats": {
-       "above": 23,
-       "below": 16,
+       "above": 21,
+       "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "126.18045129582539187717231716",
-       "median_abs_deviation": "0.1429856600721204085934672554",
-       "median_glucose": "129.12938233103199910229422407"
+       "in_range": 44,
+       "mean_glucose": "124.75687904254918257536709294",
+       "median_abs_deviation": "0.1414285227890462506111883051",
+       "median_glucose": "126.17706754012264899673224042"
       }
      }
     ],
@@ -3133,19 +3073,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "28.75",
-       "below": "20",
-       "in_range": "51.25"
+       "above": "26.25",
+       "below": "18.75",
+       "in_range": "55"
       },
       "stats": {
-       "above": 23,
-       "below": 16,
+       "above": 21,
+       "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "125.97829008424115111603647315",
-       "median_abs_deviation": "0.1345499716012465795312570705",
-       "median_glucose": "128.71178911998506214282546343"
+       "in_range": 44,
+       "mean_glucose": "124.49696441587588616278856114",
+       "median_abs_deviation": "0.1343138950340286959629246922",
+       "median_glucose": "127.22049720581426705779694986"
       }
      }
     ],
@@ -3219,19 +3159,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "28.75",
-       "below": "17.5",
-       "in_range": "53.75"
+       "above": "26.25",
+       "below": "18.75",
+       "in_range": "55"
       },
       "stats": {
-       "above": 23,
-       "below": 14,
+       "above": 21,
+       "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 43,
-       "mean_glucose": "125.94751391721557191357950676",
-       "median_abs_deviation": "0.1307382161831331321615585044",
-       "median_glucose": "129.22821177031547189478804322"
+       "in_range": 44,
+       "mean_glucose": "124.39143661592195437120294302",
+       "median_abs_deviation": "0.13696185008195929832792179",
+       "median_glucose": "128.70907625611793223553915121"
       }
      }
     ],
@@ -3306,18 +3246,18 @@
       "percentile": "surcharge",
       "shares": {
        "above": "31.25",
-       "below": "21.25",
-       "in_range": "47.5"
+       "below": "18.75",
+       "in_range": "50"
       },
       "stats": {
        "above": 25,
-       "below": 17,
+       "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 38,
-       "mean_glucose": "127.83983343980874413773173936",
-       "median_abs_deviation": "0.1793192636986321106607842196",
-       "median_glucose": "122.9827124211733396087375063"
+       "in_range": 40,
+       "mean_glucose": "126.91640540770686422598394021",
+       "median_abs_deviation": "0.1728884954242802823192911382",
+       "median_glucose": "120.39282719545819563694460437"
       }
      }
     ],
@@ -3392,18 +3332,18 @@
       "percentile": "surcharge",
       "shares": {
        "above": "30",
-       "below": "18.75",
-       "in_range": "51.25"
+       "below": "17.5",
+       "in_range": "52.5"
       },
       "stats": {
        "above": 24,
-       "below": 15,
+       "below": 14,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "127.75820716052870249383270316",
-       "median_abs_deviation": "0.1597305160300664164186635511",
-       "median_glucose": "129.53211217582959276924444438"
+       "in_range": 42,
+       "mean_glucose": "126.68377957089943433861888718",
+       "median_abs_deviation": "0.1584708718506855281178805226",
+       "median_glucose": "123.36671238316407932738051882"
       }
      }
     ],
@@ -3477,19 +3417,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "28.75",
-       "below": "20",
-       "in_range": "51.25"
+       "above": "27.5",
+       "below": "17.5",
+       "in_range": "55"
       },
       "stats": {
-       "above": 23,
-       "below": 16,
+       "above": 22,
+       "below": 14,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "127.02656249470059344142420414",
-       "median_abs_deviation": "0.1590532037287722836151792283",
-       "median_glucose": "129.68450360442583431133820115"
+       "in_range": 44,
+       "mean_glucose": "125.9376511230066724634917997",
+       "median_abs_deviation": "0.1473054219395991512928114743",
+       "median_glucose": "123.63229056298402183238222968"
       }
      }
     ],
@@ -3573,9 +3513,9 @@
        "count": 80,
        "glucose_count": 80,
        "in_range": 42,
-       "mean_glucose": "126.3953521665198545219673637",
-       "median_abs_deviation": "0.1415633831921547342141888998",
-       "median_glucose": "126.90763456247643467188507961"
+       "mean_glucose": "125.4746705964388678007606046",
+       "median_abs_deviation": "0.1443502959417085660967174486",
+       "median_glucose": "126.0450544554450454053565715"
       }
      }
     ],
@@ -3649,19 +3589,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "28.75",
-       "below": "18.75",
-       "in_range": "52.5"
+       "above": "30",
+       "below": "20",
+       "in_range": "50"
       },
       "stats": {
-       "above": 23,
-       "below": 15,
+       "above": 24,
+       "below": 16,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 42,
-       "mean_glucose": "126.06115183097059127887160639",
-       "median_abs_deviation": "0.1414141555674214619196938203",
-       "median_glucose": "128.32740513550462313316968198"
+       "in_range": 40,
+       "mean_glucose": "125.2071400654177453991642176",
+       "median_abs_deviation": "0.1330870559148005252168043763",
+       "median_glucose": "128.29924656867965304996638093"
       }
      }
     ],
@@ -3735,19 +3675,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
-       "below": "18.75",
-       "in_range": "51.25"
+       "above": "33.75",
+       "below": "20",
+       "in_range": "46.25"
       },
       "stats": {
-       "above": 24,
-       "below": 15,
+       "above": 27,
+       "below": 16,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "125.95562901854748734786597854",
-       "median_abs_deviation": "0.1456765650846758753752105056",
-       "median_glucose": "126.85575414519906439069722951"
+       "in_range": 37,
+       "mean_glucose": "124.8157842769129074723529468",
+       "median_abs_deviation": "0.1371349978027641588142092527",
+       "median_glucose": "127.5056119722066446265378731"
       }
      }
     ],
@@ -3821,19 +3761,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "33.75",
-       "below": "21.25",
-       "in_range": "45"
+       "above": "31.25",
+       "below": "18.75",
+       "in_range": "50"
       },
       "stats": {
-       "above": 27,
-       "below": 17,
+       "above": 25,
+       "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 36,
-       "mean_glucose": "128.5115284556695352723526252",
-       "median_abs_deviation": "0.1793192636986321106607842196",
-       "median_glucose": "127.2685794734353161841674859"
+       "in_range": 40,
+       "mean_glucose": "127.17941058689428540171012228",
+       "median_abs_deviation": "0.1772987105449865297089088619",
+       "median_glucose": "123.18858567984649728529332706"
       }
      }
     ],
@@ -3907,19 +3847,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "31.25",
-       "below": "18.75",
-       "in_range": "50"
+       "above": "30",
+       "below": "17.5",
+       "in_range": "52.5"
       },
       "stats": {
-       "above": 25,
-       "below": 15,
+       "above": 24,
+       "below": 14,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 40,
-       "mean_glucose": "126.63875715477743237359810968",
-       "median_abs_deviation": "0.1573916797006985385305256098",
-       "median_glucose": "129.53211217582959276924444438"
+       "in_range": 42,
+       "mean_glucose": "126.43850588843107772773250759",
+       "median_abs_deviation": "0.1592866934063111657895521721",
+       "median_glucose": "124.80898312397867428806501296"
       }
      }
     ],
@@ -3993,19 +3933,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
-       "below": "20",
-       "in_range": "50"
+       "above": "28.75",
+       "below": "16.25",
+       "in_range": "55"
       },
       "stats": {
-       "above": 24,
-       "below": 16,
+       "above": 23,
+       "below": 13,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 40,
-       "mean_glucose": "127.05085403014972695657522526",
-       "median_abs_deviation": "0.1568467905685115736212265806",
-       "median_glucose": "128.74797258889429360572107594"
+       "in_range": 44,
+       "mean_glucose": "126.22705866019653012868787711",
+       "median_abs_deviation": "0.15143006699835333791679208",
+       "median_glucose": "125.56640878646748053464442201"
       }
      }
     ],
@@ -4079,19 +4019,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
-       "below": "18.75",
+       "above": "28.75",
+       "below": "20",
        "in_range": "51.25"
       },
       "stats": {
-       "above": 24,
-       "below": 15,
+       "above": 23,
+       "below": 16,
        "count": 80,
        "glucose_count": 80,
        "in_range": 41,
-       "mean_glucose": "125.83411965904945680384464571",
-       "median_abs_deviation": "0.1489204390300190025137794214",
-       "median_glucose": "130.96446683028601254188904285"
+       "mean_glucose": "125.35912790399110444690339048",
+       "median_abs_deviation": "0.133831618979278573137937928",
+       "median_glucose": "128.48919627216811828785329472"
       }
      }
     ],
@@ -4165,19 +4105,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
+       "above": "28.75",
        "below": "18.75",
-       "in_range": "51.25"
+       "in_range": "52.5"
       },
       "stats": {
-       "above": 24,
+       "above": 23,
        "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "125.16553466769260484689050931",
-       "median_abs_deviation": "0.148914057934087646572660618",
-       "median_glucose": "130.16999586369014629663166832"
+       "in_range": 42,
+       "mean_glucose": "124.21519423594472202106657359",
+       "median_abs_deviation": "0.1332643915068506121284638172",
+       "median_glucose": "129.47294731770408981420701368"
       }
      }
     ],
@@ -4251,19 +4191,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
-       "below": "18.75",
+       "above": "28.75",
+       "below": "20",
        "in_range": "51.25"
       },
       "stats": {
-       "above": 24,
-       "below": 15,
+       "above": 23,
+       "below": 16,
        "count": 80,
        "glucose_count": 80,
        "in_range": 41,
-       "mean_glucose": "124.83246557356894726168040875",
-       "median_abs_deviation": "0.1457711869852538654517387173",
-       "median_glucose": "128.77067149284780828279129064"
+       "mean_glucose": "122.64867015056939180666409259",
+       "median_abs_deviation": "0.1330678489078746515949766122",
+       "median_glucose": "129.48176115471307659447328421"
       }
      }
     ],

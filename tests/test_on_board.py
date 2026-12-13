@@ -326,8 +326,10 @@ class OnBoardTests(unittest.TestCase):
 
         inside = on_board.stomach_grams([first], self.now)
         self.assertAlmostEqual(float(inside), 10.6, places=1)
+        # Together 166 g: the second entry also carries the size surcharge, 1 mg/dL per gram beyond 80 g.
         self.assertEqual(
-            [row["mgdl"] for row in found([first, second])], [80, 80 * (1 - forecast.surcharge_share(inside))]
+            [row["mgdl"] for row in found([first, second])],
+            [80, 80 * (1 - forecast.surcharge_share(inside)), inside + 155 - 80],
         )
         # A bite 30 min before lunch: bite and lunch together get about the surcharge of one meal.
         bite = {"id": "b", "at": self.now - timedelta(minutes=30), "eventType": "Meal Bolus", "carbs": 10, "insulin": 1}

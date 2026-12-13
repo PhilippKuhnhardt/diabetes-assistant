@@ -654,6 +654,7 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
         .unwrap_or(Decimal::ZERO);
     let before = on_board::stomach_grams(treatments, now);
     let added_share = forecast::surcharge_share(before + carbs) - forecast::surcharge_share(before);
+    let added_size = forecast::size_surcharge_added(before, carbs);
     let fat = payload.get("fat_protein").and_then(Value::as_bool) == Some(true);
     let mut meal_surcharge = meal_surcharge_mgdl(settings, fat);
     let calculated = if surcharge && meal_surcharge.is_some() {
@@ -682,6 +683,11 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
             None
         },
         surcharge_share: Some(added_share),
+        size_surcharge_mgdl: if surcharge && meal_surcharge.is_some() {
+            added_size * place_scale
+        } else {
+            Decimal::ZERO
+        },
         on_board: active
             .as_ref()
             .map(|a| (a.effects.lowering_mgdl, a.effects.raising_mgdl)),

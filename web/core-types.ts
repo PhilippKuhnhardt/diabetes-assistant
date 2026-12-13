@@ -521,6 +521,7 @@ export type DoseSuggestion = Trend & {
   cautious_target_mgdl?: string;
   auto_units_per_ke?: string;
   auto_surcharge_units?: string;
+  auto_size_surcharge_units?: string;
   auto_carb_units?: string;
   carbs_total_units?: string;
   carbs_entry_units?: string;

@@ -50,6 +50,7 @@ DOSE_KEYS = (
     "auto_factor_count",
     "auto_factor_min_meals",
     "auto_surcharge_units",
+    "auto_size_surcharge_units",
     "surcharge_choice",
     "day_type",
     "day_type_source",

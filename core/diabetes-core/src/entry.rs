@@ -654,7 +654,14 @@ fn dose(
         // The usual split: the later part is the carbs' share after split_first_percent, the first part the rest
         // of the chosen total, so a correction (up or down) is all in the first part.
         if let Some(base) = carb_units {
-            let later = split::later_part(base, chip.first_percent);
+            // The size surcharge of a large meal acts late, so all of it goes into the second part.
+            let size = help
+                .suggestion
+                .auto_size_surcharge_units
+                .map(half_units)
+                .unwrap_or_default()
+                .min(base.max(Decimal::ZERO));
+            let later = split::later_part(base - size, chip.first_percent) + size;
             split = Some(SplitChip {
                 later_units: Some(later),
                 first_percent: first_share(later),
