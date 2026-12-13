@@ -431,3 +431,43 @@ fn a_stand_in_factor_carries_no_surcharge_in_what_still_acts() {
     ));
     assert!(num(&with["on_board"]["surcharge_mgdl"]) > dec("0"));
 }
+
+#[test]
+fn a_large_meal_adds_the_size_surcharge_to_the_dose_and_the_second_part() {
+    let method = json!({"auto_method": "surcharge", "auto_surcharge_mgdl": 40});
+    let result = help(snapshot(
+        "11:00",
+        100,
+        json!({"settings": settings(method.clone()), "payload": {"carbs": 120}}),
+    ));
+    // 40 mg/dL meal surcharge plus (120 − 80) × 1 mg/dL, at KF 40.
+    close(&result["auto_size_surcharge_units"], "1");
+    close(&result["auto_surcharge_units"], "2");
+    let small = help(snapshot(
+        "11:00",
+        100,
+        json!({"settings": settings(method.clone()), "payload": {"carbs": 80}}),
+    ));
+    assert!(small["auto_size_surcharge_units"].is_null());
+    close(&small["auto_surcharge_units"], "1");
+    // The entry form puts the size surcharge's IE into the second part, the carbs split as usual.
+    let snap = snapshot(
+        "11:00",
+        100,
+        json!({"settings": settings(method.clone()), "payload": {"carbs": 120}}),
+    );
+    let preview = call(
+        "entry.preview",
+        json!({"payload": {"mode": "meal", "carbs": "120", "insulin": ""},
+               "settings": snap["settings"], "at": snap["now"], "day": day(0), "today": day(0),
+               "snapshot": snap}),
+    );
+    let split = &preview["split"];
+    assert_eq!(split["active"], true);
+    let carb_units = num(&result["auto_carbs_entry_units"]);
+    let usual = call(
+        "split.later_part",
+        json!({"carb_units": (carb_units - dec("1")).to_string(), "first_percent": 60}),
+    );
+    assert_eq!(num(&split["later_units"]), num(&usual) + dec("1"));
+}

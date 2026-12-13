@@ -45,6 +45,8 @@ pub struct DoseOptions {
     /// The meal surcharge (surcharge method) and the share these carbs add to it.
     pub auto_surcharge_mgdl: Option<Decimal>,
     pub surcharge_share: Option<Decimal>,
+    /// What these carbs add to the size surcharge of a large meal, in mg/dL (with the meal surcharge only).
+    pub size_surcharge_mgdl: Decimal,
     /// What still acts ("Wirkt noch"): lowering and raising mg/dL.
     pub on_board: Option<(Decimal, Decimal)>,
     pub finger: Vec<Finger>,
@@ -91,6 +93,9 @@ pub struct DoseSuggestion {
     pub auto_units_per_ke: Option<Decimal>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub auto_surcharge_units: Option<Decimal>,
+    /// The part of auto_surcharge_units from the size surcharge (a split's second part carries it).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto_size_surcharge_units: Option<Decimal>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub auto_carb_units: Option<Decimal>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -234,9 +239,13 @@ pub fn suggest(
     if let Some(units) = auto_carb_units.as_mut() {
         result.auto_units_per_ke = options.auto_units_per_ke;
         if let (Some(surcharge), true) = (options.auto_surcharge_mgdl, grams > Decimal::ZERO) {
+            let size_units = options.size_surcharge_mgdl.max(Decimal::ZERO) / isf;
             let surcharge_units =
-                surcharge * options.surcharge_share.unwrap_or(Decimal::ZERO) / isf;
+                surcharge * options.surcharge_share.unwrap_or(Decimal::ZERO) / isf + size_units;
             result.auto_surcharge_units = Some(surcharge_units);
+            if size_units > Decimal::ZERO {
+                result.auto_size_surcharge_units = Some(size_units);
+            }
             *units += surcharge_units;
         }
         result.auto_carb_units = Some(*units);

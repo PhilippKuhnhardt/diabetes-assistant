@@ -125,7 +125,8 @@ class BacktestTests(unittest.TestCase):
 
 class SurchargeTests(unittest.TestCase):
     def sized(self, days_ago, grams, carbs_isf, base="0.8"):
-        # A meal whose real factor is base plus the 40 mg/dL surcharge spread over its size.
+        # A meal whose real factor is base plus the 40 mg/dL surcharge spread over its size, and the size
+        # surcharge of 1 mg/dL per gram beyond 80 g.
         item = point(days_ago, "0")
         grams, carbs_isf = Decimal(grams), Decimal(carbs_isf)
         item.update(
@@ -133,7 +134,9 @@ class SurchargeTests(unittest.TestCase):
                 "carbs_g": grams,
                 "carbs_isf": carbs_isf,
                 "end_glucose": Decimal(120),
-                "value": Decimal(base) + forecast.surcharge_units_per_ke(grams, carbs_isf),
+                "value": Decimal(base)
+                + forecast.surcharge_units_per_ke(grams, carbs_isf)
+                + 10 * max(Decimal(0), grams - 80) / carbs_isf,
             }
         )
         return item

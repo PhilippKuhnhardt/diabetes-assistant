@@ -394,6 +394,7 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
                 auto_units_per_ke: a.dec("auto_units_per_ke"),
                 auto_surcharge_mgdl: a.dec("auto_surcharge_mgdl"),
                 surcharge_share: a.dec("surcharge_share"),
+                size_surcharge_mgdl: a.dec_or("size_surcharge_mgdl", Decimal::ZERO),
                 on_board: (!on_board_value.is_null()).then(|| {
                     (
                         on_board_value

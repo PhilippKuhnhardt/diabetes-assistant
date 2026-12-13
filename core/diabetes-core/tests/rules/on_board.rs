@@ -309,6 +309,37 @@ fn each_entry_carries_the_surcharge_its_carbs_add() {
 }
 
 #[test]
+fn a_large_meal_carries_a_longer_size_surcharge() {
+    let found = sources(
+        json!([meal("11:00", 120, "12")]),
+        "12:00",
+        json!({"surcharge_mgdl": 80}),
+    );
+    let rows = found["surcharges"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    close(&rows[0]["mgdl"], "80");
+    close(&rows[0]["minutes"], "300");
+    // (120 − 80) g × 1 mg/dL over 6 h.
+    close(&rows[1]["mgdl"], "40");
+    close(&rows[1]["minutes"], "360");
+    let small = sources(
+        json!([meal("11:00", 80, "8")]),
+        "12:00",
+        json!({"surcharge_mgdl": 80}),
+    );
+    assert_eq!(small["surcharges"].as_array().unwrap().len(), 1);
+    // Still acting after the meal surcharge has ended.
+    let late = sources(
+        json!([meal("06:30", 120, "12")]),
+        "12:00",
+        json!({"surcharge_mgdl": 80}),
+    );
+    let rows = late["surcharges"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    close(&rows[0]["minutes"], "360");
+}
+
+#[test]
 fn sessions_count_ahead_and_until_their_effect_ends() {
     let treatments = json!([
         sport("10:00", 60, "gym"),

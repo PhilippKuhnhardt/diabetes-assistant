@@ -80,6 +80,34 @@ fn the_surcharge_grows_with_the_carbs_up_to_forty_grams() {
 }
 
 #[test]
+fn a_large_meal_adds_a_size_surcharge_beyond_eighty_grams() {
+    let base = |grams: i64, args: Value| {
+        let point = with(
+            lunch(1, "1.5"),
+            json!({"carbs_g": grams, "carbs_isf": grams * 40}),
+        );
+        let mut all = json!({"point": point});
+        merge(&mut all, args);
+        call("forecast.base_factor", all)
+    };
+    // 1.5 − 10 × 80 / 3200: no size surcharge up to 80 g.
+    close(&base(80, json!({"mgdl": 80})), "1.25");
+    // 1.5 − 10 × (80 + 40) / 4800.
+    close(&base(120, json!({"mgdl": 80})), "1.25");
+    // Also with a meal's own surcharge of nothing: 1.5 − 10 × 40 / 4800.
+    let own = with(
+        lunch(1, "1.5"),
+        json!({"carbs_g": 120, "carbs_isf": 4800, "surcharge_mgdl": 0}),
+    );
+    close(
+        &call("forecast.base_factor", json!({"point": own, "mgdl": 80})),
+        "1.4166666666666666666666666667",
+    );
+    // Without the surcharge method there is none.
+    close(&base(120, json!({"mgdl": 0})), "1.5");
+}
+
+#[test]
 fn the_base_factor_leaves_out_the_meals_surcharge() {
     let point = with(lunch(1, "1.5"), json!({"carbs_g": 40, "carbs_isf": 1600}));
     let base = |point: Value, extra: Value| {

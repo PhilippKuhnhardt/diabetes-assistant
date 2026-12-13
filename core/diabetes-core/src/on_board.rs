@@ -28,7 +28,7 @@
 //! These are model assumptions for a rough forecast, not physiological facts or dosing advice.
 
 use crate::calculation::{Interpolator, insulin_remaining, isf_at, minutes_between};
-use crate::forecast::surcharge_share;
+use crate::forecast::{SIZE_SURCHARGE_MINUTES, size_surcharge_added, surcharge_share};
 use crate::model::{Instant, Reading, Settings, Treatment, decimal_of};
 use chrono::Duration;
 use rust_decimal::Decimal;
@@ -375,7 +375,8 @@ fn key_of(item: &Treatment) -> String {
 
 /// The surcharge of each carb entry: the share its carbs add to what is still in the stomach,
 /// share(in stomach + carbs) − share(in stomach), of the full surcharge (with the fat surcharge or
-/// the entry's calculated fat/protein surcharge), acting linearly from the entry.
+/// the entry's calculated fat/protein surcharge), acting linearly from the entry; and in a second
+/// row what its carbs add to the size surcharge of a large meal, over SIZE_SURCHARGE_MINUTES.
 fn entry_surcharges(
     rows: &[(CarbRow, &Treatment)],
     now: Instant,
@@ -427,6 +428,16 @@ fn entry_surcharges(
                 fat,
                 minutes: duration,
                 mgdl: part * place,
+            });
+        }
+        // The size surcharge of large meals, on top and longer (forecast::SIZE_SURCHARGE_FROM_GRAMS).
+        let size = size_surcharge_added(before, row.grams);
+        if !surcharge.is_zero() && size > Decimal::ZERO && age < SIZE_SURCHARGE_MINUTES {
+            result.push(SurchargeRow {
+                at: row.at,
+                fat,
+                minutes: SIZE_SURCHARGE_MINUTES,
+                mgdl: size * place,
             });
         }
     }

@@ -58,6 +58,24 @@ pub const RATIO_REFERENCE_DAYS: i64 = 7;
 pub const SURCHARGE: &str = "surcharge";
 pub const SURCHARGE_MGDL: Decimal = dec!(40);
 pub const SURCHARGE_FULL_GRAMS: Decimal = dec!(40);
+/// Size surcharge (user decision 2026-12-13): on top of the meal surcharge, every gram of a meal
+/// beyond SIZE_SURCHARGE_FROM_GRAMS adds SIZE_SURCHARGE_PER_GRAM mg/dL, acting linearly over
+/// SIZE_SURCHARGE_MINUTES from the entry; with a split it belongs to the second part.
+///
+/// Why: the meal surcharge is full from 40 g and then stays flat. Over 237 meals (15 Sep–13 Dec
+/// 2026) the Automatik dose left meals from 120 g a median 40 mg/dL short of their measured need
+/// (+75 without the fat mark, −14 with it), against −17 to +29 for smaller ones, in October,
+/// November and December alike; "Wirkt noch" ended 30 mg/dL low 4–5.5 h after them. A surcharge
+/// growing by k mg/dL per gram above 80 g, with the Automatik's factor history adjusted the same
+/// way, moved meals from 120 g to a median of +1 at k = 1 (+29 at 0.5, −22 at 1.5) and the mean
+/// absolute miss of all meals from 69.4 to 65.1 mg/dL, with no more meals ending over 60 mg/dL
+/// low (14 %). Thresholds of 60 and 100 g did slightly worse. The late arrival matches Cordon et
+/// al. 2021 (Diabetic Medicine, randomised, 20–150 g breakfasts: insulin need not linear in the
+/// carbs, a second rise from 2 h to 5 h after 150 g), hence the long duration and the second
+/// part. Analysis note grosse-mahlzeiten-2026-12-13.md in the project folder.
+pub const SIZE_SURCHARGE_FROM_GRAMS: Decimal = dec!(80);
+pub const SIZE_SURCHARGE_PER_GRAM: Decimal = dec!(1);
+pub const SIZE_SURCHARGE_MINUTES: Decimal = dec!(360);
 pub const FAT_SURCHARGE_MGDL: Decimal = dec!(120);
 pub const PLACE_LOOKBACK_DAYS: i64 = 60;
 pub const PLACE_MIN_MEALS: usize = 3;
@@ -283,9 +301,29 @@ pub fn surcharge_share(grams: Decimal) -> Decimal {
     (grams.max(Decimal::ZERO) / SURCHARGE_FULL_GRAMS).min(Decimal::ONE)
 }
 
+/// The size surcharge of a meal with `grams` carbs in mg/dL (SIZE_SURCHARGE_FROM_GRAMS).
+pub fn size_surcharge(grams: Decimal) -> Decimal {
+    SIZE_SURCHARGE_PER_GRAM * (grams - SIZE_SURCHARGE_FROM_GRAMS).max(Decimal::ZERO)
+}
+
+/// What an entry of `grams` adds to the size surcharge with `before` grams already in the stomach.
+pub fn size_surcharge_added(before: Decimal, grams: Decimal) -> Decimal {
+    size_surcharge(before.max(Decimal::ZERO) + grams.max(Decimal::ZERO))
+        - size_surcharge(before.max(Decimal::ZERO))
+}
+
 /// The surcharge in IE/KE of a meal with Σ[g × KF] = carbs_isf.
 pub fn surcharge_units_per_ke(grams: Decimal, carbs_isf: Decimal, mgdl: Decimal) -> Decimal {
     dec!(10) * mgdl * surcharge_share(grams) / carbs_isf
+}
+
+/// The size surcharge in IE/KE of a meal with Σ[g × KF] = carbs_isf, with the surcharge method
+/// (configured `mgdl` not zero) whatever the meal's own surcharge (also a "Nichts" level).
+pub fn size_units_per_ke(grams: Decimal, carbs_isf: Decimal, mgdl: Decimal) -> Decimal {
+    if mgdl.is_zero() {
+        return Decimal::ZERO;
+    }
+    dec!(10) * size_surcharge(grams) / carbs_isf
 }
 
 /// One main meal's surcharge: configured, plus fat for a fat/protein meal, or its calculated one.
@@ -307,7 +345,8 @@ pub fn base_factor(point: &MealPoint, mgdl: Decimal, fat_mgdl: Decimal) -> Optio
     let carbs_isf = point.carbs_isf.filter(|c| *c > Decimal::ZERO)?;
     Some(
         point.value
-            - surcharge_units_per_ke(grams, carbs_isf, meal_surcharge(point, mgdl, fat_mgdl)),
+            - surcharge_units_per_ke(grams, carbs_isf, meal_surcharge(point, mgdl, fat_mgdl))
+            - size_units_per_ke(grams, carbs_isf, mgdl),
     )
 }
 
@@ -361,7 +400,10 @@ pub fn predict_surcharge(
     let base = predict_from(values, percentile, half_life).units_per_ke?;
     let grams = target.carbs_g.filter(|g| !g.is_zero())?;
     let carbs_isf = target.carbs_isf.filter(|c| !c.is_zero())?;
-    Some(base + surcharge_units_per_ke(grams, carbs_isf, meal_surcharge(target, mgdl, fat_mgdl)))
+    Some(
+        base + surcharge_units_per_ke(grams, carbs_isf, meal_surcharge(target, mgdl, fat_mgdl))
+            + size_units_per_ke(grams, carbs_isf, mgdl),
+    )
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -973,7 +1015,7 @@ pub fn explain(
         surcharge_units = Some(if surcharge_mgdl.is_zero() {
             Decimal::ZERO
         } else {
-            surcharge_mgdl * surcharge_share(grams) / isf.unwrap()
+            (surcharge_mgdl * surcharge_share(grams) + size_surcharge(grams)) / isf.unwrap()
         });
     }
     Explanation {

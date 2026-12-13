@@ -424,7 +424,7 @@
      "q1_units_per_ke": "0.9605557828127094819325496231",
      "q3_units_per_ke": "1.189915780830376828329300251",
      "suggestion": {
-      "auto_units_per_ke": "0.8670885469960175880497729372",
+      "auto_units_per_ke": "0.8565059962090049694432654514",
       "count": 9,
       "days": 30,
       "half_life_days": "5",
@@ -448,7 +448,7 @@
      "q1_units_per_ke": "1.0073509906620149482046270569",
      "q3_units_per_ke": "1.3477673436144554724493247107",
      "suggestion": {
-      "auto_units_per_ke": "0.8970359399013903279271045482",
+      "auto_units_per_ke": "0.8168442631235183428353367912",
       "count": 17,
       "days": 30,
       "half_life_days": "5",
@@ -470,12 +470,12 @@
      "day": "2026-10-07",
      "day_type": "work",
      "delta_mgdl": "-87.94350724776043407004312059",
-     "deviation_mgdl": "9.745513297406059912037666964",
+     "deviation_mgdl": "19.368514510750698123049797804",
      "dish": null,
      "end": "2026-10-07T09:00:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-97.68902054516649398208078755",
-     "expected_units_per_ke": "1.2303692732347236612604378815",
+     "expected_delta_mgdl": "-107.31202175851113219309291839",
+     "expected_units_per_ke": "1.1501775964568516761686701245",
      "fast": false,
      "id": "t-0145",
      "manual_window": false,
@@ -508,12 +508,12 @@
      "day": "2026-10-06",
      "day_type": "work",
      "delta_mgdl": "-6.43996564490985053855797124",
-     "deviation_mgdl": "106.10234794083264057168517033",
+     "deviation_mgdl": "117.16457720657058333043077051",
      "dish": null,
      "end": "2026-10-06T08:10:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-112.54231358574249111024314157",
-     "expected_units_per_ke": "1.0292458290755196427049288566",
+     "expected_delta_mgdl": "-123.60454285148043386898874175",
+     "expected_units_per_ke": "0.9858645378373316318863186598",
      "fast": false,
      "id": "t-0141",
      "manual_window": false,
@@ -536,12 +536,12 @@
      "day": "2026-10-05",
      "day_type": "work",
      "delta_mgdl": "47.00656336496406403861359804",
-     "deviation_mgdl": "-8.54759173726992214690886349",
+     "deviation_mgdl": "-9.58229389331606103555447279",
      "dish": null,
      "end": "2026-10-05T08:45:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "55.55415510223398618552246153",
-     "expected_units_per_ke": "1.0351805170074466206184082051",
+     "expected_delta_mgdl": "56.58885725828012507416807083",
+     "expected_units_per_ke": "1.0386295241942670835805602361",
      "fast": false,
      "id": "t-0136",
      "manual_window": false,
@@ -564,12 +564,12 @@
      "day": "2026-10-04",
      "day_type": "free",
      "delta_mgdl": "-91.09772113913814437007375364",
-     "deviation_mgdl": "9.919522971084707982224149584",
+     "deviation_mgdl": "24.877959662379281574312802704",
      "dish": null,
      "end": "2026-10-04T08:35:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-101.01724411022285235229790322",
-     "expected_units_per_ke": "1.0165948162074047818654254032",
+     "expected_delta_mgdl": "-115.97568080151742594438655634",
+     "expected_units_per_ke": "0.9542679966603440585650560152",
      "fast": false,
      "id": "t-0133",
      "manual_window": false,
@@ -592,12 +592,12 @@
      "day": "2026-10-03",
      "day_type": "free",
      "delta_mgdl": "-92.87497531788990681915770536",
-     "deviation_mgdl": "126.32697340839417609527122427",
+     "deviation_mgdl": "126.16983147861538534700712926",
      "dish": null,
      "end": "2026-10-03T08:50:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-219.20194872628408291442892963",
-     "expected_units_per_ke": "0.9707874643610029113827653027",
+     "expected_delta_mgdl": "-219.04480679650529216616483462",
+     "expected_units_per_ke": "0.9712863276301419296312227472",
      "fast": false,
      "id": "t-0130",
      "manual_window": false,
@@ -760,12 +760,12 @@
      "day": "2026-09-26",
      "day_type": "free",
      "delta_mgdl": "-58.016591671805870962258624386",
-     "deviation_mgdl": "-4.5048871736507600855950584",
+     "deviation_mgdl": "-28.689645374507423331370230468",
      "dish": null,
      "end": "2026-09-26T08:25:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-53.511704498155110876663565986",
-     "expected_units_per_ke": "0.9742069560661966337070801031",
+     "expected_delta_mgdl": "-29.326946297298447630888393918",
+     "expected_units_per_ke": "1.0474941021293986435427624427",
      "fast": false,
      "id": "t-0103",
      "manual_window": false,
@@ -816,12 +816,12 @@
      "day": "2026-09-24",
      "day_type": "work",
      "delta_mgdl": "-91.83487693135472614798801629",
-     "deviation_mgdl": "64.131868439996845318333848922",
+     "deviation_mgdl": "39.131868439996845318333848912",
      "dish": null,
      "end": "2026-09-24T08:15:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-155.96674537135157146632186521",
-     "expected_units_per_ke": "0.8382008083449156461386607454",
+     "expected_delta_mgdl": "-130.9667453713515714663218652",
+     "expected_units_per_ke": "0.9175658877099950112180258248",
      "fast": false,
      "id": "t-0096",
      "manual_window": false,
@@ -872,12 +872,12 @@
      "day": "2026-09-22",
      "day_type": "free",
      "delta_mgdl": "-82.78269769515219925637884591",
-     "deviation_mgdl": "-2.44157246551317093222687066",
+     "deviation_mgdl": "7.209800601685098465281377128",
      "dish": null,
      "end": "2026-09-22T08:10:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-80.34112522963902832415197525",
-     "expected_units_per_ke": "1.2054906230863414306320668729",
+     "expected_delta_mgdl": "-89.99249829683729772166022304",
+     "expected_units_per_ke": "1.125062514193022518986164808",
      "fast": false,
      "id": "t-0089",
      "manual_window": false,
@@ -928,12 +928,12 @@
      "day": "2026-09-19",
      "day_type": "free",
      "delta_mgdl": "5.81561267158051796594507708",
-     "deviation_mgdl": "23.717385826383696429000575588",
+     "deviation_mgdl": "-20.08985629084801273428997755",
      "dish": null,
      "end": "2026-09-19T08:05:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-17.901773154803178463055498508",
-     "expected_units_per_ke": "0.9522619382538581907651853373",
+     "expected_delta_mgdl": "25.90546896242853070023505463",
+     "expected_units_per_ke": "1.069081250566476081867293479",
      "fast": false,
      "id": "t-0077",
      "manual_window": false,
@@ -1068,12 +1068,12 @@
      "day": "2026-09-14",
      "day_type": "work",
      "delta_mgdl": "-70",
-     "deviation_mgdl": "-15.443707566646625465439533462",
+     "deviation_mgdl": "-13.425448756777651595212170934",
      "dish": null,
      "end": "2026-09-14T08:25:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-54.556292433353374534560466538",
-     "expected_units_per_ke": "1.262545981975160188632885433",
+     "expected_delta_mgdl": "-56.574551243222348404787829066",
+     "expected_units_per_ke": "1.2475959167168714932978679328",
      "fast": false,
      "id": "t-0059",
      "manual_window": false,
@@ -1096,12 +1096,12 @@
      "day": "2026-09-13",
      "day_type": "free",
      "delta_mgdl": "-85.05884301281043302542347364",
-     "deviation_mgdl": "3.518239169287084409833130997",
+     "deviation_mgdl": "5.1310942332317585063566522305",
      "dish": null,
      "end": "2026-09-13T08:25:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-88.57708218209751743525660464",
-     "expected_units_per_ke": "1.1564087411228807863308894796",
+     "expected_delta_mgdl": "-90.18993724604219153178012587",
+     "expected_units_per_ke": "1.1410482167043600806497130869",
      "fast": false,
      "id": "t-0054",
      "manual_window": false,
@@ -1124,12 +1124,12 @@
      "day": "2026-09-12",
      "day_type": "free",
      "delta_mgdl": "-86.83529952158062773538459548",
-     "deviation_mgdl": "-74.045512881718821030919085848",
+     "deviation_mgdl": "-87.8852552741279591511976571",
      "dish": null,
      "end": "2026-09-12T09:05:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-12.789786639861806704465509632",
-     "expected_units_per_ke": "1.1130182924917129589316999662",
+     "expected_delta_mgdl": "1.04995575254733141581306162",
+     "expected_units_per_ke": "1.1615787921142011628625019706",
      "fast": false,
      "id": "t-0051",
      "manual_window": false,
@@ -1152,12 +1152,12 @@
      "day": "2026-09-10",
      "day_type": "work",
      "delta_mgdl": "-84.03843821914642030475896976",
-     "deviation_mgdl": "86.80051592904007855965866047",
+     "deviation_mgdl": "87.25360139721482708494788782",
      "dish": null,
      "end": "2026-09-10T08:20:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-170.83895414818649886441763023",
-     "expected_units_per_ke": "0.9740490926747266717136994212",
+     "expected_delta_mgdl": "-171.29203961636124738970685758",
+     "expected_units_per_ke": "0.9720353794828389004901917441",
      "fast": false,
      "id": "t-0044",
      "manual_window": false,
@@ -1180,12 +1180,12 @@
      "day": "2026-09-09",
      "day_type": "work",
      "delta_mgdl": "-46.89852048213448163141519764",
-     "deviation_mgdl": "-91.74649956913298296674662521",
+     "deviation_mgdl": "-88.2241806725387209012231449",
      "dish": null,
      "end": "2026-09-09T09:05:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "44.84797908699850133533142757",
-     "expected_units_per_ke": "1.2491554393722138963073968198",
+     "expected_delta_mgdl": "41.32566019040423926980794726",
+     "expected_units_per_ke": "1.2295870010578013292767108181",
      "fast": false,
      "id": "t-0041",
      "manual_window": false,
@@ -1208,12 +1208,12 @@
      "day": "2026-09-08",
      "day_type": "work",
      "delta_mgdl": "-94.88667016933554806434032888",
-     "deviation_mgdl": "-87.2336173136562685243597204",
+     "deviation_mgdl": "-83.08298786885017848687060352",
      "dish": null,
      "end": "2026-09-08T09:10:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-7.65305285567927953998060848",
-     "expected_units_per_ke": "1.4222920366375421562052276488",
+     "expected_delta_mgdl": "-11.80368230048536957746972536",
+     "expected_units_per_ke": "1.4010067574334083611411808956",
      "fast": false,
      "id": "t-0038",
      "manual_window": false,
@@ -1235,8 +1235,8 @@
    "expected_count": 25,
    "max_units_per_ke": "1.6374939247606690120434652719",
    "mean_units_per_ke": "1.1361505224076067261378094374",
-   "median_abs_deviation_mgdl": "22.098710254147128406351552725",
-   "median_deviation_mgdl": "3.518239169287084409833130997",
+   "median_abs_deviation_mgdl": "24.877959662379281574312802704",
+   "median_deviation_mgdl": "5.1310942332317585063566522305",
    "median_g_per_unit": "9.159241762681042981590605847",
    "median_units_per_ke": "1.0917934321533679968480811704",
    "min_units_per_ke": "0.7394526639881417687143600131",
@@ -1264,12 +1264,12 @@
      "day": "2026-10-06",
      "day_type": "work",
      "delta_mgdl": "-6.46051025824007105392614544",
-     "deviation_mgdl": "-59.474259029805693939405905799",
+     "deviation_mgdl": "-44.66073459794059901706900807",
      "dish": null,
      "end": "2026-10-06T19:40:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "53.013748771565622885479760359",
-     "expected_units_per_ke": "1.2524464227217410613594274303",
+     "expected_delta_mgdl": "38.20022433970052796314286263",
+     "expected_units_per_ke": "1.1819058301890501331578231554",
      "fast": false,
      "id": "t-0143",
      "manual_window": false,
@@ -1292,12 +1292,12 @@
      "day": "2026-10-05",
      "day_type": "work",
      "delta_mgdl": "52.79880633050622325937307017",
-     "deviation_mgdl": "52.469380263696295817367462325",
+     "deviation_mgdl": "56.811631668589311517339365272",
      "dish": null,
      "end": "2026-10-05T20:05:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "0.329426066809927442005607845",
-     "expected_units_per_ke": "1.1596355687812590964468495373",
+     "expected_delta_mgdl": "-4.012825338083088257966295102",
+     "expected_units_per_ke": "1.1465761660597763424619716337",
      "fast": false,
      "id": "t-0140",
      "manual_window": false,
@@ -1320,12 +1320,12 @@
      "day": "2026-10-04",
      "day_type": "free",
      "delta_mgdl": "-54.13368236543792895925072103",
-     "deviation_mgdl": "-58.318188397917170468989409276",
+     "deviation_mgdl": "-51.956150667891880330418260219",
      "dish": null,
      "end": "2026-10-04T20:00:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "4.184506032479241509738688246",
-     "expected_units_per_ke": "1.2159409753618256819418616695",
+     "expected_delta_mgdl": "-2.177531697546048628832460811",
+     "expected_units_per_ke": "1.1917046411522055290330191969",
      "fast": false,
      "id": "t-0135",
      "manual_window": false,
@@ -1348,12 +1348,12 @@
      "day": "2026-10-03",
      "day_type": "free",
      "delta_mgdl": "-6.800163837436854321212397033",
-     "deviation_mgdl": "72.741507892978801827734622993",
+     "deviation_mgdl": "68.598767155986850652787852512",
      "dish": null,
      "end": "2026-10-03T19:25:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-79.54167173041565614894702003",
-     "expected_units_per_ke": "1.1576339209695434270970915811",
+     "expected_delta_mgdl": "-75.398930993423704974000249545",
+     "expected_units_per_ke": "1.168394286520171871707342933",
      "fast": false,
      "id": "t-0132",
      "manual_window": false,
@@ -1432,12 +1432,12 @@
      "day": "2026-09-30",
      "day_type": "work",
      "delta_mgdl": "64.91165949684314085533373329",
-     "deviation_mgdl": "15.207965789068522965964726516",
+     "deviation_mgdl": "29.385431424617580132887822606",
      "dish": null,
      "end": "2026-09-30T19:10:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "49.703693707774617889369006774",
-     "expected_units_per_ke": "1.2028722192154066036300775787",
+     "expected_delta_mgdl": "35.526228072225560722445910684",
+     "expected_units_per_ke": "1.1450050125396961662140649416",
      "fast": false,
      "id": "t-0121",
      "manual_window": false,
@@ -1460,12 +1460,12 @@
      "day": "2026-09-29",
      "day_type": "work",
      "delta_mgdl": "-4.949180913565870957497485841",
-     "deviation_mgdl": "23.993579897550727808074528508",
+     "deviation_mgdl": "32.489239169521929953719772488",
      "dish": null,
      "end": "2026-09-29T19:30:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-28.942760811116598765572014349",
-     "expected_units_per_ke": "1.2346127953650480070538742037",
+     "expected_delta_mgdl": "-37.438420083087800911217258329",
+     "expected_units_per_ke": "1.1860661709537839947930442381",
      "fast": false,
      "id": "t-0118",
      "manual_window": false,
@@ -1488,12 +1488,12 @@
      "day": "2026-09-28",
      "day_type": "work",
      "delta_mgdl": "-13.936756431004245580059993364",
-     "deviation_mgdl": "91.72802421765318106386282113",
+     "deviation_mgdl": "107.55524107130536304127263625",
      "dish": null,
      "end": "2026-09-28T19:05:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-105.66478064865742664392281449",
-     "expected_units_per_ke": "1.1409509022124123629189920063",
+     "expected_delta_mgdl": "-121.49199750230960862133262961",
+     "expected_units_per_ke": "1.0763500170954646813785437813",
      "fast": false,
      "id": "t-0115",
      "manual_window": false,
@@ -1516,12 +1516,12 @@
      "day": "2026-09-27",
      "day_type": "work",
      "delta_mgdl": "-83.18035094858508058296714657",
-     "deviation_mgdl": "-39.046760886756729605415337848",
+     "deviation_mgdl": "-31.972159455600709342021671297",
      "dish": null,
      "end": "2026-09-27T19:55:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-44.133590061828350977551808722",
-     "expected_units_per_ke": "1.2069061444694428277080491523",
+     "expected_delta_mgdl": "-51.208191492984371240945475273",
+     "expected_units_per_ke": "1.1732175662258427312156983592",
      "fast": false,
      "id": "t-0112",
      "manual_window": false,
@@ -1544,12 +1544,12 @@
      "day": "2026-09-26",
      "day_type": "free",
      "delta_mgdl": "-80.97298983348300895997148165",
-     "deviation_mgdl": "23.739184793765377527802093614",
+     "deviation_mgdl": "7.70150296072207551353330093",
      "dish": null,
      "end": "2026-09-26T19:05:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-104.71217462724838648777357526",
-     "expected_units_per_ke": "1.10507660269978774072439764",
+     "expected_delta_mgdl": "-88.67449279420508447350478258",
+     "expected_units_per_ke": "1.1467329191492508628393815171",
      "fast": false,
      "id": "t-0106",
      "manual_window": false,
@@ -1582,12 +1582,12 @@
      "day": "2026-09-25",
      "day_type": "work",
      "delta_mgdl": "-73",
-     "deviation_mgdl": "68.036473598000022745439768779",
+     "deviation_mgdl": "81.93926868987894233203751779",
      "dish": null,
      "end": "2026-09-25T21:50:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-141.03647359800002274543976878",
-     "expected_units_per_ke": "1.1141631139563024445531436344",
+     "expected_delta_mgdl": "-154.93926868987894233203751779",
+     "expected_units_per_ke": "1.067431029613852294682226831",
      "fast": false,
      "id": "t-0101",
      "manual_window": false,
@@ -1610,12 +1610,12 @@
      "day": "2026-09-24",
      "day_type": "work",
      "delta_mgdl": "90.8865472805566547063617179",
-     "deviation_mgdl": "110.4619735541049894701939662",
+     "deviation_mgdl": "92.66287163082458690788606153",
      "dish": null,
      "end": "2026-09-24T19:55:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-19.5754262735483347638322483",
-     "expected_units_per_ke": "0.9946092824063679616523837707",
+     "expected_delta_mgdl": "-1.77632435026793220152434363",
+     "expected_units_per_ke": "1.0408407159733300462298068997",
      "fast": false,
      "id": "t-0098",
      "manual_window": false,
@@ -1638,12 +1638,12 @@
      "day": "2026-09-23",
      "day_type": "work",
      "delta_mgdl": "11.07437669137810709137333793",
-     "deviation_mgdl": "-17.64712374677419544738294934",
+     "deviation_mgdl": "-12.559169640981843430386713451",
      "dish": null,
      "end": "2026-09-23T19:30:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "28.72150043815230253875628727",
-     "expected_units_per_ke": "1.274336960367272831761889695",
+     "expected_delta_mgdl": "23.633546332359950521760051381",
+     "expected_units_per_ke": "1.2258802545978218601714493532",
      "fast": false,
      "id": "t-0095",
      "manual_window": false,
@@ -1666,12 +1666,12 @@
      "day": "2026-09-22",
      "day_type": "free",
      "delta_mgdl": "-41.73645655595129628095750849",
-     "deviation_mgdl": "12.317457981555116680727566052",
+     "deviation_mgdl": "20.990190342448303182494122954",
      "dish": null,
      "end": "2026-09-22T19:45:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-54.053914537506412961685074542",
-     "expected_units_per_ke": "1.2389006104463827645593923247",
+     "expected_delta_mgdl": "-62.726646898399599463451631444",
+     "expected_units_per_ke": "1.1769525221542885752610597754",
      "fast": false,
      "id": "t-0091",
      "manual_window": false,
@@ -1694,12 +1694,12 @@
      "day": "2026-09-21",
      "day_type": "work",
      "delta_mgdl": "-80",
-     "deviation_mgdl": "127.63135654356656632150754802",
+     "deviation_mgdl": "117.63135654356656632150754804",
      "dish": null,
      "end": "2026-09-21T19:15:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-207.63135654356656632150754802",
-     "expected_units_per_ke": "0.8964083919251855037412458793",
+     "expected_delta_mgdl": "-197.63135654356656632150754804",
+     "expected_units_per_ke": "0.928154423671217249772991911",
      "fast": false,
      "id": "t-0088",
      "manual_window": false,
@@ -1722,12 +1722,12 @@
      "day": "2026-09-20",
      "day_type": "free",
      "delta_mgdl": "-58.15699689472102574376439948",
-     "deviation_mgdl": "-55.179163667150316110111651798",
+     "deviation_mgdl": "-43.618432912539409033082198096",
      "dish": null,
      "end": "2026-09-20T19:40:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-2.977833227570709633652747682",
-     "expected_units_per_ke": "1.2629316864330685598688247328",
+     "expected_delta_mgdl": "-14.538563982181616710682201384",
+     "expected_units_per_ke": "1.1685583741505305429134822536",
      "fast": false,
      "id": "t-0085",
      "manual_window": false,
@@ -1750,12 +1750,12 @@
      "day": "2026-09-19",
      "day_type": "free",
      "delta_mgdl": "-6.27033230207534371768345219",
-     "deviation_mgdl": "-44.649334373876067007414103988",
+     "deviation_mgdl": "-38.022530891717973365803777704",
      "dish": null,
      "end": "2026-09-19T21:50:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "38.379002071800723289730651798",
-     "expected_units_per_ke": "1.2749064812226591293843697253",
+     "expected_delta_mgdl": "31.752198589642629648120325514",
+     "expected_units_per_ke": "1.2275721706358156033728673947",
      "fast": false,
      "id": "t-0081",
      "manual_window": false,
@@ -1778,12 +1778,12 @@
      "day": "2026-09-18",
      "day_type": "work",
      "delta_mgdl": "-14.970608699322374852931303262",
-     "deviation_mgdl": "3.7255858713800545862845308482",
+     "deviation_mgdl": "1.940657567431568364263942442",
      "dish": null,
      "end": "2026-09-18T20:00:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-18.69619457070242943921583411",
-     "expected_units_per_ke": "1.1016655802384889340173959876",
+     "expected_delta_mgdl": "-16.911266266753943217195245704",
+     "expected_units_per_ke": "1.1070337856638979151362549001",
      "fast": false,
      "id": "t-0076",
      "manual_window": false,
@@ -1806,12 +1806,12 @@
      "day": "2026-09-17",
      "day_type": "work",
      "delta_mgdl": "-59.026422443647435589721786",
-     "deviation_mgdl": "22.965882959048778032162958387",
+     "deviation_mgdl": "31.719750323360038055053650814",
      "dish": null,
      "end": "2026-09-17T20:05:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-81.99230540269621362188474439",
-     "expected_units_per_ke": "1.0730403003089009091368738273",
+     "expected_delta_mgdl": "-90.74617276700747364477543681",
+     "expected_units_per_ke": "1.0452502451841032582705541688",
      "fast": false,
      "id": "t-0073",
      "manual_window": false,
@@ -1834,12 +1834,12 @@
      "day": "2026-09-16",
      "day_type": "work",
      "delta_mgdl": "1.16487334938003900116528579",
-     "deviation_mgdl": "-57.15833202398270881501247158",
+     "deviation_mgdl": "-47.540847595463198533960591884",
      "dish": null,
      "end": "2026-09-16T20:25:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "58.32320537336274781617775737",
-     "expected_units_per_ke": "1.1666253280545418278211337036",
+     "expected_delta_mgdl": "48.705720944843237535125877674",
+     "expected_units_per_ke": "1.1273702895707887246331668477",
      "fast": false,
      "id": "t-0069",
      "manual_window": false,
@@ -1862,12 +1862,12 @@
      "day": "2026-09-15",
      "day_type": "work",
      "delta_mgdl": "-2.50059563765235613756458822",
-     "deviation_mgdl": "-67.266836812474343871475480414",
+     "deviation_mgdl": "-61.588346640444931173649009972",
      "dish": null,
      "end": "2026-09-15T19:10:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "64.766241174821987733910892194",
-     "expected_units_per_ke": "1.1607507506594287825330172323",
+     "expected_delta_mgdl": "59.087751002792575036084421752",
+     "expected_units_per_ke": "1.139118407146935781779392583",
      "fast": false,
      "id": "t-0066",
      "manual_window": false,
@@ -1900,12 +1900,12 @@
      "day": "2026-09-14",
      "day_type": "work",
      "delta_mgdl": "-22.994740330245216238701580721",
-     "deviation_mgdl": "162.17112599450758466301561885",
+     "deviation_mgdl": "142.61332074396189045055899372",
      "dish": null,
      "end": "2026-09-14T19:35:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-185.16586632475280090171719957",
-     "expected_units_per_ke": "1.1099587887668758418137215596",
+     "expected_delta_mgdl": "-165.60806107420710668926057444",
+     "expected_units_per_ke": "1.1607582829241373852226998067",
      "fast": false,
      "id": "t-0061",
      "manual_window": false,
@@ -1928,12 +1928,12 @@
      "day": "2026-09-13",
      "day_type": "free",
      "delta_mgdl": "41.9439971998599929996499825",
-     "deviation_mgdl": "-2.058593662948774192045374654",
+     "deviation_mgdl": "-7.3081993634910846844885526445",
      "dish": null,
      "end": "2026-09-13T22:15:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "44.002590862808767191695357154",
-     "expected_units_per_ke": "1.1398240932939083985019460768",
+     "expected_delta_mgdl": "49.252196563351077684138535144",
+     "expected_units_per_ke": "1.1564895082162649397477974355",
      "fast": false,
      "id": "t-0056",
      "manual_window": false,
@@ -1956,12 +1956,12 @@
      "day": "2026-09-12",
      "day_type": "free",
      "delta_mgdl": "11.90016248988923925409485586",
-     "deviation_mgdl": "-29.331373556714859364086254007",
+     "deviation_mgdl": "-52.175283753400674709398196415",
      "dish": null,
      "end": "2026-09-12T20:25:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "41.231536046604098618181109867",
-     "expected_units_per_ke": "1.1598137035281744180086560813",
+     "expected_delta_mgdl": "64.075446243289913963493052275",
+     "expected_units_per_ke": "1.2219740033831018067033824552",
      "fast": false,
      "id": "t-0053",
      "manual_window": false,
@@ -1984,12 +1984,12 @@
      "day": "2026-09-11",
      "day_type": "work",
      "delta_mgdl": "-112.20041247761332375520148836",
-     "deviation_mgdl": "-141.81721659550476186149816772",
+     "deviation_mgdl": "-171.26075114040100999055490964",
      "dish": null,
      "end": "2026-09-11T19:35:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "29.61680411789143810629667936",
-     "expected_units_per_ke": "1.168116128356527254364617634",
+     "expected_delta_mgdl": "59.06033866278768623535342128",
+     "expected_units_per_ke": "1.2445928414601538728816481325",
      "fast": false,
      "id": "t-0050",
      "manual_window": false,
@@ -2012,12 +2012,12 @@
      "day": "2026-09-10",
      "day_type": "work",
      "delta_mgdl": "84.84274453566375684545865776",
-     "deviation_mgdl": "32.435366534320501434274298366",
+     "deviation_mgdl": "32.609213486864542682767230026",
      "dish": null,
      "end": "2026-09-10T20:15:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "52.407378001343255411184359394",
-     "expected_units_per_ke": "1.2303621011048055182909202611",
+     "expected_delta_mgdl": "52.233531048799214162691427734",
+     "expected_units_per_ke": "1.2295979386760405018140282538",
      "fast": false,
      "id": "t-0047",
      "manual_window": false,
@@ -2040,12 +2040,12 @@
      "day": "2026-09-09",
      "day_type": "work",
      "delta_mgdl": "17.514419467497554981436783082",
-     "deviation_mgdl": "70.387432138808475782718403508",
+     "deviation_mgdl": "73.646142067932477070637705891",
      "dish": null,
      "end": "2026-09-09T19:45:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-52.873012671310920801281620426",
-     "expected_units_per_ke": "1.1987734068997520398467042407",
+     "expected_delta_mgdl": "-56.131722600434922089200922809",
+     "expected_units_per_ke": "1.186359273836422511130821184",
      "fast": false,
      "id": "t-0043",
      "manual_window": false,
@@ -2068,12 +2068,12 @@
      "day": "2026-09-08",
      "day_type": "work",
      "delta_mgdl": "59.08302998551420371526806146",
-     "deviation_mgdl": "-16.317182464874766387974901",
+     "deviation_mgdl": "-15.445527443608873408154410872",
      "dish": null,
      "end": "2026-09-08T20:00:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "75.40021245038897010324296246",
-     "expected_units_per_ke": "1.2067864730371034646544391516",
+     "expected_delta_mgdl": "74.528557429123077123422472332",
+     "expected_units_per_ke": "1.203673419389725275440794544",
      "fast": false,
      "id": "t-0040",
      "manual_window": true,
@@ -2095,8 +2095,8 @@
    "expected_count": 27,
    "max_units_per_ke": "1.5311824926487137240553205696",
    "mean_units_per_ke": "1.1755606372351071878564831298",
-   "median_abs_deviation_mgdl": "52.469380263696295817367462325",
-   "median_deviation_mgdl": "12.317457981555116680727566052",
+   "median_abs_deviation_mgdl": "44.66073459794059901706900807",
+   "median_deviation_mgdl": "7.70150296072207551353330093",
    "median_g_per_unit": "8.706927104101627415775102222",
    "median_units_per_ke": "1.1485108213768364418402430766",
    "min_units_per_ke": "0.7997597216149564443347522633",
@@ -2111,7 +2111,7 @@
    "shortened_count": 0,
    "strong_outlier_count": 0,
    "suggestion": {
-    "auto_units_per_ke": "0.9828320607888172388109343363",
+    "auto_units_per_ke": "0.8989412400942366914578944233",
     "count": 30,
     "days": 30,
     "half_life_days": "5",
@@ -2173,12 +2173,12 @@
      "day": "2026-10-06",
      "day_type": "work",
      "delta_mgdl": "29.92519842452025077395722293",
-     "deviation_mgdl": "-35.052721134428923934011250728",
+     "deviation_mgdl": "-31.926980940570115222122602129",
      "dish": null,
      "end": "2026-10-06T12:30:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "64.977919558949174707968473658",
-     "expected_units_per_ke": "1.2942857891623348883540310761",
+     "expected_delta_mgdl": "61.852179365090365996079825059",
+     "expected_units_per_ke": "1.2780481777656657521883757587",
      "fast": false,
      "id": "t-0142",
      "manual_window": false,
@@ -2201,12 +2201,12 @@
      "day": "2026-10-05",
      "day_type": "work",
      "delta_mgdl": "-112.92317425741466244686925351",
-     "deviation_mgdl": "-286.33178104503209990784004628",
+     "deviation_mgdl": "-314.09971148740084541577745901",
      "dish": null,
      "end": "2026-10-05T15:05:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "173.40860678761743746097079277",
-     "expected_units_per_ke": "1.5037420782926269919843937616",
+     "expected_delta_mgdl": "201.1765372299861829689082055",
+     "expected_units_per_ke": "1.575866572948130227069945483",
      "fast": false,
      "id": "t-0138",
      "manual_window": false,
@@ -2229,12 +2229,12 @@
      "day": "2026-10-04",
      "day_type": "free",
      "delta_mgdl": "72.88878086784550179289036567",
-     "deviation_mgdl": "16.437102225354238153005707161",
+     "deviation_mgdl": "6.830522069707124530837343129",
      "dish": null,
      "end": "2026-10-04T12:40:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "56.451678642491263639884658509",
-     "expected_units_per_ke": "1.2068228347721387647792915385",
+     "expected_delta_mgdl": "66.058258798138377262053022541",
+     "expected_units_per_ke": "1.2357148051650624147707753401",
      "fast": false,
      "id": "t-0134",
      "manual_window": false,
@@ -2257,12 +2257,12 @@
      "day": "2026-10-03",
      "day_type": "free",
      "delta_mgdl": "0",
-     "deviation_mgdl": "1.6832958138359566449837993132",
+     "deviation_mgdl": "3.7716763600060439193514899338",
      "dish": null,
      "end": "2026-10-03T13:45:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-1.6832958138359566449837993132",
-     "expected_units_per_ke": "1.2872315511472105768849655034",
+     "expected_delta_mgdl": "-3.7716763600060439193514899338",
+     "expected_units_per_ke": "1.2763828210372360975376008768",
      "fast": false,
      "id": "t-0131",
      "manual_window": false,
@@ -2341,12 +2341,12 @@
      "day": "2026-09-30",
      "day_type": "work",
      "delta_mgdl": "40.91806471588998498463505339",
-     "deviation_mgdl": "30.689864877033811664418670383",
+     "deviation_mgdl": "35.398688205248698252591354198",
      "dish": null,
      "end": "2026-09-30T12:50:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "10.228199838856173320216383007",
-     "expected_units_per_ke": "1.334656369253311886580076694",
+     "expected_delta_mgdl": "5.519376510641286732043699192",
+     "expected_units_per_ke": "1.2962169951454352613705037649",
      "fast": false,
      "id": "t-0120",
      "manual_window": false,
@@ -2369,12 +2369,12 @@
      "day": "2026-09-29",
      "day_type": "work",
      "delta_mgdl": "-86.62477170400797447098884778",
-     "deviation_mgdl": "35.51859425443041336702066811",
+     "deviation_mgdl": "38.253920720144829673962199752",
      "dish": null,
      "end": "2026-09-29T12:35:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-122.14336595843838783800951589",
-     "expected_units_per_ke": "1.1589673204257492095097458169",
+     "expected_delta_mgdl": "-124.87869242415280414495104753",
+     "expected_units_per_ke": "1.1507407746642020927971397067",
      "fast": false,
      "id": "t-0117",
      "manual_window": false,
@@ -2425,12 +2425,12 @@
      "day": "2026-09-27",
      "day_type": "work",
      "delta_mgdl": "103.83305268142062107990410041",
-     "deviation_mgdl": "40.675921346944895834454664473",
+     "deviation_mgdl": "52.179968501522612441399786553",
      "dish": null,
      "end": "2026-09-27T14:30:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "63.157131334475725245449435937",
-     "expected_units_per_ke": "1.2392442061579925123122685372",
+     "expected_delta_mgdl": "51.653084179898008638504313857",
+     "expected_units_per_ke": "1.1844630292314319570411012892",
      "fast": false,
      "id": "t-0110",
      "manual_window": false,
@@ -2453,12 +2453,12 @@
      "day": "2026-09-26",
      "day_type": "free",
      "delta_mgdl": "81.00208030598333444598655772",
-     "deviation_mgdl": "-8.463764213423529731093326175",
+     "deviation_mgdl": "-32.297364571168358697408013111",
      "dish": null,
      "end": "2026-09-26T12:35:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "89.4658445194068641770798839",
-     "expected_units_per_ke": "1.1804396289028431017108174975",
+     "expected_delta_mgdl": "113.29944487715169314339457083",
+     "expected_units_per_ke": "1.2452929632096317519592928361",
      "fast": false,
      "id": "t-0104",
      "manual_window": false,
@@ -2481,12 +2481,12 @@
      "day": "2026-09-25",
      "day_type": "work",
      "delta_mgdl": "45.15144817302238167773539326",
-     "deviation_mgdl": "13.500772397024927997734579312",
+     "deviation_mgdl": "8.500772397024927997734579322",
      "dish": null,
      "end": "2026-09-25T12:45:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "31.650675775997453680000813948",
-     "expected_units_per_ke": "1.1746010976039049004493422797",
+     "expected_delta_mgdl": "36.650675775997453680000813938",
+     "expected_units_per_ke": "1.19140782029298053070144312",
      "fast": false,
      "id": "t-0100",
      "manual_window": false,
@@ -2565,12 +2565,12 @@
      "day": "2026-09-22",
      "day_type": "free",
      "delta_mgdl": "-13",
-     "deviation_mgdl": "61.704507568943267311547580813",
+     "deviation_mgdl": "53.421929812109465123592738758",
      "dish": null,
      "end": "2026-09-22T12:30:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-74.704507568943267311547580813",
-     "expected_units_per_ke": "1.1136468233140854205351172199",
+     "expected_delta_mgdl": "-66.421929812109465123592738758",
+     "expected_units_per_ke": "1.1399407209548276497032278296",
      "fast": false,
      "id": "t-0090",
      "manual_window": false,
@@ -2677,12 +2677,12 @@
      "day": "2026-09-19",
      "day_type": "free",
      "delta_mgdl": "-4.75690263962527314328061352",
-     "deviation_mgdl": "22.309315051486872358562408712",
+     "deviation_mgdl": "12.309315051486872358562408726",
      "dish": null,
      "end": "2026-09-19T14:10:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-27.066217691112145501843022232",
-     "expected_units_per_ke": "1.1584655847993602857376294078",
+     "expected_delta_mgdl": "-17.066217691112145501843022246",
+     "expected_units_per_ke": "1.1902116165453920317693754395",
      "fast": false,
      "id": "t-0079",
      "manual_window": false,
@@ -2705,12 +2705,12 @@
      "day": "2026-09-18",
      "day_type": "work",
      "delta_mgdl": "8.19290294600183911935654426",
-     "deviation_mgdl": "10.499834577413985995655166379",
+     "deviation_mgdl": "8.477620147311308577972010107",
      "dish": null,
      "end": "2026-09-18T13:25:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-2.306931631412146876298622119",
-     "expected_units_per_ke": "1.2683539254642108773581342775",
+     "expected_delta_mgdl": "-0.284717201309469458615465847",
+     "expected_units_per_ke": "1.2848617983630082440330988185",
      "fast": false,
      "id": "t-0075",
      "manual_window": false,
@@ -2733,12 +2733,12 @@
      "day": "2026-09-17",
      "day_type": "work",
      "delta_mgdl": "50.21159978361985790499887053",
-     "deviation_mgdl": "56.66552126047965274056313693",
+     "deviation_mgdl": "43.781462519612987238159133488",
      "dish": null,
      "end": "2026-09-17T12:55:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-6.4539214768597948355642664",
-     "expected_units_per_ke": "1.0884245597993515648501717958",
+     "expected_delta_mgdl": "6.430137264006870666839737042",
+     "expected_units_per_ke": "1.1271736086440633407972515054",
      "fast": false,
      "id": "t-0072",
      "manual_window": false,
@@ -2761,12 +2761,12 @@
      "day": "2026-09-16",
      "day_type": "work",
      "delta_mgdl": "28.021239442159478914835397714",
-     "deviation_mgdl": "41.805679113480967046553971976",
+     "deviation_mgdl": "44.542775178725929816453838036",
      "dish": null,
      "end": "2026-09-16T13:00:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-13.784439671321488131718574262",
-     "expected_units_per_ke": "1.2527418599830051612527950818",
+     "expected_delta_mgdl": "-16.521535736566450901618440322",
+     "expected_units_per_ke": "1.2266742784092436110632725479",
      "fast": false,
      "id": "t-0068",
      "manual_window": false,
@@ -2789,12 +2789,12 @@
      "day": "2026-09-15",
      "day_type": "work",
      "delta_mgdl": "50.95685829729376409326975095",
-     "deviation_mgdl": "-0.971071255158732269729862227",
+     "deviation_mgdl": "19.496332912954512048096221352",
      "dish": null,
      "end": "2026-09-15T15:05:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "51.927929552452496362999613177",
-     "expected_units_per_ke": "1.1337206553785237857836129521",
+     "expected_delta_mgdl": "31.460525384339252045173529598",
+     "expected_units_per_ke": "1.050180230202551359996567713",
      "fast": false,
      "id": "t-0063",
      "manual_window": false,
@@ -2827,12 +2827,12 @@
      "day": "2026-09-14",
      "day_type": "work",
      "delta_mgdl": "-33.41523725020967653144824147",
-     "deviation_mgdl": "-178.58379004006454056196230392",
+     "deviation_mgdl": "-188.5837900400645405619623039",
      "dish": null,
      "end": "2026-09-14T13:25:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "145.16855278985486403051406245",
-     "expected_units_per_ke": "1.521497911298016573201511241",
+     "expected_delta_mgdl": "155.16855278985486403051406243",
+     "expected_units_per_ke": "1.5532439430440483192332572727",
      "fast": false,
      "id": "t-0060",
      "manual_window": false,
@@ -2855,12 +2855,12 @@
      "day": "2026-09-13",
      "day_type": "free",
      "delta_mgdl": "-18.023375153719354247887176535",
-     "deviation_mgdl": "88.67888867287200915027901296",
+     "deviation_mgdl": "91.52896783989111022035180588",
      "dish": null,
      "end": "2026-09-13T13:55:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-106.7022638265913633981661895",
-     "expected_units_per_ke": "1.1012913711599504798667523415",
+     "expected_delta_mgdl": "-109.55234299361046446823898242",
+     "expected_units_per_ke": "1.0927197044922238601071349192",
      "fast": false,
      "id": "t-0055",
      "manual_window": false,
@@ -2883,12 +2883,12 @@
      "day": "2026-09-12",
      "day_type": "free",
      "delta_mgdl": "120.73483692969119780662759171",
-     "deviation_mgdl": "78.998762202879986859102801244",
+     "deviation_mgdl": "81.11730350387933344299401527",
      "dish": null,
      "end": "2026-09-12T13:45:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "41.736074726811210947524790466",
-     "expected_units_per_ke": "1.0748577316506854890588357074",
+     "expected_delta_mgdl": "39.61753342581186436363357644",
+     "expected_units_per_ke": "1.0693550269727651083214559307",
      "fast": false,
      "id": "t-0052",
      "manual_window": false,
@@ -2911,12 +2911,12 @@
      "day": "2026-09-11",
      "day_type": "work",
      "delta_mgdl": "96.21658494796023386252561835",
-     "deviation_mgdl": "-11.298977843857029647407641756",
+     "deviation_mgdl": "-44.189152089799071946075735862",
      "dish": null,
      "end": "2026-09-11T14:15:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "107.51556279181726350993326011",
-     "expected_units_per_ke": "1.0857498578098680308798474517",
+     "expected_delta_mgdl": "140.40573703775930580860135421",
+     "expected_units_per_ke": "1.1609273989434498418482316668",
      "fast": false,
      "id": "t-0048",
      "manual_window": false,
@@ -2939,12 +2939,12 @@
      "day": "2026-09-09",
      "day_type": "work",
      "delta_mgdl": "-11.308354454560328197161127859",
-     "deviation_mgdl": "14.043680554714908015314691314",
+     "deviation_mgdl": "19.117470638786964845441665625",
      "dish": null,
      "end": "2026-09-09T13:50:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "-25.352035009275236212475819173",
-     "expected_units_per_ke": "1.1521468373117947861953126782",
+     "expected_delta_mgdl": "-30.425825093347293042602793484",
+     "expected_units_per_ke": "1.1257894862257061792855621623",
      "fast": false,
      "id": "t-0042",
      "manual_window": false,
@@ -2967,12 +2967,12 @@
      "day": "2026-09-08",
      "day_type": "work",
      "delta_mgdl": "4.028558011012121500860960056",
-     "deviation_mgdl": "-31.724227692099138860004653182",
+     "deviation_mgdl": "-31.171512439693216507596683771",
      "dish": null,
      "end": "2026-09-08T12:35:00+00:00",
      "excluded": false,
-     "expected_delta_mgdl": "35.752785703111260360865613238",
-     "expected_units_per_ke": "1.1626075297125373417891227271",
+     "expected_delta_mgdl": "35.200070450705338008457643827",
+     "expected_units_per_ke": "1.1605019477986100185418542722",
      "fast": false,
      "id": "t-0039",
      "manual_window": false,
@@ -2994,8 +2994,8 @@
    "expected_count": 25,
    "max_units_per_ke": "1.650891184873300085505690053",
    "mean_units_per_ke": "1.2397052501252811630320396686",
-   "median_abs_deviation_mgdl": "35.052721134428923934011250728",
-   "median_deviation_mgdl": "13.500772397024927997734579312",
+   "median_abs_deviation_mgdl": "38.253920720144829673962199752",
+   "median_deviation_mgdl": "8.500772397024927997734579322",
    "median_g_per_unit": "7.943775986338890392371424936",
    "median_units_per_ke": "1.2588471801316211971526173204",
    "min_units_per_ke": "0.7600231664873488104055884466",
@@ -3010,7 +3010,7 @@
    "shortened_count": 0,
    "strong_outlier_count": 0,
    "suggestion": {
-    "auto_units_per_ke": "1.0443475403642337160610561767",
+    "auto_units_per_ke": "0.9866630725390863093350379485",
     "count": 28,
     "days": 30,
     "half_life_days": "5",
@@ -3029,25 +3029,25 @@
   "certainty": {
    "none": {
     "count": 58,
-    "median_abs_deviation_mgdl": "32.079797113209820147139475774",
-    "median_deviation_mgdl": "6.735549584393057249161098906"
+    "median_abs_deviation_mgdl": "34.003950846056620467679292112",
+    "median_deviation_mgdl": "8.089561554016692045752655518"
    },
    "unsure": {
     "count": 4,
-    "median_abs_deviation_mgdl": "150.00819314932380472098444564",
-    "median_deviation_mgdl": "-150.00819314932380472098444564"
+    "median_abs_deviation_mgdl": "155.00819314932380472098444563",
+    "median_deviation_mgdl": "-155.00819314932380472098444563"
    },
    "weighed": {
     "count": 15,
-    "median_abs_deviation_mgdl": "35.51859425443041336702066811",
-    "median_deviation_mgdl": "22.309315051486872358562408712"
+    "median_abs_deviation_mgdl": "38.022530891717973365803777704",
+    "median_deviation_mgdl": "19.117470638786964845441665625"
    }
   },
   "fast": {
    "other": {
     "count": 77,
-    "median_abs_deviation_mgdl": "35.51859425443041336702066811",
-    "median_deviation_mgdl": "9.919522971084707982224149584"
+    "median_abs_deviation_mgdl": "38.022530891717973365803777704",
+    "median_deviation_mgdl": "7.70150296072207551353330093"
    }
   }
  },
@@ -3854,7 +3854,7 @@
   "dose_target_mgdl": "120",
   "examples": [
    {
-    "carb_units": "5.8307336093590371315261795633",
+    "carb_units": "5.3094877103028692284296891428",
     "carbs_g": "65",
     "count": 17,
     "day_type": "work",
@@ -3862,11 +3862,11 @@
     "meal": "breakfast",
     "min_meals": 4,
     "surcharge_units": "1.3333333333333333333333333333",
-    "total_units": "7.1640669426923704648595128966",
-    "units_per_ke": "0.8970359399013903279271045482"
+    "total_units": "6.6428210436362025617630224761",
+    "units_per_ke": "0.8168442631235183428353367912"
    },
    {
-    "carb_units": "6.9367083759681407043981834976",
+    "carb_units": "6.8520479696720397555461236112",
     "carbs_g": "80",
     "count": 9,
     "day_type": "free",
@@ -3874,11 +3874,11 @@
     "meal": "breakfast",
     "min_meals": 4,
     "surcharge_units": "1.3333333333333333333333333333",
-    "total_units": "8.270041709301474037731516831",
-    "units_per_ke": "0.8670885469960175880497729372"
+    "total_units": "8.185381303005373088879456944",
+    "units_per_ke": "0.8565059962090049694432654514"
    },
    {
-    "carb_units": "7.8326065527317528704579213252",
+    "carb_units": "7.3999730440431473200127846138",
     "carbs_g": "75",
     "count": 28,
     "day_type": null,
@@ -3886,11 +3886,11 @@
     "meal": "lunch",
     "min_meals": 4,
     "surcharge_units": "1.1428571428571428571428571429",
-    "total_units": "8.975463695588895727600778468",
-    "units_per_ke": "1.0443475403642337160610561767"
+    "total_units": "8.542830186900290177155641757",
+    "units_per_ke": "0.9866630725390863093350379485"
    },
    {
-    "carb_units": "7.6169484711133336007847411063",
+    "carb_units": "6.9667946107303343587986817806",
     "carbs_g": "77.5",
     "count": 30,
     "day_type": null,
@@ -3898,8 +3898,8 @@
     "meal": "dinner",
     "min_meals": 4,
     "surcharge_units": "1.1428571428571428571428571429",
-    "total_units": "8.759805613970476457927598249",
-    "units_per_ke": "0.9828320607888172388109343363"
+    "total_units": "8.109651753587477215941538924",
+    "units_per_ke": "0.8989412400942366914578944233"
    }
   ],
   "fat_surcharge_mgdl": "120",
@@ -3916,264 +3916,354 @@
   "tradeoffs": {
    "cloud": [
     {
-     "above": 29,
+     "above": 28,
      "below": 11,
-     "variants": 1
-    },
-    {
-     "above": 33,
-     "below": 13,
      "variants": 3
-    },
-    {
-     "above": 35,
-     "below": 15,
-     "variants": 1
-    },
-    {
-     "above": 38,
-     "below": 15,
-     "variants": 2
-    },
-    {
-     "above": 38,
-     "below": 14,
-     "variants": 1
-    },
-    {
-     "above": 27,
-     "below": 12,
-     "variants": 6
     },
     {
      "above": 32,
      "below": 13,
      "variants": 4
+    },
+    {
+     "above": 34,
+     "below": 13,
+     "variants": 3
+    },
+    {
+     "above": 34,
+     "below": 14,
+     "variants": 1
+    },
+    {
+     "above": 35,
+     "below": 13,
+     "variants": 4
+    },
+    {
+     "above": 26,
+     "below": 12,
+     "variants": 3
     },
     {
      "above": 30,
-     "below": 16,
-     "variants": 3
+     "below": 13,
+     "variants": 4
     },
     {
-     "above": 32,
-     "below": 15,
-     "variants": 3
+     "above": 31,
+     "below": 13,
+     "variants": 5
     },
     {
-     "above": 36,
+     "above": 30,
+     "below": 14,
+     "variants": 6
+    },
+    {
+     "above": 33,
      "below": 14,
      "variants": 2
     },
     {
-     "above": 23,
+     "above": 22,
      "below": 12,
      "variants": 3
     },
     {
      "above": 27,
-     "below": 13,
-     "variants": 8
-    },
-    {
-     "above": 26,
-     "below": 16,
+     "below": 14,
      "variants": 4
-    },
-    {
-     "above": 27,
-     "below": 16,
-     "variants": 5
-    },
-    {
-     "above": 31,
-     "below": 15,
-     "variants": 3
-    },
-    {
-     "above": 22,
-     "below": 13,
-     "variants": 9
     },
     {
      "above": 25,
      "below": 13,
-     "variants": 5
+     "variants": 3
     },
     {
-     "above": 24,
+     "above": 26,
+     "below": 15,
+     "variants": 10
+    },
+    {
+     "above": 27,
      "below": 16,
+     "variants": 1
+    },
+    {
+     "above": 21,
+     "below": 13,
+     "variants": 9
+    },
+    {
+     "above": 23,
+     "below": 15,
+     "variants": 13
+    },
+    {
+     "above": 22,
+     "below": 13,
      "variants": 11
     },
     {
-     "above": 28,
+     "above": 24,
      "below": 15,
-     "variants": 6
+     "variants": 16
     },
     {
-     "above": 21,
-     "below": 13,
-     "variants": 6
+     "above": 26,
+     "below": 16,
+     "variants": 8
     },
     {
      "above": 20,
-     "below": 15,
+     "below": 13,
      "variants": 6
     },
     {
      "above": 25,
-     "below": 17,
-     "variants": 9
-    },
-    {
-     "above": 27,
-     "below": 15,
-     "variants": 4
-    },
-    {
-     "above": 19,
-     "below": 15,
+     "below": 16,
      "variants": 3
-    },
-    {
-     "above": 23,
-     "below": 17,
-     "variants": 5
-    },
-    {
-     "above": 23,
-     "below": 18,
-     "variants": 2
-    },
-    {
-     "above": 24,
-     "below": 18,
-     "variants": 2
     },
     {
      "above": 18,
-     "below": 17,
-     "variants": 6
-    },
-    {
-     "above": 22,
-     "below": 17,
-     "variants": 8
+     "below": 15,
+     "variants": 3
     },
     {
      "above": 21,
-     "below": 18,
-     "variants": 8
-    },
-    {
-     "above": 24,
-     "below": 20,
-     "variants": 2
-    },
-    {
-     "above": 28,
-     "below": 12,
-     "variants": 3
-    },
-    {
-     "above": 31,
-     "below": 13,
-     "variants": 2
-    },
-    {
-     "above": 35,
-     "below": 12,
-     "variants": 3
-    },
-    {
-     "above": 37,
-     "below": 13,
-     "variants": 3
-    },
-    {
-     "above": 26,
-     "below": 12,
-     "variants": 5
-    },
-    {
-     "above": 28,
-     "below": 14,
-     "variants": 3
-    },
-    {
-     "above": 24,
-     "below": 12,
-     "variants": 4
-    },
-    {
-     "above": 26,
-     "below": 13,
-     "variants": 3
-    },
-    {
-     "above": 24,
-     "below": 15,
-     "variants": 21
-    },
-    {
-     "above": 26,
-     "below": 15,
-     "variants": 8
-    },
-    {
-     "above": 22,
-     "below": 12,
-     "variants": 3
-    },
-    {
-     "above": 25,
-     "below": 14,
-     "variants": 2
-    },
-    {
-     "above": 25,
      "below": 16,
-     "variants": 6
-    },
-    {
-     "above": 28,
-     "below": 16,
-     "variants": 3
-    },
-    {
-     "above": 22,
-     "below": 14,
      "variants": 7
     },
     {
      "above": 22,
      "below": 16,
+     "variants": 13
+    },
+    {
+     "above": 22,
+     "below": 18,
+     "variants": 1
+    },
+    {
+     "above": 23,
+     "below": 18,
      "variants": 6
     },
     {
-     "above": 27,
+     "above": 17,
+     "below": 17,
+     "variants": 12
+    },
+    {
+     "above": 20,
      "below": 18,
+     "variants": 3
+    },
+    {
+     "above": 19,
+     "below": 17,
+     "variants": 9
+    },
+    {
+     "above": 20,
+     "below": 19,
+     "variants": 4
+    },
+    {
+     "above": 23,
+     "below": 19,
+     "variants": 3
+    },
+    {
+     "above": 27,
+     "below": 12,
      "variants": 2
+    },
+    {
+     "above": 31,
+     "below": 12,
+     "variants": 9
+    },
+    {
+     "above": 25,
+     "below": 12,
+     "variants": 4
+    },
+    {
+     "above": 28,
+     "below": 15,
+     "variants": 8
+    },
+    {
+     "above": 28,
+     "below": 13,
+     "variants": 3
+    },
+    {
+     "above": 29,
+     "below": 14,
+     "variants": 4
+    },
+    {
+     "above": 23,
+     "below": 12,
+     "variants": 3
+    },
+    {
+     "above": 23,
+     "below": 13,
+     "variants": 5
+    },
+    {
+     "above": 25,
+     "below": 14,
+     "variants": 3
+    },
+    {
+     "above": 21,
+     "below": 12,
+     "variants": 3
+    },
+    {
+     "above": 22,
+     "below": 15,
+     "variants": 18
+    },
+    {
+     "above": 21,
+     "below": 14,
+     "variants": 8
+    },
+    {
+     "above": 26,
+     "below": 17,
+     "variants": 3
+    },
+    {
+     "above": 20,
+     "below": 15,
+     "variants": 18
+    },
+    {
+     "above": 21,
+     "below": 15,
+     "variants": 9
+    },
+    {
+     "above": 24,
+     "below": 17,
+     "variants": 3
+    },
+    {
+     "above": 19,
+     "below": 15,
+     "variants": 5
+    },
+    {
+     "above": 18,
+     "below": 16,
+     "variants": 5
     },
     {
      "above": 19,
      "below": 16,
+     "variants": 9
+    },
+    {
+     "above": 18,
+     "below": 18,
+     "variants": 5
+    },
+    {
+     "above": 19,
+     "below": 19,
+     "variants": 3
+    },
+    {
+     "above": 29,
+     "below": 13,
+     "variants": 5
+    },
+    {
+     "above": 35,
+     "below": 12,
+     "variants": 4
+    },
+    {
+     "above": 25,
+     "below": 15,
+     "variants": 7
+    },
+    {
+     "above": 25,
+     "below": 17,
+     "variants": 2
+    },
+    {
+     "above": 19,
+     "below": 14,
      "variants": 2
     },
     {
      "above": 21,
+     "below": 19,
+     "variants": 2
+    },
+    {
+     "above": 18,
+     "below": 19,
+     "variants": 9
+    },
+    {
+     "above": 26,
+     "below": 11,
+     "variants": 5
+    },
+    {
+     "above": 31,
+     "below": 11,
+     "variants": 4
+    },
+    {
+     "above": 34,
+     "below": 12,
+     "variants": 2
+    },
+    {
+     "above": 27,
+     "below": 15,
+     "variants": 6
+    },
+    {
+     "above": 28,
+     "below": 12,
+     "variants": 3
+    },
+    {
+     "above": 24,
+     "below": 13,
+     "variants": 7
+    },
+    {
+     "above": 23,
+     "below": 16,
+     "variants": 6
+    },
+    {
+     "above": 20,
+     "below": 14,
+     "variants": 5
+    },
+    {
+     "above": 18,
      "below": 17,
      "variants": 14
     },
     {
-     "above": 24,
-     "below": 19,
-     "variants": 3
-    },
-    {
-     "above": 20,
+     "above": 15,
      "below": 16,
-     "variants": 4
+     "variants": 3
     },
     {
      "above": 17,
@@ -4181,204 +4271,79 @@
      "variants": 3
     },
     {
-     "above": 21,
+     "above": 16,
      "below": 19,
-     "variants": 7
+     "variants": 3
     },
     {
-     "above": 20,
-     "below": 17,
-     "variants": 17
+     "above": 25,
+     "below": 11,
+     "variants": 4
+    },
+    {
+     "above": 30,
+     "below": 11,
+     "variants": 4
     },
     {
      "above": 30,
      "below": 12,
-     "variants": 5
-    },
-    {
-     "above": 32,
-     "below": 12,
-     "variants": 5
-    },
-    {
-     "above": 38,
-     "below": 12,
      "variants": 1
     },
     {
-     "above": 29,
-     "below": 13,
-     "variants": 3
-    },
-    {
-     "above": 32,
-     "below": 14,
-     "variants": 1
-    },
-    {
-     "above": 24,
-     "below": 13,
-     "variants": 8
-    },
-    {
-     "above": 29,
-     "below": 15,
-     "variants": 4
-    },
-    {
-     "above": 23,
-     "below": 15,
-     "variants": 13
-    },
-    {
-     "above": 28,
+     "above": 22,
      "below": 17,
-     "variants": 3
-    },
-    {
-     "above": 20,
-     "below": 14,
-     "variants": 2
-    },
-    {
-     "above": 18,
-     "below": 19,
-     "variants": 4
-    },
-    {
-     "above": 20,
-     "below": 18,
-     "variants": 5
-    },
-    {
-     "above": 27,
-     "below": 11,
-     "variants": 4
-    },
-    {
-     "above": 31,
-     "below": 12,
-     "variants": 6
-    },
-    {
-     "above": 33,
-     "below": 12,
-     "variants": 2
-    },
-    {
-     "above": 36,
-     "below": 12,
-     "variants": 3
-    },
-    {
-     "above": 29,
-     "below": 12,
-     "variants": 4
-    },
-    {
-     "above": 33,
-     "below": 15,
-     "variants": 1
+     "variants": 9
     },
     {
      "above": 24,
-     "below": 14,
+     "below": 16,
      "variants": 5
     },
     {
-     "above": 25,
+     "above": 17,
      "below": 15,
-     "variants": 13
-    },
-    {
-     "above": 23,
-     "below": 16,
-     "variants": 15
-    },
-    {
-     "above": 21,
-     "below": 14,
      "variants": 3
     },
     {
      "above": 19,
-     "below": 19,
-     "variants": 2
-    },
-    {
-     "above": 15,
-     "below": 16,
-     "variants": 2
+     "below": 18,
+     "variants": 1
     },
     {
      "above": 16,
-     "below": 19,
-     "variants": 2
+     "below": 17,
+     "variants": 4
     },
     {
-     "above": 20,
-     "below": 20,
-     "variants": 7
-    },
-    {
-     "above": 19,
+     "above": 17,
      "below": 18,
      "variants": 7
     },
     {
-     "above": 26,
-     "below": 11,
-     "variants": 4
-    },
-    {
-     "above": 37,
-     "below": 12,
-     "variants": 2
-    },
-    {
-     "above": 33,
-     "below": 14,
-     "variants": 3
-    },
-    {
-     "above": 21,
-     "below": 15,
-     "variants": 6
-    },
-    {
-     "above": 18,
-     "below": 15,
-     "variants": 2
-    },
-    {
-     "above": 19,
-     "below": 17,
-     "variants": 5
-    },
-    {
-     "above": 23,
-     "below": 19,
-     "variants": 2
-    },
-    {
-     "above": 15,
-     "below": 19,
-     "variants": 2
-    },
-    {
-     "above": 26,
+     "above": 25,
      "below": 10,
      "variants": 3
     },
     {
-     "above": 22,
-     "below": 15,
-     "variants": 6
+     "above": 31,
+     "below": 14,
+     "variants": 3
     },
     {
      "above": 23,
      "below": 14,
-     "variants": 3
+     "variants": 8
+    },
+    {
+     "above": 26,
+     "below": 14,
+     "variants": 4
+    },
+    {
+     "above": 20,
+     "below": 17,
+     "variants": 7
     },
     {
      "above": 16,
@@ -4391,214 +4356,179 @@
      "variants": 2
     },
     {
-     "above": 22,
-     "below": 20,
-     "variants": 1
+     "above": 16,
+     "below": 18,
+     "variants": 6
     },
     {
-     "above": 30,
+     "above": 29,
      "below": 10,
-     "variants": 1
-    },
-    {
-     "above": 37,
-     "below": 16,
      "variants": 2
     },
     {
-     "above": 37,
-     "below": 15,
-     "variants": 2
-    },
-    {
-     "above": 39,
-     "below": 14,
-     "variants": 1
-    },
-    {
-     "above": 28,
-     "below": 13,
+     "above": 33,
+     "below": 12,
      "variants": 4
     },
     {
      "above": 33,
+     "below": 15,
+     "variants": 1
+    },
+    {
+     "above": 37,
+     "below": 14,
+     "variants": 1
+    },
+    {
+     "above": 27,
+     "below": 13,
+     "variants": 4
+    },
+    {
+     "above": 32,
+     "below": 14,
+     "variants": 1
+    },
+    {
+     "above": 31,
      "below": 16,
      "variants": 1
     },
     {
      "above": 34,
-     "below": 17,
-     "variants": 2
-    },
-    {
-     "above": 23,
-     "below": 13,
-     "variants": 10
+     "below": 15,
+     "variants": 3
     },
     {
      "above": 29,
      "below": 17,
-     "variants": 6
+     "variants": 3
     },
     {
-     "above": 30,
-     "below": 17,
-     "variants": 2
-    },
-    {
-     "above": 19,
-     "below": 13,
+     "above": 29,
+     "below": 16,
      "variants": 2
     },
     {
      "above": 24,
-     "below": 17,
-     "variants": 8
-    },
-    {
-     "above": 17,
      "below": 18,
      "variants": 1
-    },
-    {
-     "above": 22,
-     "below": 18,
-     "variants": 3
-    },
-    {
-     "above": 26,
-     "below": 17,
-     "variants": 4
-    },
-    {
-     "above": 17,
-     "below": 20,
-     "variants": 2
-    },
-    {
-     "above": 20,
-     "below": 19,
-     "variants": 3
-    },
-    {
-     "above": 25,
-     "below": 19,
-     "variants": 2
-    },
-    {
-     "above": 28,
-     "below": 9,
-     "variants": 2
-    },
-    {
-     "above": 31,
-     "below": 11,
-     "variants": 1
-    },
-    {
-     "above": 38,
-     "below": 13,
-     "variants": 2
-    },
-    {
-     "above": 31,
-     "below": 14,
-     "variants": 2
-    },
-    {
-     "above": 30,
-     "below": 14,
-     "variants": 5
-    },
-    {
-     "above": 34,
-     "below": 14,
-     "variants": 2
-    },
-    {
-     "above": 29,
-     "below": 16,
-     "variants": 5
-    },
-    {
-     "above": 27,
-     "below": 9,
-     "variants": 3
-    },
-    {
-     "above": 34,
-     "below": 11,
-     "variants": 2
-    },
-    {
-     "above": 34,
-     "below": 12,
-     "variants": 3
-    },
-    {
-     "above": 36,
-     "below": 11,
-     "variants": 2
-    },
-    {
-     "above": 40,
-     "below": 12,
-     "variants": 3
-    },
-    {
-     "above": 30,
-     "below": 13,
-     "variants": 1
-    },
-    {
-     "above": 31,
-     "below": 17,
-     "variants": 2
     },
     {
      "above": 27,
      "below": 17,
-     "variants": 8
-    },
-    {
-     "above": 25,
-     "below": 18,
-     "variants": 1
-    },
-    {
-     "above": 16,
-     "below": 17,
-     "variants": 3
-    },
-    {
-     "above": 35,
-     "below": 11,
-     "variants": 4
-    },
-    {
-     "above": 29,
-     "below": 14,
-     "variants": 2
-    },
-    {
-     "above": 35,
-     "below": 14,
-     "variants": 2
-    },
-    {
-     "above": 16,
-     "below": 14,
      "variants": 2
     },
     {
      "above": 18,
+     "below": 13,
+     "variants": 2
+    },
+    {
+     "above": 21,
+     "below": 18,
+     "variants": 4
+    },
+    {
+     "above": 23,
+     "below": 17,
+     "variants": 2
+    },
+    {
+     "above": 16,
+     "below": 20,
+     "variants": 2
+    },
+    {
+     "above": 19,
+     "below": 21,
+     "variants": 2
+    },
+    {
+     "above": 22,
+     "below": 19,
+     "variants": 1
+    },
+    {
+     "above": 27,
+     "below": 9,
+     "variants": 2
+    },
+    {
+     "above": 34,
+     "below": 11,
+     "variants": 4
+    },
+    {
+     "above": 37,
+     "below": 12,
+     "variants": 1
+    },
+    {
+     "above": 28,
+     "below": 14,
+     "variants": 3
+    },
+    {
+     "above": 30,
+     "below": 15,
+     "variants": 1
+    },
+    {
+     "above": 24,
+     "below": 14,
+     "variants": 4
+    },
+    {
+     "above": 28,
      "below": 16,
      "variants": 3
     },
     {
-     "above": 21,
-     "below": 16,
+     "above": 22,
+     "below": 14,
+     "variants": 9
+    },
+    {
+     "above": 26,
+     "below": 9,
+     "variants": 3
+    },
+    {
+     "above": 32,
+     "below": 12,
+     "variants": 2
+    },
+    {
+     "above": 35,
+     "below": 11,
      "variants": 4
+    },
+    {
+     "above": 15,
+     "below": 17,
+     "variants": 2
+    },
+    {
+     "above": 15,
+     "below": 19,
+     "variants": 2
+    },
+    {
+     "above": 32,
+     "below": 11,
+     "variants": 4
+    },
+    {
+     "above": 33,
+     "below": 10,
+     "variants": 3
+    },
+    {
+     "above": 15,
+     "below": 14,
+     "variants": 2
     },
     {
      "above": 14,
@@ -4606,49 +4536,69 @@
      "variants": 2
     },
     {
-     "above": 29,
+     "above": 28,
      "below": 8,
      "variants": 3
     },
     {
-     "above": 33,
-     "below": 11,
-     "variants": 3
+     "above": 32,
+     "below": 10,
+     "variants": 2
     },
     {
-     "above": 39,
-     "below": 11,
-     "variants": 3
-    },
-    {
-     "above": 25,
+     "above": 24,
      "below": 10,
      "variants": 1
     },
     {
-     "above": 17,
-     "below": 14,
-     "variants": 2
+     "above": 30,
+     "below": 10,
+     "variants": 1
     },
     {
-     "above": 29,
+     "above": 20,
+     "below": 16,
+     "variants": 3
+    },
+    {
+     "above": 16,
+     "below": 14,
+     "variants": 1
+    },
+    {
+     "above": 14,
+     "below": 19,
+     "variants": 1
+    },
+    {
+     "above": 28,
      "below": 7,
      "variants": 1
     },
     {
-     "above": 32,
-     "below": 11,
-     "variants": 3
+     "above": 31,
+     "below": 10,
+     "variants": 1
     },
     {
-     "above": 36,
-     "below": 13,
-     "variants": 2
+     "above": 29,
+     "below": 11,
+     "variants": 4
     },
     {
      "above": 26,
-     "below": 14,
+     "below": 13,
      "variants": 1
+    },
+    {
+     "above": 21,
+     "below": 17,
+     "variants": 4
+    },
+    {
+     "above": 17,
+     "below": 14,
+     "variants": 4
     },
     {
      "above": 14,
@@ -4656,163 +4606,153 @@
      "variants": 3
     },
     {
-     "above": 15,
-     "below": 17,
-     "variants": 2
-    },
-    {
-     "above": 17,
-     "below": 17,
-     "variants": 2
-    },
-    {
-     "above": 38,
-     "below": 16,
-     "variants": 2
-    },
-    {
-     "above": 41,
-     "below": 14,
-     "variants": 1
-    },
-    {
-     "above": 27,
-     "below": 14,
-     "variants": 1
-    },
-    {
-     "above": 34,
-     "below": 15,
-     "variants": 1
-    },
-    {
-     "above": 33,
-     "below": 17,
-     "variants": 2
-    },
-    {
-     "above": 35,
-     "below": 17,
-     "variants": 2
-    },
-    {
-     "above": 32,
-     "below": 17,
-     "variants": 1
-    },
-    {
-     "above": 18,
-     "below": 14,
-     "variants": 3
-    },
-    {
-     "above": 18,
+     "above": 14,
      "below": 18,
-     "variants": 3
+     "variants": 4
     },
     {
-     "above": 17,
-     "below": 16,
-     "variants": 1
-    },
-    {
-     "above": 18,
-     "below": 20,
-     "variants": 1
-    },
-    {
-     "above": 31,
-     "below": 16,
-     "variants": 2
-    },
-    {
-     "above": 21,
+     "above": 29,
      "below": 12,
-     "variants": 2
-    },
-    {
-     "above": 16,
-     "below": 16,
-     "variants": 1
-    },
-    {
-     "above": 28,
-     "below": 8,
-     "variants": 1
-    },
-    {
-     "above": 39,
-     "below": 13,
-     "variants": 1
-    },
-    {
-     "above": 40,
-     "below": 10,
-     "variants": 1
-    },
-    {
-     "above": 16,
-     "below": 18,
-     "variants": 1
-    },
-    {
-     "above": 39,
-     "below": 12,
-     "variants": 1
-    },
-    {
-     "above": 24,
-     "below": 10,
      "variants": 1
     },
     {
      "above": 37,
-     "below": 14,
-     "variants": 1
-    },
-    {
-     "above": 30,
-     "below": 11,
-     "variants": 1
-    },
-    {
-     "above": 25,
-     "below": 11,
-     "variants": 1
-    },
-    {
-     "above": 35,
      "below": 13,
      "variants": 1
     },
     {
-     "above": 22,
+     "above": 38,
+     "below": 14,
+     "variants": 1
+    },
+    {
+     "above": 32,
+     "below": 15,
+     "variants": 2
+    },
+    {
+     "above": 30,
+     "below": 17,
+     "variants": 1
+    },
+    {
+     "above": 29,
+     "below": 15,
+     "variants": 1
+    },
+    {
+     "above": 31,
+     "below": 17,
+     "variants": 1
+    },
+    {
+     "above": 25,
+     "below": 18,
+     "variants": 1
+    },
+    {
+     "above": 19,
+     "below": 20,
+     "variants": 1
+    },
+    {
+     "above": 21,
+     "below": 20,
+     "variants": 1
+    },
+    {
+     "above": 33,
+     "below": 11,
+     "variants": 2
+    },
+    {
+     "above": 37,
+     "below": 11,
+     "variants": 2
+    },
+    {
+     "above": 16,
+     "below": 16,
+     "variants": 1
+    },
+    {
+     "above": 20,
+     "below": 20,
+     "variants": 1
+    },
+    {
+     "above": 35,
+     "below": 10,
+     "variants": 1
+    },
+    {
+     "above": 20,
+     "below": 12,
+     "variants": 2
+    },
+    {
+     "above": 17,
+     "below": 16,
+     "variants": 2
+    },
+    {
+     "above": 27,
+     "below": 8,
+     "variants": 1
+    },
+    {
+     "above": 34,
+     "below": 10,
+     "variants": 1
+    },
+    {
+     "above": 23,
      "below": 11,
      "variants": 1
     },
     {
-     "above": 17,
-     "below": 15,
+     "above": 36,
+     "below": 11,
+     "variants": 1
+    },
+    {
+     "above": 23,
+     "below": 10,
+     "variants": 1
+    },
+    {
+     "above": 24,
+     "below": 11,
+     "variants": 1
+    },
+    {
+     "above": 21,
+     "below": 11,
+     "variants": 1
+    },
+    {
+     "above": 14,
+     "below": 17,
      "variants": 1
     }
    ],
    "current": {
-    "above": 24,
+    "above": 22,
     "apply": {},
-    "below": 15,
+    "below": 16,
     "changes": [],
     "half_life_days": "5",
     "in_range": 41,
     "lookback_days": 30,
-    "median_abs_deviation": "0.1489204390300190025137794214",
-    "median_glucose": "130.96446683028601254188904285",
+    "median_abs_deviation": "0.1323200664869211307131926885",
+    "median_glucose": "128.47762014731130857797201011",
     "percentile": "37.5",
     "surcharge_mgdl": "40",
-    "variants": 21
+    "variants": 13
    },
    "line": [
     {
-     "above": 29,
+     "above": 28,
      "apply": {
       "auto_half_life_days": "14",
       "auto_lookback_days": 15,
@@ -4826,20 +4766,20 @@
       "percentile",
       "surcharge"
      ],
-     "delta_above": 5,
-     "delta_below": -8,
-     "delta_median_glucose": "7.53559193598532512804509008",
+     "delta_above": 6,
+     "delta_below": -9,
+     "delta_median_glucose": "9.92172498532336569208081055",
      "half_life_days": "14",
      "in_range": 44,
      "lookback_days": 15,
-     "median_abs_deviation": "0.1472836679754519359978304902",
-     "median_glucose": "138.50005876627133766993413293",
+     "median_abs_deviation": "0.1460234785251372978157933971",
+     "median_glucose": "138.39934513263467427005282066",
      "percentile": "25",
      "surcharge_mgdl": "0",
      "variants": 1
     },
     {
-     "above": 28,
+     "above": 27,
      "apply": {
       "auto_method": "percentile",
       "auto_percentile": "25"
@@ -4849,20 +4789,20 @@
       "percentile",
       "surcharge"
      ],
-     "delta_above": 4,
-     "delta_below": -7,
-     "delta_median_glucose": "9.07788317397924977075044243",
+     "delta_above": 5,
+     "delta_below": -8,
+     "delta_median_glucose": "11.41241180364768457481151458",
      "half_life_days": "5",
      "in_range": 44,
      "lookback_days": 30,
-     "median_abs_deviation": "0.1404478786846673864672914012",
-     "median_glucose": "140.04235000426526231263948528",
+     "median_abs_deviation": "0.1394825148902234815065814557",
+     "median_glucose": "139.89003195095899315278352469",
      "percentile": "25",
      "surcharge_mgdl": "0",
      "variants": 1
     },
     {
-     "above": 27,
+     "above": 26,
      "apply": {
       "auto_half_life_days": "2",
       "auto_method": "percentile",
@@ -4874,20 +4814,20 @@
       "percentile",
       "surcharge"
      ],
-     "delta_above": 3,
-     "delta_below": -6,
-     "delta_median_glucose": "9.97637100142235138537629696",
+     "delta_above": 4,
+     "delta_below": -7,
+     "delta_median_glucose": "11.91430077060302264072149497",
      "half_life_days": "2",
      "in_range": 44,
      "lookback_days": 30,
-     "median_abs_deviation": "0.138737994674410118689868596",
-     "median_glucose": "140.94083783170836392726533981",
+     "median_abs_deviation": "0.1365455282279892791070569156",
+     "median_glucose": "140.39192091791433121869350508",
      "percentile": "25",
      "surcharge_mgdl": "0",
      "variants": 3
     },
     {
-     "above": 24,
+     "above": 23,
      "apply": {
       "auto_half_life_days": "7",
       "auto_method": "percentile",
@@ -4899,20 +4839,20 @@
       "percentile",
       "surcharge"
      ],
-     "delta_above": 0,
-     "delta_below": -5,
-     "delta_median_glucose": "5.07559052004458696146756119",
+     "delta_above": 1,
+     "delta_below": -6,
+     "delta_median_glucose": "6.28771282362775056814376424",
      "half_life_days": "7",
      "in_range": 46,
      "lookback_days": 30,
-     "median_abs_deviation": "0.1338178675471205285611202289",
-     "median_glucose": "136.04005735033059950335660404",
+     "median_abs_deviation": "0.1292907595729314213140911114",
+     "median_glucose": "134.76533297093905914611577435",
      "percentile": "30",
      "surcharge_mgdl": "0",
      "variants": 1
     },
     {
-     "above": 22,
+     "above": 21,
      "apply": {
       "auto_half_life_days": "14",
       "auto_method": "percentile",
@@ -4924,20 +4864,20 @@
       "percentile",
       "surcharge"
      ],
-     "delta_above": -2,
-     "delta_below": -4,
-     "delta_median_glucose": "-2.83161812815245076188586554",
+     "delta_above": -1,
+     "delta_below": -5,
+     "delta_median_glucose": "-0.57236678225450119854585655",
      "half_life_days": "14",
      "in_range": 47,
      "lookback_days": 30,
-     "median_abs_deviation": "0.1308859730418917406380057972",
-     "median_glucose": "128.13284870213356178000317731",
+     "median_abs_deviation": "0.1328080637346807757580572658",
+     "median_glucose": "127.90525336505680737942615356",
      "percentile": "35",
      "surcharge_mgdl": "0",
      "variants": 1
     },
     {
-     "above": 21,
+     "above": 20,
      "apply": {
       "auto_half_life_days": "3",
       "auto_method": "percentile",
@@ -4949,20 +4889,20 @@
       "percentile",
       "surcharge"
      ],
-     "delta_above": -3,
-     "delta_below": -3,
-     "delta_median_glucose": "-4.37335589576837315284979949",
+     "delta_above": -2,
+     "delta_below": -4,
+     "delta_median_glucose": "-2.03422752621649881029612773",
      "half_life_days": "3",
      "in_range": 47,
      "lookback_days": 30,
-     "median_abs_deviation": "0.130022044170306304029639497",
-     "median_glucose": "126.59111093451763938903924336",
+     "median_abs_deviation": "0.1297388563552945909544880559",
+     "median_glucose": "126.44339262109480976767588238",
      "percentile": "40",
      "surcharge_mgdl": "0",
      "variants": 2
     },
     {
-     "above": 19,
+     "above": 18,
      "apply": {
       "auto_half_life_days": "1",
       "auto_lookback_days": 15,
@@ -4976,14 +4916,14 @@
       "percentile",
       "surcharge"
      ],
-     "delta_above": -5,
-     "delta_below": -2,
-     "delta_median_glucose": "-6.33671405896311183091404743",
+     "delta_above": -4,
+     "delta_below": -3,
+     "delta_median_glucose": "-4.35946805666891941643523772",
      "half_life_days": "1",
      "in_range": 48,
      "lookback_days": 15,
-     "median_abs_deviation": "0.1249834996816263372455469133",
-     "median_glucose": "124.62775277132290071097499542",
+     "median_abs_deviation": "0.1248051197519250354593582033",
+     "median_glucose": "124.11815209064238916153677239",
      "percentile": "40",
      "surcharge_mgdl": "0",
      "variants": 2
@@ -4999,20 +4939,20 @@
       "percentile",
       "surcharge"
      ],
-     "delta_above": -10,
-     "delta_below": -1,
-     "delta_median_glucose": "-10.92129359348593125546163602",
+     "delta_above": -8,
+     "delta_below": -2,
+     "delta_median_glucose": "-10.12316081140318697236118219",
      "half_life_days": "5",
-     "in_range": 52,
+     "in_range": 51,
      "lookback_days": 30,
-     "median_abs_deviation": "0.1085402448083609240805021406",
-     "median_glucose": "120.04317323680008128642740683",
+     "median_abs_deviation": "0.1116012732049849746105734359",
+     "median_glucose": "118.35445933590812160561082792",
      "percentile": "50",
      "surcharge_mgdl": "0",
      "variants": 3
     }
    ],
-   "meal_count": 80
+   "meal_count": 79
   },
   "tuning": [
    {
@@ -5026,66 +4966,66 @@
       "apply": {
        "auto_percentile": "25"
       },
-      "below": 12,
+      "below": 11,
       "best": false,
       "count": 88,
       "glucose_count": 88,
-      "in_range": 40,
-      "mean_glucose": "145.12723962363874618290230499",
-      "median_abs_deviation": "0.1662281578710344417940661776",
-      "median_glucose": "148.00534169145083813137773535",
+      "in_range": 41,
+      "mean_glucose": "143.57624553425785813312822738",
+      "median_abs_deviation": "0.1676875085181493301699903982",
+      "median_glucose": "141.05308259450961938448925892",
       "value": 25
      },
      {
-      "above": 30,
+      "above": 31,
       "active": false,
       "apply": {
        "auto_percentile": "30"
+      },
+      "below": 11,
+      "best": false,
+      "count": 88,
+      "glucose_count": 88,
+      "in_range": 46,
+      "mean_glucose": "135.21239853832812258881145607",
+      "median_abs_deviation": "0.1443173600915032524291764906",
+      "median_glucose": "136.12184035242537018601598044",
+      "value": 30
+     },
+     {
+      "above": 26,
+      "active": false,
+      "apply": {
+       "auto_percentile": "35"
       },
       "below": 15,
       "best": false,
       "count": 88,
       "glucose_count": 88,
-      "in_range": 43,
-      "mean_glucose": "136.43786904656869396029776339",
-      "median_abs_deviation": "0.1603554043670574827009483072",
-      "median_glucose": "135.76474388369931961163212678",
-      "value": 30
-     },
-     {
-      "above": 25,
-      "active": false,
-      "apply": {
-       "auto_percentile": "35"
-      },
-      "below": 16,
-      "best": false,
-      "count": 88,
-      "glucose_count": 88,
       "in_range": 47,
-      "mean_glucose": "129.16956116825036301272835832",
-      "median_abs_deviation": "0.1440233857285933672728093322",
-      "median_glucose": "130.4996646895732397427643077",
+      "mean_glucose": "128.31505354785894983156344878",
+      "median_abs_deviation": "0.1363713450909466897527251854",
+      "median_glucose": "130.01054617888466066964814204",
       "value": 35
      },
      {
-      "above": 25,
+      "above": 24,
       "active": true,
       "apply": {
        "auto_percentile": "37.5"
       },
-      "below": 16,
+      "below": 17,
       "best": false,
       "count": 88,
       "glucose_count": 88,
       "in_range": 47,
-      "mean_glucose": "126.06563652285882763306500215",
-      "median_abs_deviation": "0.13784545261040503311942291",
-      "median_glucose": "129.83251813424538394713090827",
+      "mean_glucose": "125.02305355226066855492226322",
+      "median_abs_deviation": "0.1305747973952593817229292416",
+      "median_glucose": "127.45565178120358698940733903",
       "value": 37.5
      },
      {
-      "above": 24,
+      "above": 22,
       "active": false,
       "apply": {
        "auto_percentile": "40"
@@ -5094,46 +5034,46 @@
       "best": false,
       "count": 88,
       "glucose_count": 88,
-      "in_range": 47,
-      "mean_glucose": "123.47427137431139068901593098",
-      "median_abs_deviation": "0.133755422085923415294462955",
-      "median_glucose": "127.3405993881892104764956928",
-      "value": 40
-     },
-     {
-      "above": 22,
-      "active": false,
-      "apply": {
-       "auto_percentile": "45"
-      },
-      "below": 17,
-      "best": false,
-      "count": 88,
-      "glucose_count": 88,
       "in_range": 49,
-      "mean_glucose": "119.15858423409235101584756886",
-      "median_abs_deviation": "0.1330977473480840875929002256",
-      "median_glucose": "122.82410955273296847358596718",
-      "value": 45
+      "mean_glucose": "122.07280321004797037621377327",
+      "median_abs_deviation": "0.1254422623067593038034630907",
+      "median_glucose": "124.91925963300944310957222903",
+      "value": 40
      },
      {
       "above": 20,
       "active": false,
       "apply": {
-       "auto_percentile": "50"
+       "auto_percentile": "45"
       },
       "below": 18,
-      "best": true,
+      "best": false,
       "count": 88,
       "glucose_count": 88,
       "in_range": 50,
-      "mean_glucose": "114.86792215595743866080659275",
-      "median_abs_deviation": "0.1217352148685287812425068818",
-      "median_glucose": "117.70726203655830513439281065",
+      "mean_glucose": "116.94973100956056016679253358",
+      "median_abs_deviation": "0.1294740250395414471401604922",
+      "median_glucose": "121.89523040960525127875999202",
+      "value": 45
+     },
+     {
+      "above": 16,
+      "active": false,
+      "apply": {
+       "auto_percentile": "50"
+      },
+      "below": 19,
+      "best": true,
+      "count": 88,
+      "glucose_count": 88,
+      "in_range": 53,
+      "mean_glucose": "112.52218491523114548657057109",
+      "median_abs_deviation": "0.1204437933985657768577686886",
+      "median_glucose": "118.73104325127828346079141784",
       "value": 50
      }
     ],
-    "verdict": "shift"
+    "verdict": "better"
    },
    {
     "key": "surcharge",
@@ -5147,7 +5087,7 @@
        "auto_method": "percentile"
       },
       "below": 15,
-      "best": false,
+      "best": true,
       "count": 88,
       "glucose_count": 88,
       "in_range": 49,
@@ -5163,35 +5103,35 @@
        "auto_method": "surcharge",
        "auto_surcharge_mgdl": "20"
       },
-      "below": 16,
-      "best": true,
+      "below": 17,
+      "best": false,
       "count": 88,
       "glucose_count": 88,
-      "in_range": 50,
-      "mean_glucose": "123.71869271535683402470520545",
-      "median_abs_deviation": "0.1230986937313383447513885056",
-      "median_glucose": "126.86419317889215461846581274",
+      "in_range": 49,
+      "mean_glucose": "124.00088719160249901274014084",
+      "median_abs_deviation": "0.1394807986229831424172123584",
+      "median_glucose": "128.0420887420029788397114452",
       "value": 20
      },
      {
-      "above": 25,
+      "above": 24,
       "active": true,
       "apply": {
        "auto_method": "surcharge",
        "auto_surcharge_mgdl": "40"
       },
-      "below": 16,
+      "below": 17,
       "best": false,
       "count": 88,
       "glucose_count": 88,
       "in_range": 47,
-      "mean_glucose": "126.06563652285882763306500215",
-      "median_abs_deviation": "0.13784545261040503311942291",
-      "median_glucose": "129.83251813424538394713090827",
+      "mean_glucose": "125.02305355226066855492226322",
+      "median_abs_deviation": "0.1305747973952593817229292416",
+      "median_glucose": "127.45565178120358698940733903",
       "value": 40
      },
      {
-      "above": 26,
+      "above": 24,
       "active": false,
       "apply": {
        "auto_method": "surcharge",
@@ -5201,27 +5141,27 @@
       "best": false,
       "count": 88,
       "glucose_count": 88,
-      "in_range": 46,
-      "mean_glucose": "130.33811601988843777129466805",
-      "median_abs_deviation": "0.1528002140360862313309776974",
-      "median_glucose": "129.1524751305944554160030333",
+      "in_range": 48,
+      "mean_glucose": "128.21682452055767865043828493",
+      "median_abs_deviation": "0.1498589180044540169449281464",
+      "median_glucose": "126.90004897952152577900442832",
       "value": 60
      },
      {
-      "above": 31,
+      "above": 28,
       "active": false,
       "apply": {
        "auto_method": "surcharge",
        "auto_surcharge_mgdl": "80"
       },
-      "below": 18,
+      "below": 16,
       "best": false,
       "count": 88,
       "glucose_count": 88,
-      "in_range": 39,
-      "mean_glucose": "134.43000584490821329266843478",
-      "median_abs_deviation": "0.166311490448455440240911201",
-      "median_glucose": "129.4157659495305818149609042",
+      "in_range": 44,
+      "mean_glucose": "131.99991937428407054604258069",
+      "median_abs_deviation": "0.1499069351374264293711959237",
+      "median_glucose": "129.92799233266148182189154776",
       "value": 80
      }
     ],
@@ -5233,71 +5173,71 @@
     "noise_meals": "4.4",
     "options": [
      {
-      "above": 28,
-      "active": false,
-      "apply": {
-       "auto_half_life_days": "1"
-      },
-      "below": 19,
-      "best": false,
-      "count": 88,
-      "glucose_count": 88,
-      "in_range": 41,
-      "mean_glucose": "127.44089240922067111758848574",
-      "median_abs_deviation": "0.1733317717228083030994887753",
-      "median_glucose": "124.16926851041738631290246672",
-      "value": 1
-     },
-     {
       "above": 26,
       "active": false,
       "apply": {
-       "auto_half_life_days": "2"
+       "auto_half_life_days": "1"
       },
       "below": 17,
       "best": false,
       "count": 88,
       "glucose_count": 88,
       "in_range": 45,
-      "mean_glucose": "125.94994101441663014188532255",
-      "median_abs_deviation": "0.154658932647230735707607553",
-      "median_glucose": "127.64958376353437134859377223",
-      "value": 2
+      "mean_glucose": "125.58305015099566766166432382",
+      "median_abs_deviation": "0.1645277698954735384772929428",
+      "median_glucose": "120.34580430200498082941371764",
+      "value": 1
      },
      {
       "above": 25,
       "active": false,
       "apply": {
+       "auto_half_life_days": "2"
+      },
+      "below": 16,
+      "best": false,
+      "count": 88,
+      "glucose_count": 88,
+      "in_range": 47,
+      "mean_glucose": "125.08524192150356405087769777",
+      "median_abs_deviation": "0.1545582925093816392905248327",
+      "median_glucose": "122.48969674036870835487838283",
+      "value": 2
+     },
+     {
+      "above": 24,
+      "active": false,
+      "apply": {
        "auto_half_life_days": "3"
+      },
+      "below": 14,
+      "best": true,
+      "count": 88,
+      "glucose_count": 88,
+      "in_range": 50,
+      "mean_glucose": "125.71144424338249730473313041",
+      "median_abs_deviation": "0.1304566021772980823603654454",
+      "median_glucose": "125.56640878646748053464442201",
+      "value": 3
+     },
+     {
+      "above": 24,
+      "active": true,
+      "apply": {
+       "auto_half_life_days": "5"
       },
       "below": 17,
       "best": false,
       "count": 88,
       "glucose_count": 88,
-      "in_range": 46,
-      "mean_glucose": "127.07011845649311853634384997",
-      "median_abs_deviation": "0.1502603761549664342120236444",
-      "median_glucose": "127.68401291145779621299147839",
-      "value": 3
-     },
-     {
-      "above": 25,
-      "active": true,
-      "apply": {
-       "auto_half_life_days": "5"
-      },
-      "below": 16,
-      "best": true,
-      "count": 88,
-      "glucose_count": 88,
       "in_range": 47,
-      "mean_glucose": "126.06563652285882763306500215",
-      "median_abs_deviation": "0.13784545261040503311942291",
-      "median_glucose": "129.83251813424538394713090827",
+      "mean_glucose": "125.02305355226066855492226322",
+      "median_abs_deviation": "0.1305747973952593817229292416",
+      "median_glucose": "127.45565178120358698940733903",
       "value": 5
      },
      {
-      "above": 25,
+      "above": 24,
       "active": false,
       "apply": {
        "auto_half_life_days": "7"
@@ -5306,26 +5246,26 @@
       "best": false,
       "count": 88,
       "glucose_count": 88,
-      "in_range": 47,
-      "mean_glucose": "125.50012599213882333759296157",
-      "median_abs_deviation": "0.1358984080042988937809264225",
-      "median_glucose": "129.6690914375099051610770739",
+      "in_range": 48,
+      "mean_glucose": "124.00065353519921366242137518",
+      "median_abs_deviation": "0.1299142872391936486753322116",
+      "median_glucose": "128.10920768412505128483099624",
       "value": 7
      },
      {
-      "above": 25,
+      "above": 24,
       "active": false,
       "apply": {
        "auto_half_life_days": "14"
       },
-      "below": 16,
+      "below": 17,
       "best": false,
       "count": 88,
       "glucose_count": 88,
       "in_range": 47,
-      "mean_glucose": "125.27009183101448005943942001",
-      "median_abs_deviation": "0.1447621783936829709195216078",
-      "median_glucose": "127.4708068490075006905632213",
+      "mean_glucose": "122.57081380108272158379842417",
+      "median_abs_deviation": "0.1312128394647752470325392967",
+      "median_glucose": "126.48469241947114901845678968",
       "value": 14
      }
     ],
@@ -5337,19 +5277,19 @@
     "noise_meals": "4",
     "options": [
      {
-      "above": 23,
+      "above": 21,
       "active": false,
       "apply": {
        "auto_lookback_days": 8
       },
-      "below": 16,
-      "best": false,
+      "below": 15,
+      "best": true,
       "count": 80,
       "glucose_count": 80,
-      "in_range": 41,
-      "mean_glucose": "126.18045129582539187717231716",
-      "median_abs_deviation": "0.1429856600721204085934672554",
-      "median_glucose": "129.12938233103199910229422407",
+      "in_range": 44,
+      "mean_glucose": "124.75687904254918257536709294",
+      "median_abs_deviation": "0.1414285227890462506111883051",
+      "median_glucose": "126.17706754012264899673224042",
       "value": 8
      },
      {
@@ -5359,29 +5299,29 @@
        "auto_lookback_days": 15
       },
       "below": 15,
-      "best": true,
+      "best": false,
       "count": 80,
       "glucose_count": 80,
       "in_range": 42,
-      "mean_glucose": "126.3953521665198545219673637",
-      "median_abs_deviation": "0.1415633831921547342141888998",
-      "median_glucose": "126.90763456247643467188507961",
+      "mean_glucose": "125.4746705964388678007606046",
+      "median_abs_deviation": "0.1443502959417085660967174486",
+      "median_glucose": "126.0450544554450454053565715",
       "value": 15
      },
      {
-      "above": 24,
+      "above": 23,
       "active": true,
       "apply": {
        "auto_lookback_days": 30
       },
-      "below": 15,
+      "below": 16,
       "best": false,
       "count": 80,
       "glucose_count": 80,
       "in_range": 41,
-      "mean_glucose": "125.83411965904945680384464571",
-      "median_abs_deviation": "0.1489204390300190025137794214",
-      "median_glucose": "130.96446683028601254188904285",
+      "mean_glucose": "125.35912790399110444690339048",
+      "median_abs_deviation": "0.133831618979278573137937928",
+      "median_glucose": "128.48919627216811828785329472",
       "value": 30
      }
     ],
@@ -5393,23 +5333,23 @@
     "noise_meals": "4.4",
     "options": [
      {
-      "above": 25,
+      "above": 24,
       "active": true,
       "apply": {
        "basal_drift": false
       },
-      "below": 16,
+      "below": 17,
       "best": true,
       "count": 88,
       "glucose_count": 88,
       "in_range": 47,
-      "mean_glucose": "126.06563652285882763306500215",
-      "median_abs_deviation": "0.13784545261040503311942291",
-      "median_glucose": "129.83251813424538394713090827",
+      "mean_glucose": "125.02305355226066855492226322",
+      "median_abs_deviation": "0.1305747973952593817229292416",
+      "median_glucose": "127.45565178120358698940733903",
       "value": 0
      },
      {
-      "above": 26,
+      "above": 24,
       "active": false,
       "apply": {
        "basal_drift": true
@@ -5418,10 +5358,10 @@
       "best": false,
       "count": 88,
       "glucose_count": 88,
-      "in_range": 44,
-      "mean_glucose": "129.49595293528474654883999223",
-      "median_abs_deviation": "0.1677836823890222270614246716",
-      "median_glucose": "130.68826197211794731434471252",
+      "in_range": 46,
+      "mean_glucose": "128.2377094988953960299836691",
+      "median_abs_deviation": "0.1456696486168967679932160748",
+      "median_glucose": "131.05636571363303135745559587",
       "value": 1
      }
     ],
@@ -5496,19 +5436,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
-       "below": "20",
-       "in_range": "50"
+       "above": "28.75",
+       "below": "16.25",
+       "in_range": "55"
       },
       "stats": {
-       "above": 24,
-       "below": 16,
+       "above": 23,
+       "below": 13,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 40,
-       "mean_glucose": "129.04531871724201222355151379",
-       "median_abs_deviation": "0.1817853299092661303369946464",
-       "median_glucose": "130.48902691929709941237982685"
+       "in_range": 44,
+       "mean_glucose": "127.25791499763389137854825471",
+       "median_abs_deviation": "0.1635133574127924374404806182",
+       "median_glucose": "124.15288926806623260558547964"
       }
      }
     ],
@@ -5582,19 +5522,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
-       "below": "18.75",
-       "in_range": "51.25"
+       "above": "27.5",
+       "below": "17.5",
+       "in_range": "55"
       },
       "stats": {
-       "above": 24,
-       "below": 15,
+       "above": 22,
+       "below": 14,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "127.00474940488454873967130616",
-       "median_abs_deviation": "0.1502167502197921141992716291",
-       "median_glucose": "128.327666676599868020852254"
+       "in_range": 44,
+       "mean_glucose": "126.07806612648544036520993544",
+       "median_abs_deviation": "0.1407486208193145628849258332",
+       "median_glucose": "123.87789722491774297086123173"
       }
      }
     ],
@@ -5668,19 +5608,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "28.75",
+       "above": "26.25",
        "below": "18.75",
-       "in_range": "52.5"
+       "in_range": "55"
       },
       "stats": {
-       "above": 23,
+       "above": 21,
        "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 42,
-       "mean_glucose": "126.66605683032654969047080261",
-       "median_abs_deviation": "0.1491948803753534463431574786",
-       "median_glucose": "126.70705745487919663284655812"
+       "in_range": 44,
+       "mean_glucose": "125.4195351175970812119763518",
+       "median_abs_deviation": "0.1393761108078539661198994594",
+       "median_glucose": "124.63469318789562101353384436"
       }
      }
     ],
@@ -5754,19 +5694,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "28.75",
-       "below": "20",
-       "in_range": "51.25"
+       "above": "26.25",
+       "below": "18.75",
+       "in_range": "55"
       },
       "stats": {
-       "above": 23,
-       "below": 16,
+       "above": 21,
+       "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "126.18045129582539187717231716",
-       "median_abs_deviation": "0.1429856600721204085934672554",
-       "median_glucose": "129.12938233103199910229422407"
+       "in_range": 44,
+       "mean_glucose": "124.75687904254918257536709294",
+       "median_abs_deviation": "0.1414285227890462506111883051",
+       "median_glucose": "126.17706754012264899673224042"
       }
      }
     ],
@@ -5840,19 +5780,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "28.75",
-       "below": "20",
-       "in_range": "51.25"
+       "above": "26.25",
+       "below": "18.75",
+       "in_range": "55"
       },
       "stats": {
-       "above": 23,
-       "below": 16,
+       "above": 21,
+       "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "125.97829008424115111603647315",
-       "median_abs_deviation": "0.1345499716012465795312570705",
-       "median_glucose": "128.71178911998506214282546343"
+       "in_range": 44,
+       "mean_glucose": "124.49696441587588616278856114",
+       "median_abs_deviation": "0.1343138950340286959629246922",
+       "median_glucose": "127.22049720581426705779694986"
       }
      }
     ],
@@ -5926,19 +5866,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "28.75",
-       "below": "17.5",
-       "in_range": "53.75"
+       "above": "26.25",
+       "below": "18.75",
+       "in_range": "55"
       },
       "stats": {
-       "above": 23,
-       "below": 14,
+       "above": 21,
+       "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 43,
-       "mean_glucose": "125.94751391721557191357950676",
-       "median_abs_deviation": "0.1307382161831331321615585044",
-       "median_glucose": "129.22821177031547189478804322"
+       "in_range": 44,
+       "mean_glucose": "124.39143661592195437120294302",
+       "median_abs_deviation": "0.13696185008195929832792179",
+       "median_glucose": "128.70907625611793223553915121"
       }
      }
     ],
@@ -6013,18 +5953,18 @@
       "percentile": "surcharge",
       "shares": {
        "above": "31.25",
-       "below": "21.25",
-       "in_range": "47.5"
+       "below": "18.75",
+       "in_range": "50"
       },
       "stats": {
        "above": 25,
-       "below": 17,
+       "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 38,
-       "mean_glucose": "127.83983343980874413773173936",
-       "median_abs_deviation": "0.1793192636986321106607842196",
-       "median_glucose": "122.9827124211733396087375063"
+       "in_range": 40,
+       "mean_glucose": "126.91640540770686422598394021",
+       "median_abs_deviation": "0.1728884954242802823192911382",
+       "median_glucose": "120.39282719545819563694460437"
       }
      }
     ],
@@ -6099,18 +6039,18 @@
       "percentile": "surcharge",
       "shares": {
        "above": "30",
-       "below": "18.75",
-       "in_range": "51.25"
+       "below": "17.5",
+       "in_range": "52.5"
       },
       "stats": {
        "above": 24,
-       "below": 15,
+       "below": 14,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "127.75820716052870249383270316",
-       "median_abs_deviation": "0.1597305160300664164186635511",
-       "median_glucose": "129.53211217582959276924444438"
+       "in_range": 42,
+       "mean_glucose": "126.68377957089943433861888718",
+       "median_abs_deviation": "0.1584708718506855281178805226",
+       "median_glucose": "123.36671238316407932738051882"
       }
      }
     ],
@@ -6184,19 +6124,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "28.75",
-       "below": "20",
-       "in_range": "51.25"
+       "above": "27.5",
+       "below": "17.5",
+       "in_range": "55"
       },
       "stats": {
-       "above": 23,
-       "below": 16,
+       "above": 22,
+       "below": 14,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "127.02656249470059344142420414",
-       "median_abs_deviation": "0.1590532037287722836151792283",
-       "median_glucose": "129.68450360442583431133820115"
+       "in_range": 44,
+       "mean_glucose": "125.9376511230066724634917997",
+       "median_abs_deviation": "0.1473054219395991512928114743",
+       "median_glucose": "123.63229056298402183238222968"
       }
      }
     ],
@@ -6280,9 +6220,9 @@
        "count": 80,
        "glucose_count": 80,
        "in_range": 42,
-       "mean_glucose": "126.3953521665198545219673637",
-       "median_abs_deviation": "0.1415633831921547342141888998",
-       "median_glucose": "126.90763456247643467188507961"
+       "mean_glucose": "125.4746705964388678007606046",
+       "median_abs_deviation": "0.1443502959417085660967174486",
+       "median_glucose": "126.0450544554450454053565715"
       }
      }
     ],
@@ -6356,19 +6296,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "28.75",
-       "below": "18.75",
-       "in_range": "52.5"
+       "above": "30",
+       "below": "20",
+       "in_range": "50"
       },
       "stats": {
-       "above": 23,
-       "below": 15,
+       "above": 24,
+       "below": 16,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 42,
-       "mean_glucose": "126.06115183097059127887160639",
-       "median_abs_deviation": "0.1414141555674214619196938203",
-       "median_glucose": "128.32740513550462313316968198"
+       "in_range": 40,
+       "mean_glucose": "125.2071400654177453991642176",
+       "median_abs_deviation": "0.1330870559148005252168043763",
+       "median_glucose": "128.29924656867965304996638093"
       }
      }
     ],
@@ -6442,19 +6382,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
-       "below": "18.75",
-       "in_range": "51.25"
+       "above": "33.75",
+       "below": "20",
+       "in_range": "46.25"
       },
       "stats": {
-       "above": 24,
-       "below": 15,
+       "above": 27,
+       "below": 16,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "125.95562901854748734786597854",
-       "median_abs_deviation": "0.1456765650846758753752105056",
-       "median_glucose": "126.85575414519906439069722951"
+       "in_range": 37,
+       "mean_glucose": "124.8157842769129074723529468",
+       "median_abs_deviation": "0.1371349978027641588142092527",
+       "median_glucose": "127.5056119722066446265378731"
       }
      }
     ],
@@ -6528,19 +6468,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "33.75",
-       "below": "21.25",
-       "in_range": "45"
+       "above": "31.25",
+       "below": "18.75",
+       "in_range": "50"
       },
       "stats": {
-       "above": 27,
-       "below": 17,
+       "above": 25,
+       "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 36,
-       "mean_glucose": "128.5115284556695352723526252",
-       "median_abs_deviation": "0.1793192636986321106607842196",
-       "median_glucose": "127.2685794734353161841674859"
+       "in_range": 40,
+       "mean_glucose": "127.17941058689428540171012228",
+       "median_abs_deviation": "0.1772987105449865297089088619",
+       "median_glucose": "123.18858567984649728529332706"
       }
      }
     ],
@@ -6614,19 +6554,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "31.25",
-       "below": "18.75",
-       "in_range": "50"
+       "above": "30",
+       "below": "17.5",
+       "in_range": "52.5"
       },
       "stats": {
-       "above": 25,
-       "below": 15,
+       "above": 24,
+       "below": 14,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 40,
-       "mean_glucose": "126.63875715477743237359810968",
-       "median_abs_deviation": "0.1573916797006985385305256098",
-       "median_glucose": "129.53211217582959276924444438"
+       "in_range": 42,
+       "mean_glucose": "126.43850588843107772773250759",
+       "median_abs_deviation": "0.1592866934063111657895521721",
+       "median_glucose": "124.80898312397867428806501296"
       }
      }
     ],
@@ -6700,19 +6640,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
-       "below": "20",
-       "in_range": "50"
+       "above": "28.75",
+       "below": "16.25",
+       "in_range": "55"
       },
       "stats": {
-       "above": 24,
-       "below": 16,
+       "above": 23,
+       "below": 13,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 40,
-       "mean_glucose": "127.05085403014972695657522526",
-       "median_abs_deviation": "0.1568467905685115736212265806",
-       "median_glucose": "128.74797258889429360572107594"
+       "in_range": 44,
+       "mean_glucose": "126.22705866019653012868787711",
+       "median_abs_deviation": "0.15143006699835333791679208",
+       "median_glucose": "125.56640878646748053464442201"
       }
      }
     ],
@@ -6786,19 +6726,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
-       "below": "18.75",
+       "above": "28.75",
+       "below": "20",
        "in_range": "51.25"
       },
       "stats": {
-       "above": 24,
-       "below": 15,
+       "above": 23,
+       "below": 16,
        "count": 80,
        "glucose_count": 80,
        "in_range": 41,
-       "mean_glucose": "125.83411965904945680384464571",
-       "median_abs_deviation": "0.1489204390300190025137794214",
-       "median_glucose": "130.96446683028601254188904285"
+       "mean_glucose": "125.35912790399110444690339048",
+       "median_abs_deviation": "0.133831618979278573137937928",
+       "median_glucose": "128.48919627216811828785329472"
       }
      }
     ],
@@ -6872,19 +6812,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
+       "above": "28.75",
        "below": "18.75",
-       "in_range": "51.25"
+       "in_range": "52.5"
       },
       "stats": {
-       "above": 24,
+       "above": 23,
        "below": 15,
        "count": 80,
        "glucose_count": 80,
-       "in_range": 41,
-       "mean_glucose": "125.16553466769260484689050931",
-       "median_abs_deviation": "0.148914057934087646572660618",
-       "median_glucose": "130.16999586369014629663166832"
+       "in_range": 42,
+       "mean_glucose": "124.21519423594472202106657359",
+       "median_abs_deviation": "0.1332643915068506121284638172",
+       "median_glucose": "129.47294731770408981420701368"
       }
      }
     ],
@@ -6958,19 +6898,19 @@
       "best": null,
       "percentile": "surcharge",
       "shares": {
-       "above": "30",
-       "below": "18.75",
+       "above": "28.75",
+       "below": "20",
        "in_range": "51.25"
       },
       "stats": {
-       "above": 24,
-       "below": 15,
+       "above": 23,
+       "below": 16,
        "count": 80,
        "glucose_count": 80,
        "in_range": 41,
-       "mean_glucose": "124.83246557356894726168040875",
-       "median_abs_deviation": "0.1457711869852538654517387173",
-       "median_glucose": "128.77067149284780828279129064"
+       "mean_glucose": "122.64867015056939180666409259",
+       "median_abs_deviation": "0.1330678489078746515949766122",
+       "median_glucose": "129.48176115471307659447328421"
       }
      }
     ],
@@ -7029,18 +6969,18 @@
      },
      {
       "count": 5,
-      "median_abs_deviation_mgdl": "86.80051592904007855965866047",
-      "median_deviation_mgdl": "-74.045512881718821030919085848"
+      "median_abs_deviation_mgdl": "87.25360139721482708494788782",
+      "median_deviation_mgdl": "-83.08298786885017848687060352"
      },
      {
       "count": 6,
-      "median_abs_deviation_mgdl": "13.436403324902332276781226391",
-      "median_deviation_mgdl": "-8.531001694332095887058012816"
+      "median_abs_deviation_mgdl": "12.427273919967845341667545127",
+      "median_deviation_mgdl": "-11.905976589833169541828754664"
      },
      {
       "count": 7,
-      "median_abs_deviation_mgdl": "6.733774273771727595714925491",
-      "median_deviation_mgdl": "0.724793953005265073176329012"
+      "median_abs_deviation_mgdl": "28.689645374507423331370230468",
+      "median_deviation_mgdl": "7.209800601685098465281377128"
      },
      {
       "count": 6,
@@ -7069,28 +7009,28 @@
      },
      {
       "count": 5,
-      "median_abs_deviation_mgdl": "19.653497172258206871011283655",
-      "median_deviation_mgdl": "4.022657416159776373479287116"
+      "median_abs_deviation_mgdl": "13.976641164317829633453005132",
+      "median_deviation_mgdl": "0.7632281334974573879103966695"
      },
      {
       "count": 7,
-      "median_abs_deviation_mgdl": "29.331373556714859364086254007",
-      "median_deviation_mgdl": "-2.058593662948774192045374654"
+      "median_abs_deviation_mgdl": "32.609213486864542682767230026",
+      "median_deviation_mgdl": "-7.3081993634910846844885526445"
      },
      {
       "count": 7,
-      "median_abs_deviation_mgdl": "55.179163667150316110111651798",
-      "median_deviation_mgdl": "-44.649334373876067007414103988"
+      "median_abs_deviation_mgdl": "43.618432912539409033082198096",
+      "median_deviation_mgdl": "-38.022530891717973365803777704"
      },
      {
       "count": 7,
-      "median_abs_deviation_mgdl": "39.046760886756729605415337848",
-      "median_deviation_mgdl": "23.739184793765377527802093614"
+      "median_abs_deviation_mgdl": "31.972159455600709342021671297",
+      "median_deviation_mgdl": "20.990190342448303182494122954"
      },
      {
       "count": 7,
-      "median_abs_deviation_mgdl": "58.318188397917170468989409276",
-      "median_deviation_mgdl": "23.993579897550727808074528508"
+      "median_abs_deviation_mgdl": "51.956150667891880330418260219",
+      "median_deviation_mgdl": "32.489239169521929953719772488"
      }
     ]
    },
@@ -7114,28 +7054,28 @@
      },
      {
       "count": 4,
-      "median_abs_deviation_mgdl": "49.217689648006495689971606455",
-      "median_deviation_mgdl": "49.217689648006495689971606455"
+      "median_abs_deviation_mgdl": "51.13907490788735803503558908",
+      "median_deviation_mgdl": "51.13907490788735803503558908"
      },
      {
       "count": 6,
-      "median_abs_deviation_mgdl": "55.361494947489562859553727215",
-      "median_deviation_mgdl": "1.372351355428939183953524779"
+      "median_abs_deviation_mgdl": "62.653227796839202694534875565",
+      "median_deviation_mgdl": "-6.027020900453125831077509073"
      },
      {
       "count": 7,
-      "median_abs_deviation_mgdl": "22.309315051486872358562408712",
-      "median_deviation_mgdl": "10.499834577413985995655166379"
+      "median_abs_deviation_mgdl": "19.496332912954512048096221352",
+      "median_deviation_mgdl": "12.309315051486872358562408726"
      },
      {
       "count": 6,
-      "median_abs_deviation_mgdl": "42.928686500933797274683109135",
-      "median_deviation_mgdl": "27.088346871984911916094621892"
+      "median_abs_deviation_mgdl": "48.680710078222655578155670175",
+      "median_deviation_mgdl": "26.84111202597381335632306656"
      },
      {
       "count": 7,
-      "median_abs_deviation_mgdl": "35.052721134428923934011250728",
-      "median_deviation_mgdl": "1.6832958138359566449837993132"
+      "median_abs_deviation_mgdl": "35.398688205248698252591354198",
+      "median_deviation_mgdl": "3.7716763600060439193514899338"
      }
     ]
    }
