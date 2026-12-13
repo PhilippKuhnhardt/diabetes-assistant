@@ -87,6 +87,7 @@ fn source_options<'a>(
         scale,
         surcharge_mgdl: args.dec("surcharge_mgdl"),
         fat_surcharge_mgdl: args.dec_or("fat_surcharge_mgdl", Decimal::ZERO),
+        surcharge_for: None,
         keep_all: args.bool("keep_all"),
         sport_overrides: args
             .opt::<HashMap<String, Value>>("sport_overrides")?

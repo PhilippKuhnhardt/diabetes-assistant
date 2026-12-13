@@ -10,7 +10,7 @@ import type { DoseView, DoseOption as Option, Slider } from "../api.ts";
 import type { Num } from "../types.ts";
 import css from "./dose.module.css";
 import { t, tx } from "./i18n.ts";
-import { gl, glNum, Icon, num, SPLIT_TIMING, signedChange, timeOnly, UNIT } from "./lib.tsx";
+import { factorNum, gl, glNum, Icon, num, SPLIT_TIMING, signedChange, timeOnly, UNIT } from "./lib.tsx";
 import { prefs } from "./prefs.ts";
 
 const LAND_AXIS = [40, 280];
@@ -263,6 +263,27 @@ function DoseOption({
 }
 
 // `help` is the preview's dose with options; without it `note` (a message, "wird berechnet", an error) shows.
+/** Which factor the carbs are dosed with and where it comes from: the Automatik, or until it has enough meals
+ * the breakfast median or Nightscout's I:C (a new user sees why the dose rests on the profile). */
+export function factorLine(help: DoseView): string | null {
+  if (Number(help.carbs_g) <= 0) return null;
+  if (help.auto_units_per_ke != null)
+    return t("dose.factorAuto", {
+      value: factorNum(help.auto_units_per_ke),
+      unit: UNIT.factor,
+      count: help.auto_factor_count,
+    });
+  if (help.units_per_ke == null) return null;
+  const breakfast = help.factor_source === "breakfast_day_type";
+  return t(breakfast ? "dose.factorBreakfast" : "dose.factorNightscout", {
+    value: factorNum(help.units_per_ke),
+    unit: UNIT.factor,
+    count: breakfast ? (help.breakfast_factor_count ?? 0) : help.auto_factor_count,
+    days: help.breakfast_factor_days ?? 0,
+    min: help.auto_factor_min_meals,
+  });
+}
+
 export function DoseHelp({
   help,
   note,
@@ -288,6 +309,7 @@ export function DoseHelp({
   if (help.slider) changed = {};
   const anyChanged = Object.keys(changed).length > 0;
   const board = help.on_board;
+  const factor = factorLine(help);
   return (
     <>
       <div class={css.doseHead}>
@@ -321,6 +343,7 @@ export function DoseHelp({
         </div>
       )}
       {help.slider && <DoseSlider slider={help.slider} chosen={chosen} onSlide={onSlide} onZero={onZero} />}
+      {factor && <p class={css.doseFactor}>{factor}</p>}
       {help.slider && splitPart && (
         <p class={css.doseFactor}>{t("dose.secondPart", { note: splitOptionNote(splitPart) })}</p>
       )}

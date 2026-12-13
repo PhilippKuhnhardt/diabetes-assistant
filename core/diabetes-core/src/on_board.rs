@@ -341,6 +341,11 @@ pub struct SourceOptions<'a> {
     /// The meal surcharge (surcharge method only).
     pub surcharge_mgdl: Option<Decimal>,
     pub fat_surcharge_mgdl: Decimal,
+    /// Whether a carb entry made at an instant carries a surcharge: only while the Automatik values its
+    /// carbs (factors.with_surcharge). A stand-in factor (Nightscout's I:C) is meant for the whole meal, and
+    /// the dose help adds no surcharge to it, so "Wirkt noch" adds none either (user decision 2026-12-13).
+    /// None = every entry.
+    pub surcharge_for: Option<&'a dyn Fn(Instant) -> bool>,
     /// Keep everything up to now however old (a whole-day timeline).
     pub keep_all: bool,
     pub sport_overrides: HashMap<String, Decimal>,
@@ -379,6 +384,12 @@ fn entry_surcharges(
 ) -> Vec<SurchargeRow> {
     let mut result = Vec::new();
     for (index, (row, item)) in rows.iter().enumerate() {
+        if options
+            .surcharge_for
+            .is_some_and(|carries| !carries(item.at))
+        {
+            continue;
+        }
         let before: Decimal = rows[..index]
             .iter()
             .map(|(other, _)| other.grams * other.left(row.at))

@@ -464,6 +464,11 @@ export default {
     changed: "Recalculated with newer data{cgm}. Marked values have changed, please check.",
     correctionOnly: "Correction without food",
     expectedIn4h: "expected in 4 h",
+    factorAuto: "Factor {value} {unit} · Automatik from {count} meals",
+    factorBreakfast:
+      "Factor {value} {unit} · median of your {count} breakfasts of the last {days} days, until the Automatik has {min} meals",
+    factorNightscout:
+      "Factor {value} {unit} · insulin factor from Nightscout, until the Automatik has {min} meals of this kind (so far {count})",
     fingerStart: "Start value from fingerstick {value} at {time}",
     insulinIn: "Insulin in {unit}",
     later: "+ {units} {unit} at {time}",
