@@ -21,11 +21,12 @@ fn units_need_a_plausible_estimate() {
 }
 
 #[test]
-fn minutes_grow_by_half_an_hour_per_unit_up_to_eight_hours() {
-    assert_eq!(call("fpe.minutes", json!({"fpe": 0})), 180);
-    assert_eq!(call("fpe.minutes", json!({"fpe": 4})), 300);
-    assert_eq!(call("fpe.minutes", json!({"fpe": "2.5"})), 255);
-    assert_eq!(call("fpe.minutes", json!({"fpe": 20})), 480);
+fn minutes_grow_by_twenty_minutes_per_unit_up_to_five_hours_twenty() {
+    assert_eq!(call("fpe.minutes", json!({"fpe": 0})), 120);
+    assert_eq!(call("fpe.minutes", json!({"fpe": 4})), 200);
+    assert_eq!(call("fpe.minutes", json!({"fpe": "2.5"})), 170);
+    assert_eq!(call("fpe.minutes", json!({"fpe": 10})), 320);
+    assert_eq!(call("fpe.minutes", json!({"fpe": 20})), 320);
 }
 
 #[test]
@@ -36,7 +37,7 @@ fn estimate_from_grams() {
     );
     close(&found["fpe"], "3");
     close(&found["mgdl"], "60");
-    assert_eq!(found["minutes"], 270);
+    assert_eq!(found["minutes"], 180);
     assert!(found["level"].is_null());
 }
 
@@ -64,7 +65,7 @@ fn estimate_from_a_level_without_grams() {
     );
     assert_eq!(found["level"], "fat");
     close(&found["mgdl"], "200");
-    assert_eq!(found["minutes"], 480);
+    assert_eq!(found["minutes"], 320);
     let none = call(
         "fpe.estimate",
         json!({"values": {"fpe_level": "none"}, "settings": surcharge_settings()}),
@@ -92,8 +93,8 @@ fn no_estimate_without_values_or_surcharge_method() {
 
 #[test]
 fn a_level_is_always_chosen_grams_only_when_picked() {
-    let level = json!({"fpe": 4, "mgdl": 80, "minutes": 300, "level": "normal"});
-    let grams = json!({"fpe": 3, "mgdl": 60, "minutes": 270, "level": null});
+    let level = json!({"fpe": 4, "mgdl": 80, "minutes": 200, "level": "normal"});
+    let grams = json!({"fpe": 3, "mgdl": 60, "minutes": 180, "level": null});
     assert_eq!(
         call("fpe.chosen", json!({"found": level, "payload": {}})),
         true
@@ -120,16 +121,23 @@ fn saved_level_follows_the_stored_duration_then_the_fat_mark() {
     assert_eq!(
         call(
             "fpe.level_of",
-            json!({"surcharge": {"minutes": 480}, "fat_mark": false})
+            json!({"surcharge": {"minutes": 320}, "fat_mark": false})
         ),
         "fat"
     );
     assert_eq!(
         call(
             "fpe.level_of",
-            json!({"surcharge": {"minutes": 180}, "fat_mark": true})
+            json!({"surcharge": {"minutes": 120}, "fat_mark": true})
         ),
         "none"
+    );
+    assert_eq!(
+        call(
+            "fpe.level_of",
+            json!({"surcharge": {"minutes": 200}, "fat_mark": false})
+        ),
+        "normal"
     );
     assert_eq!(
         call(
@@ -156,4 +164,17 @@ fn per_fpe_mgdl_comes_from_the_settings() {
         ),
         "15",
     );
+}
+
+#[test]
+fn saved_level_still_reads_the_legacy_durations() {
+    for (minutes, level) in [(480, "fat"), (300, "normal"), (180, "none")] {
+        assert_eq!(
+            call(
+                "fpe.level_of",
+                json!({"surcharge": {"minutes": minutes}, "fat_mark": false})
+            ),
+            level
+        );
+    }
 }
