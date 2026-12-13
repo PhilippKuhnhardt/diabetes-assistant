@@ -59,7 +59,7 @@ If the meal agent estimated fat and protein, the entry form of a main meal (only
 ```text
 FPE        = (9 × fat in g + 4 × protein in g) / 100
 surcharge  = fpe_surcharge_mgdl × FPE (default 20 mg/dL per FPE, setting "Zuschlag je FPE"), at most 200 mg/dL
-acts       = evenly from meal start until 3 h + 30 min × FPE, at most 8 h
+acts       = evenly from meal start until 2 h + 20 min × FPE, at most 5 h 20 min
 split      = carbs (and correction) now, the surcharge (rounded to 0.5 IE) as the second part
 ```
 
@@ -67,7 +67,7 @@ split      = carbs (and correction) now, the surcharge (rounded to 0.5 IE) as th
 - On the meal card (diary → tap a meal) the surcharge can be switched afterwards too ("Zuschlag Fett/Eiweiß": Fest or Berechnet), as soon as the meal has an agent estimate with fat and protein. Saving sets or removes the mark; forecast and factor recalculate afterwards.
 - The meal gets `[DAZ:<mg/dL>@<min>]` in its Nightscout note. "Wirkt noch", forecast, warnings, the second split part and the adjustment of earlier factors in the Automatik use this surcharge instead of the fixed one for this meal. Combinations (one meal fixed, the next calculated) therefore just work.
 - The analysis tuning tables (surcharge off/20/40/…) calculate calculated meals with their stored value.
-- Basis: 5 meals, a first tendency. Recalibrate after 15–20 meals.
+- Duration recalibrated on 13 Dec 2026 (60 meals, 48 corrections since 19 Nov; before: 3 h + 30 min × FPE, at most 8 h, from 5 meals): the amount fitted, the surcharge arrived earlier than modelled, so corrections after fatty meals ended about 22 mg/dL too low. Numbers in core fpe.rs. Meals saved before keep their stored duration.
 
 ### Split bolus
 

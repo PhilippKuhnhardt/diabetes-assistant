@@ -3358,7 +3358,7 @@ class IntegrationTests(ServerTestCase):
             choice = static["dose"]["surcharge_choice"]
             self.assertEqual(
                 (choice["mode"], choice["static_mgdl"], choice["fpe"], choice["fpe_mgdl"], choice["fpe_minutes"]),
-                ("static", "40", "5.2", "105", 337),
+                ("static", "40", "5.2", "105", 225),
             )
             self.assertIsNone(static["split"])  # 60 g, no fat mark: no split with the static surcharge
             chosen = self.request("/api/entry/preview", method="POST", body={**entry, "surcharge_mode": "fpe"})
@@ -3377,8 +3377,8 @@ class IntegrationTests(ServerTestCase):
                 body={**entry, "surcharge_mode": "fpe", "insulin": normal["units"], "dose_variant": "normal"},
             )
         note = FakeNightscout.treatments[-1]["notes"]
-        self.assertIn(episodes.surcharge_tag("105", 337), note)
-        self.assertEqual(episodes.surcharge_plan(note), {"mgdl": "105", "minutes": 337})
+        self.assertIn(episodes.surcharge_tag("105", 225), note)
+        self.assertEqual(episodes.surcharge_plan(note), {"mgdl": "105", "minutes": 225})
 
     def test_manual_entry_sets_fat_protein_level_as_fpe(self):
         # 2026-11-26: the manual carb entry offers Nichts / Normal / Fett instead of the fat mark, as FPE.
@@ -3427,7 +3427,7 @@ class IntegrationTests(ServerTestCase):
             self.assertIsNone(large.get("fpe"))
             self.assertGreater(Decimal(large["later_units"]), 0)
         note = FakeNightscout.treatments[-1]["notes"]
-        self.assertEqual(episodes.surcharge_plan(note), {"mgdl": "200", "minutes": 480})
+        self.assertEqual(episodes.surcharge_plan(note), {"mgdl": "200", "minutes": 320})
         self.assertNotIn("[DAQ:fat]", note)
         # Without an Automatik factor no surcharge is dosed, so the same holds with the fat level.
         with fake_days(return_value=current_day):
@@ -3459,7 +3459,7 @@ class IntegrationTests(ServerTestCase):
         }
         result = self.request("/api/entry/edit", method="POST", body={**edit, "fpe_level": "none"})
         saved = next(item for item in result["day_view"]["timeline"] if item["id"] == meal["id"])
-        self.assertEqual((saved["fpe_level"], saved["surcharge"]), ("none", {"mgdl": "0", "minutes": 180}))
+        self.assertEqual((saved["fpe_level"], saved["surcharge"]), ("none", {"mgdl": "0", "minutes": 120}))
         # An edit without a level keeps it.
         kept = self.request("/api/entry/edit", method="POST", body=edit)
         self.assertEqual(
@@ -3521,7 +3521,7 @@ class IntegrationTests(ServerTestCase):
         )
         agent_store.link_session(session_id, event_id)
         view = self.request("/api/agent/session?event_id=" + event_id)["session"]["fpe"]
-        self.assertEqual((view["fpe"], view["mgdl"], view["minutes"]), ("5.2", "105", 337))
+        self.assertEqual((view["fpe"], view["mgdl"], view["minutes"]), ("5.2", "105", 225))
         # The static surcharge beside it, as the card shows it with and without "Fettreich".
         self.assertEqual(view["static_mgdl"], {"plain": "40", "fat": "160"})
         row = next(
@@ -3538,14 +3538,14 @@ class IntegrationTests(ServerTestCase):
             "event_id": event_id,
         }
         self.request("/api/treatment", method="POST", body={**edit, "surcharge_mode": "fpe"})
-        self.assertIn(episodes.surcharge_tag("105", 337), FakeNightscout.treatments[-1]["notes"])
+        self.assertIn(episodes.surcharge_tag("105", 225), FakeNightscout.treatments[-1]["notes"])
         row = next(
             item for item in self.request("/api/day?date=2026-09-23")["timeline"] if item.get("event_id") == event_id
         )
-        self.assertEqual(row["surcharge"], {"mgdl": "105", "minutes": 337})
+        self.assertEqual(row["surcharge"], {"mgdl": "105", "minutes": 225})
         # An edit without a choice keeps it, "static" removes it.
         self.request("/api/treatment", method="POST", body=edit)
-        self.assertIn("[DAZ:105@337]", FakeNightscout.treatments[-1]["notes"])
+        self.assertIn("[DAZ:105@225]", FakeNightscout.treatments[-1]["notes"])
         self.request("/api/treatment", method="POST", body={**edit, "surcharge_mode": "static"})
         self.assertNotIn("[DAZ:", FakeNightscout.treatments[-1]["notes"])
 
@@ -3596,7 +3596,7 @@ class IntegrationTests(ServerTestCase):
         )
         # Before saving, the chat asks for the surcharge of the picked portion.
         view = self.request(f"/api/agent/session?session_id={session_id}&portion=0.5")["session"]["fpe"]
-        self.assertEqual((view["fpe"], view["mgdl"], view["minutes"]), ("2.6", "52", 258))
+        self.assertEqual((view["fpe"], view["mgdl"], view["minutes"]), ("2.6", "52", 172))
         row = next(
             item for item in self.request("/api/day?date=2026-09-23")["timeline"] if item.get("event_id") == event_id
         )
@@ -3614,7 +3614,7 @@ class IntegrationTests(ServerTestCase):
         }
         self.request("/api/treatment", method="POST", body=edit)
         # A snack carries the calculated surcharge like a meal, for half the portion, and keeps the portion.
-        self.assertIn(episodes.surcharge_tag("52", 258), FakeNightscout.treatments[-1]["notes"])
+        self.assertIn(episodes.surcharge_tag("52", 172), FakeNightscout.treatments[-1]["notes"])
         session = agent_store.session(session_id)
         assert session is not None
         stored = session["estimate"]
