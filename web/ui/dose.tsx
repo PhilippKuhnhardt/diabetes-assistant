@@ -41,6 +41,17 @@ export interface SliderChoice {
 }
 
 /** Where glucose likely ends for `units`: the corridor's five marks with the expected value in the middle. */
+// "Wirkt noch" under the dose without the basal drift: the drift has its own line above
+// (user request 2026-12-16: the same +45 mg/dL twice read as counted twice). Hidden when
+// nothing but the drift acts.
+function boardWithoutDrift(board: DoseView["on_board"]): { lowering: number; raising: number } | null {
+  if (!board || !(board.lowering_until || board.raising_until)) return null;
+  const drift = Number(board.drift_mgdl);
+  const lowering = Number(board.lowering_mgdl) - Math.max(-drift, 0);
+  const raising = Number(board.raising_mgdl) - Math.max(drift, 0);
+  return lowering < 0.5 && raising < 0.5 ? null : { lowering, raising };
+}
+
 export function sliderLanding(slider: Slider, units: number): number[] | null {
   if (slider.expected_mgdl == null || slider.isf_mgdl_per_unit == null) return null;
   const center =
@@ -308,7 +319,7 @@ export function DoseHelp({
   const splitPart = help.options.find(option => option.variant === "split");
   if (help.slider) changed = {};
   const anyChanged = Object.keys(changed).length > 0;
-  const board = help.on_board;
+  const rest = boardWithoutDrift(help.on_board);
   const factor = factorLine(help);
   return (
     <>
@@ -370,12 +381,12 @@ export function DoseHelp({
             ` · ${(Number(help.basal_drift.units) > 0 ? "+" : "") + num(help.basal_drift.units, 2)} ${UNIT.insulin}`}
         </p>
       )}
-      {board && (board.lowering_until || board.raising_until) && (
+      {rest && (
         <p class={css.doseFactor}>
           {tx("dose.onBoard", {
             value: (
               <strong>
-                −{glNum(board.lowering_mgdl, 0)} / +{glNum(board.raising_mgdl, 0)} {UNIT.glucose}
+                −{glNum(rest.lowering, 0)} / +{glNum(rest.raising, 0)} {UNIT.glucose}
               </strong>
             ),
           })}
