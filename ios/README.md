@@ -26,5 +26,10 @@ cd ios/DiaryKit && DIARY_TEST_SERVER=http://127.0.0.1:8765 swift test
 
 The server address and the app password are typed on the sign-in screen. The password is not stored.
 
+Apple Health (Mehr → Apple Health, read only): workouts that end after the switch is turned on become sport entries of the
+kind the user assigned to their type, once each (the workout's id is the event id) and not over a session already in the
+diary. The steps of the last 180 days can be written to `Documents/health-export.json` in the app's container for a one-off
+evaluation (`xcrun devicectl device copy from`); no calculation uses them.
+
 Not in the app yet (use the web page): the meal chat's "Nur eintragen" and its place in the edit sheet, editing a meal window, a session's own sport effect,
 the settings, English texts.

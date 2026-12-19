@@ -39,6 +39,7 @@ final class AppModel {
     /// The entry sheet opens with the meal chat on top.
     var entryWithChat = false
     let chat = MealChat()
+    let health = Health()
     var editing: EditTarget?
     var notice: Notice?
     /// Shown once the entry sheet is gone: an alert cannot open under a sheet.
@@ -51,11 +52,15 @@ final class AppModel {
         do { unsent = try store.load() } catch {
             notice = Notice(text: "Nicht gesendete Einträge konnten nicht gelesen werden.")
         }
+        health.observe(self)
     }
 
     var units: Units { Units(glucose: settings?.settings.glucoseUnit ?? "mgdl", carbs: settings?.settings.carbUnit ?? "ke") }
     /// Days are counted in the zone the server calculates with.
-    var todayDay: String { Day.text(.now, zone: settings.flatMap { TimeZone(identifier: $0.travel.current) } ?? .current) }
+    var todayDay: String { day(of: .now) }
+    func day(of date: Date) -> String {
+        Day.text(date, zone: settings.flatMap { TimeZone(identifier: $0.travel.current) } ?? .current)
+    }
 
     func sportName(_ kind: String?) -> String {
         guard let kind else { return "Sport" }
@@ -213,6 +218,13 @@ final class AppModel {
         entryWithChat = false
         if let savedNotice { notice = savedNotice }
         savedNotice = nil
+    }
+
+    /// Something the app did by itself. Under an open sheet it waits for the sheet to close.
+    func announce(_ text: String) {
+        if entryKind == nil && editing == nil { notice = Notice(text: text) } else if savedNotice == nil {
+            savedNotice = Notice(text: text)
+        }
     }
 
     private func report(_ text: String, undo: @escaping @MainActor () async -> Void) {

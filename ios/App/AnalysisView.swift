@@ -108,6 +108,9 @@ struct MoreView: View {
                     LabeledContent("Nightscout", value: model.settings.map { $0.connected ? "verbunden" : "nicht verbunden" } ?? "—")
                     LabeledContent("Zeitzone", value: model.settings?.travel.current ?? "—")
                 }
+                if model.health.available {
+                    NavigationLink { HealthSettingsView() } label: { Label("Apple Health", systemImage: "heart.fill") }
+                }
                 if let url = URL(string: model.serverAddress) {
                     Section {
                         Link("Einstellungen in der WebApp öffnen", destination: url.appending(queryItems: [URLQueryItem(name: "view", value: "settings")]))

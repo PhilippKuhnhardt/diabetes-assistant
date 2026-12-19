@@ -67,7 +67,7 @@ public struct EntryForm: Sendable {
     public private(set) var doseChoice: String?
     public private(set) var preview: EntryPreview?
     /// Kept until the entry is saved, so sending it again never stores it twice.
-    public private(set) var eventID = UUID().uuidString.lowercased()
+    public internal(set) var eventID = UUID().uuidString.lowercased()
     public private(set) var basalEventID = UUID().uuidString.lowercased()
     private var sliderKey: JSONValue?
 
