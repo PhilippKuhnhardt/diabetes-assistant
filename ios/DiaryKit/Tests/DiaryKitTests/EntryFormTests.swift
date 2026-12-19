@@ -166,3 +166,62 @@ private let pasta = """
     try store.save(ChatDraft())
     #expect(!FileManager.default.fileExists(atPath: file.path))
 }
+
+private func workout(_ type: Int, _ source: String, _ app: String, from start: Double, minutes: Double) -> HealthWorkout {
+    let start = now.addingTimeInterval(start * 60)
+    return HealthWorkout(
+        id: UUID(), type: type, start: start, end: start.addingTimeInterval(minutes * 60), source: source, app: app,
+        device: "Watch", activeSeconds: minutes * 60, energyKcal: nil, averageHeartRate: nil, distanceMeters: nil)
+}
+
+private func session(_ kind: String, from start: Double, minutes: Int, notes: String = "") throws -> TimelineItem {
+    let json = """
+        {"id": "t", "at": "\(Instant.text(now.addingTimeInterval(start * 60)))", "kind": "exercise", "duration_minutes": \(minutes),
+         "sport_kind": "\(kind)", "notes": "\(notes)", "fat_protein": false, "fast": false, "description": ""}
+        """
+    return try JSONDecoder.diary.decode(TimelineItem.self, from: Data(json.utf8))
+}
+
+@Test func workoutsMapToTheKindsTheUserChose() {
+    let custom = ["own_1": "Ski"]
+    func kind(_ type: Int, _ source: String, _ app: String) -> String? {
+        WorkoutImport.kind(of: workout(type, source, app, from: 0, minutes: 30), custom: custom)
+    }
+    #expect(kind(50, "Strong", "com.example.strong") == "gym")
+    #expect(kind(50, "Watch", "com.apple.health.1") == nil)
+    #expect(kind(37, "Watch", "com.apple.health.1") == "jogging")
+    #expect(kind(13, "Watch", "com.apple.health.1") == "light_cardio")
+    #expect(kind(61, "Slopes", "com.example.slopes") == "own_1")
+    #expect(kind(52, "Watch", "com.apple.health.1") == nil)
+    #expect(kind(24, "WorkOutDoors", "com.example.outdoors") == nil)
+}
+
+@Test func onlyNewWorkoutsAreDueAndOnlyOnce() {
+    let gym = workout(50, "Strong", "s", from: 10, minutes: 45), old = workout(50, "Strong", "s", from: -90, minutes: 45)
+    let walk = workout(52, "Watch", "com.apple.health.1", from: 10, minutes: 45)
+    var rules = WorkoutImport(since: now)
+    #expect(rules.due([gym, old, walk], custom: [:]) == [gym])
+    rules.done = [gym.id]
+    #expect(rules.due([gym], custom: [:]).isEmpty)
+    rules.done = []
+    rules.on = false
+    #expect(rules.due([gym], custom: [:]).isEmpty)
+    let body = EntryForm(workout: gym, kind: "gym").saveBody(day: "2026-12-19", now: now)
+    #expect(body["mode"] == "exercise")
+    #expect(body["sport_kind"] == "gym")
+    #expect(body["at"] == .string(Instant.text(gym.start)))
+    #expect(body["event_id"] == .string(gym.id.uuidString.lowercased()))
+}
+
+@Test func aSessionTheUserEnteredIsNotEnteredAgain() throws {
+    let gym = workout(50, "Strong", "s", from: 0, minutes: 45), bike = workout(13, "Watch", "com.apple.health.1", from: 46, minutes: 25)
+    // Typed 20 minutes after the workout ended, as once in the user's diary.
+    #expect(WorkoutImport.recorded(gym, kind: "gym", in: [try session("gym", from: 65, minutes: 60)]))
+    #expect(!WorkoutImport.recorded(gym, kind: "gym", in: [try session("gym", from: 120, minutes: 60)]))
+    // A gym entry typed ten minutes too long leaves the bike after it alone.
+    #expect(!WorkoutImport.recorded(bike, kind: "light_cardio", in: [try session("gym", from: 0, minutes: 56)]))
+    #expect(WorkoutImport.recorded(bike, kind: "light_cardio", in: [try session("gym", from: 0, minutes: 80)]))
+    // Two workouts in a row from Apple Health are two sessions.
+    let next = workout(50, "Strong", "s", from: 50, minutes: 30)
+    #expect(!WorkoutImport.recorded(next, kind: "gym", in: [try session("gym", from: 0, minutes: 45, notes: "Apple Health")]))
+}

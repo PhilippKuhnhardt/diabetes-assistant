@@ -13,7 +13,7 @@ struct DiaryApp: App {
             }
             .environment(model)
             .task(id: phase) { if phase == .active { await model.follow() } }
-            .task { await model.health.dropImport() }
+            .task(id: phase) { if phase == .active { await model.health.enter(model) } }
         }
     }
 }

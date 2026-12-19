@@ -52,11 +52,15 @@ final class AppModel {
         do { unsent = try store.load() } catch {
             notice = Notice(text: "Nicht gesendete Einträge konnten nicht gelesen werden.")
         }
+        health.observe(self)
     }
 
     var units: Units { Units(glucose: settings?.settings.glucoseUnit ?? "mgdl", carbs: settings?.settings.carbUnit ?? "ke") }
     /// Days are counted in the zone the server calculates with.
-    var todayDay: String { Day.text(.now, zone: settings.flatMap { TimeZone(identifier: $0.travel.current) } ?? .current) }
+    var todayDay: String { day(of: .now) }
+    func day(of date: Date) -> String {
+        Day.text(date, zone: settings.flatMap { TimeZone(identifier: $0.travel.current) } ?? .current)
+    }
 
     func sportName(_ kind: String?) -> String {
         guard let kind else { return "Sport" }
@@ -164,11 +168,24 @@ final class AppModel {
             let preview: EntryPreview = try await call { try await $0.post("/api/entry/preview", .object(body)) }
             onBoard = preview.onBoard
             loadError = nil
+            showWorkouts()
         } catch is CancellationError {
         } catch {
             // An old forecast must not look current.
             onBoard = nil
             loadError = message(error)
+        }
+    }
+
+    /// Sport entered from Apple Health shows once, with undo. An alert cannot open over a sheet, so it waits.
+    private func showWorkouts() {
+        guard notice == nil, entryKind == nil, editing == nil else { return }
+        let entered = health.takeUnseen()
+        guard !entered.isEmpty else { return }
+        notice = Notice(text: "Sport aus Apple Health eingetragen:\n" + entered.map(\.text).joined(separator: "\n")) { [self] in
+            for entry in entered {
+                await undo("/api/treatment/delete", ["id": .string(entry.id), "day": .string(entry.day)])
+            }
         }
     }
 
