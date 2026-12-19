@@ -52,6 +52,7 @@ struct EditEntryView: View {
             .disabled(busy)
             .navigationTitle(item.title(in: target.day, model: model))
             .inlineTitle()
+            .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Schließen") { dismiss() } }
                 if item.editable {

@@ -111,8 +111,8 @@ struct HistoryView: View {
             }
             if let reason = meal.calculation.reason { Text(reason).font(.footnote).foregroundStyle(.orange) }
             GlucoseChart(
-                day: data, range: window.start.addingTimeInterval(-1800)...window.end.addingTimeInterval(1800), window: window
-            ).frame(height: 150)
+                day: data, range: window.start.addingTimeInterval(-1800)...window.end.addingTimeInterval(1800), window: window, height: 150
+            )
             ForEach(data.timeline.filter { $0.mealId == meal.id && $0.kind != "exercise" }) { EntryRow(item: $0, day: data) }
             HStack {
                 if meal.review.checkable == true && !meal.excluded {

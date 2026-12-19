@@ -174,7 +174,8 @@ final class AppModel {
 
     // MARK: Saving
 
-    /// True when the server confirmed the entry; an unanswered one stays on the device.
+    /// Returns when the entry is on the server or, without an answer, kept on the device. Then the form closes too:
+    /// left open it would lose its dose offline, and saving again would replace the kept entry with one without insulin.
     func save(_ form: EntryForm, day: String) async throws {
         let body = form.saveBody(day: day, now: .now)
         do {
@@ -195,7 +196,10 @@ final class AppModel {
                     code: nil)
             }
             unsent = unsent.filter { $0.id != entry.id } + [entry]
-            throw error
+            savedNotice = Notice(
+                text: "\(message(error)). Der Eintrag ist vielleicht nicht gespeichert. Er bleibt auf dem Gerät, bis du ihn unter „Heute“ sendest.")
+            Task { await refresh() }
+            return
         }
         dropUnsent(form.kind == .basal ? form.basalEventID : form.eventID)
         Task { await changed() }

@@ -10,8 +10,11 @@ struct EntryView: View {
     @State private var loading = false
     @State private var saving = false
     @State private var error: String?
+    /// Kept apart: the next preview replaces `error`, not the reason a save failed.
+    @State private var saveError: String?
     @State private var confirmClose = false
     @State private var tick = 0
+    @State private var answered: [String: JSONValue]?
 
     init(kind: EntryKind) { _form = State(initialValue: EntryForm(kind: kind)) }
 
@@ -28,7 +31,9 @@ struct EntryView: View {
                     if ownTime { DatePicker("Zeitpunkt", selection: $time, in: ...latest, displayedComponents: .hourAndMinute) }
                     TextField("Notiz", text: $form.notes, axis: .vertical)
                 }
-                if let error { Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red) } }
+                ForEach([saveError, error].compactMap { $0 }, id: \.self) {
+                    Label($0, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
+                }
             }
             .disabled(saving)
             .navigationTitle(form.kind == .meal ? "KH und Insulin" : form.kind == .exercise ? "Sport" : "Basal")
@@ -43,10 +48,11 @@ struct EntryView: View {
                 Button(action: save) {
                     Group { if saving { ProgressView() } else { Text(saveTitle) } }.frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent).controlSize(.large).padding()
+                .buttonStyle(.borderedProminent).controlSize(.large).padding().background(.bar)
                 // A dose still being recalculated belongs to the old input.
                 .disabled(!form.canSave || saving || (loading && form.slider?.follow != false && form.dose != nil))
             }
+            .keyboardDone()
             .confirmationDialog("Angefangenen Eintrag verwerfen?", isPresented: $confirmClose, titleVisibility: .visible) {
                 Button("Verwerfen", role: .destructive) { dismiss() }
             }
@@ -81,6 +87,7 @@ struct EntryView: View {
         if form.place == nil && !form.noPlace { body["place_id"] = .null }
         return body
     }
+    private var stale: Bool { loading && answered != inputs }
     private var touched: Bool {
         ![form.carbs, form.finger, form.notes, form.duration].allSatisfy(\.isEmpty) || form.slider != nil
     }
@@ -132,7 +139,6 @@ struct EntryView: View {
                 }
             }
         }
-        chips
         Section {
             if form.preview?.dose.fingerOffer == true || !form.finger.isEmpty || form.dose == nil {
                 amount("BZ blutig", $form.finger, model.units.glucoseUnit)
@@ -142,6 +148,9 @@ struct EntryView: View {
             else if loading { HStack { ProgressView(); Text("Empfehlung wird berechnet …") } }
             amount("Insulin", Binding(get: { form.insulin }, set: { form.type(insulin: $0) }), "IE")
         } header: { Text("Dosis") }
+        // Numbers of the old input stay readable but do not look current.
+        .opacity(stale ? 0.4 : 1)
+        chips
     }
 
     @ViewBuilder private var chips: some View {
@@ -210,10 +219,12 @@ struct EntryView: View {
         loading = true
         do {
             try await Task.sleep(for: .milliseconds(300))
+            let asked = inputs
             let body = form.previewBody(day: model.todayDay, now: .now)
             let answer: EntryPreview = try await model.call { try await $0.post("/api/entry/preview", .object(body)) }
             try Task.checkCancellation()
             form.receive(answer, for: body)
+            answered = asked
             error = nil
         } catch is CancellationError {
             return  // The next input already asks again.
@@ -226,18 +237,15 @@ struct EntryView: View {
 
     private func save() {
         saving = true
-        error = nil
+        saveError = nil
         Task {
             do {
                 try await model.save(form, day: model.todayDay)
                 dismiss()
             } catch let failure as APIError {
-                error = model.message(failure)
-                if failure.noAnswer {
-                    error! += ". Der Eintrag ist vielleicht nicht gespeichert. Er bleibt auf dem Gerät, bis du ihn unter „Heute“ sendest."
-                }
+                saveError = model.message(failure)
                 if case .server(_, "dose_changed") = failure { form.doseExpired() }
-            } catch { self.error = model.message(error) }
+            } catch { saveError = model.message(error) }
             saving = false
             tick += 1
         }

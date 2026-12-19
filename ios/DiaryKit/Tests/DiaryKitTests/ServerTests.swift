@@ -51,3 +51,17 @@ private let server = ProcessInfo.processInfo.environment["DIARY_TEST_SERVER"].fl
         }
     }
 }
+
+/// Against a local test server started with an APP_PASSWORD.
+private let locked = ProcessInfo.processInfo.environment["DIARY_TEST_LOCKED_SERVER"].flatMap(URL.init)
+
+@Test(.enabled(if: locked != nil)) func signingInAndOut() async throws {
+    let password = try #require(ProcessInfo.processInfo.environment["DIARY_TEST_PASSWORD"])
+    let api = API(base: locked!)
+    await #expect(throws: APIError.unauthorized) { let _: SettingsView = try await api.get("/api/settings") }
+    #expect(try await api.login(password: "wrong") == .wrong)
+    #expect(try await api.login(password: password) == .ok)
+    let _: SettingsView = try await api.get("/api/settings")
+    try await api.logout()
+    await #expect(throws: APIError.unauthorized) { let _: SettingsView = try await api.get("/api/settings") }
+}

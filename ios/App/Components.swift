@@ -46,6 +46,14 @@ extension View {
         autocorrectionDisabled()
         #endif
     }
+    /// The number pad has no return key: "Fertig" sits in the navigation bar while it is open.
+    @ViewBuilder func keyboardDone() -> some View {
+        #if os(iOS)
+        modifier(KeyboardDone())
+        #else
+        self
+        #endif
+    }
     @ViewBuilder func inlineTitle() -> some View {
         #if os(iOS)
         navigationBarTitleDisplayMode(.inline)
@@ -62,6 +70,27 @@ extension View {
         #endif
     }
 }
+
+#if os(iOS)
+private struct KeyboardDone: ViewModifier {
+    @State private var open = false
+
+    func body(content: Content) -> some View {
+        content.scrollDismissesKeyboard(.interactively)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in open = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in open = false }
+            .toolbar {
+                if open {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Fertig") {
+                            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                        }
+                    }
+                }
+            }
+    }
+}
+#endif
 
 /// The current glucose, its trend and age. A stale value is grey and says so.
 struct GlucoseBadge: View {
@@ -116,11 +145,12 @@ struct GlucoseChart: View {
     let day: DayPayload
     let range: ClosedRange<Date>
     var window: MealWindow?
+    var height: CGFloat = 220
 
     var body: some View {
         let units = model.units
         let points = day.entries.filter { range.contains($0.at) }
-        let items = day.timeline.filter { range.contains($0.at) }
+        let labels = labels
         let top = units.glucoseValue(max(250, (points.map(\.sgv.value).max() ?? 0) + 20))
         if points.isEmpty {
             Text("Keine CGM-Werte in diesem Zeitraum.").font(.footnote).foregroundStyle(.secondary)
@@ -148,24 +178,43 @@ struct GlucoseChart: View {
                         .symbolSize(12)
                         .foregroundStyle($0.tone == "low" ? .red : $0.tone == "in-range" ? .green : .orange)
                 }
-                ForEach(items.filter { ($0.insulin?.value ?? 0) > 0 || ($0.carbs?.value ?? 0) > 0 }) { item in
+                ForEach(labels) { item in
                     RuleMark(x: .value("Eintrag", item.at)).foregroundStyle(.secondary.opacity(0.4))
                         .annotation(position: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                             VStack(spacing: 0) {
-                                if let insulin = item.insulin?.value, insulin > 0 {
-                                    Text("\(units.number(insulin)) IE").foregroundStyle(.blue)
-                                }
-                                if let carbs = item.carbs?.value, carbs > 0 {
-                                    Text("\(units.number(carbs, digits: 0)) g").foregroundStyle(.brown)
-                                }
+                                if item.insulin > 0 { Text("\(units.number(item.insulin)) IE").foregroundStyle(.blue) }
+                                if item.carbs > 0 { Text("\(units.number(item.carbs, digits: 0)) g").foregroundStyle(.brown) }
                             }.font(.caption2)
                         }
                 }
             }
             .chartXScale(domain: range)
             .chartYScale(domain: units.glucoseValue(40)...top)
+            .frame(height: height)
             .accessibilityLabel("Glukoseverlauf")
         }
+    }
+
+    private struct Label: Identifiable {
+        let at: Date
+        var insulin: Double
+        var carbs: Double
+        var id: Date { at }
+    }
+
+    /// Entries too close for two labels share one with their sums; the list below names each.
+    private var labels: [Label] {
+        let gap = range.upperBound.timeIntervalSince(range.lowerBound) / 8
+        var result: [Label] = []
+        for item in day.timeline.filter({ range.contains($0.at) }).sorted(by: { $0.at < $1.at }) {
+            let insulin = item.insulin?.value ?? 0, carbs = item.carbs?.value ?? 0
+            guard insulin > 0 || carbs > 0 else { continue }
+            if let last = result.last, item.at.timeIntervalSince(last.at) < gap {
+                result[result.count - 1].insulin += insulin
+                result[result.count - 1].carbs += carbs
+            } else { result.append(Label(at: item.at, insulin: insulin, carbs: carbs)) }
+        }
+        return result
     }
 }
 

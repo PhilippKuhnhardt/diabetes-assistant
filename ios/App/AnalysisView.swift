@@ -46,7 +46,7 @@ struct AnalysisView: View {
         } header: { Text("Schätzung gegen Realität") } footer: { Text("Typische Abweichung, gemessen minus erwartet") }
         Section("Basal-Drift" + (data.basalDrift.applied ? "" : " (nicht eingerechnet)")) {
             if let rate = data.basalDrift.rateMgdlPerHour {
-                LabeledContent("Aktuell", value: "\(units.change(rate.value)) \(units.glucoseUnit) pro h")
+                LabeledContent("Aktuell", value: "\(rate.value < 0 ? "−" : "+")\(units.number(abs(units.glucoseValue(rate.value)))) \(units.glucoseUnit) pro h")
                 Chart(data.basalDrift.nights.filter { $0.rateMgdlPerHour != nil }) {
                     BarMark(x: .value("Nacht", Day.date($0.morning), unit: .day), y: .value("pro h", units.glucoseValue($0.rateMgdlPerHour?.value ?? 0)))
                         .foregroundStyle(($0.rateMgdlPerHour?.value ?? 0) < 0 ? .blue : .orange)

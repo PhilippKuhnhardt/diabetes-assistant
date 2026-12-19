@@ -29,7 +29,7 @@ struct TodayView: View {
                             Text("6 h").tag(6)
                             Text("Tag").tag(24)
                         }.pickerStyle(.segmented)
-                        GlucoseChart(day: day, range: range(day)).frame(height: 220)
+                        GlucoseChart(day: day, range: range(day))
                     }
                     if let board = model.onBoard { OnBoardSection(board: board) }
                     Section("Einträge heute") {
@@ -127,11 +127,14 @@ struct OnBoardSection: View {
     }
 
     private func row(_ title: String, _ value: String, until: Date?, detail: [String]) -> some View {
-        LabeledContent {
-            Text("\(value) \(model.units.glucoseUnit)").font(.headline)
-        } label: {
-            Text(title)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(value) \(model.units.glucoseUnit)").font(.headline).foregroundStyle(.secondary)
+            }
             Text((detail + [until.map { "bis \(Day.clock($0))" } ?? "wirkt nicht mehr"]).joined(separator: " · "))
+                .font(.subheadline).foregroundStyle(.secondary)
         }
     }
 }
