@@ -2,3 +2,4 @@
 .build/
 DerivedData/
 Info.plist
+.swiftpm/
