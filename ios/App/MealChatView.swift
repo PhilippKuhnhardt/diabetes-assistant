@@ -33,7 +33,7 @@ struct MealChatView: View {
             .navigationTitle("Essen")
             .inlineTitle()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Schließen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Schließen", systemImage: "xmark") { dismiss() } }
                 ToolbarItem(placement: .principal) { GlucoseBadge() }
                 if !chat.isEmpty {
                     ToolbarItem(placement: .primaryAction) {

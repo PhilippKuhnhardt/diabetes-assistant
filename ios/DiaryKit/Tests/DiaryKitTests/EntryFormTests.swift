@@ -70,6 +70,19 @@ private func form(_ answer: EntryPreview) -> EntryForm {
     #expect(form.insulin == "4")
 }
 
+@Test func theRecommendationTakesTheDoseBack() throws {
+    var form = try form(preview())
+    form.slide(to: 3)
+    form.useRecommendation()
+    #expect(form.insulin == "4")
+    form.type(insulin: "7")
+    form.useRecommendation()
+    #expect(form.insulin == "4")
+    #expect(form.slider == nil)
+    form.receive(try preview(recommended: 5), for: form.previewBody(day: "2026-12-19", now: now + 60))
+    #expect(form.insulin == "5")
+}
+
 @Test func aSplitGivesTheFirstPartNowAndSendsTheTotal() throws {
     let form = try form(preview(percent: "60"))
     #expect(form.insulin == "2.5")

@@ -128,19 +128,127 @@ struct GlucoseBar: View {
         HStack {
             GlucoseBadge()
             Spacer()
-            Menu {
-                Button("Essen einschätzen", systemImage: "camera") {
-                    model.entryWithChat = true
-                    model.entryKind = .meal
-                }
-                Button("KH und Insulin", systemImage: "fork.knife") { model.entryKind = .meal }
-                Button("Sport", systemImage: "figure.run") { model.entryKind = .exercise }
-                Button("Basal", systemImage: "syringe") { model.entryKind = .basal }
-            } label: {
-                Label("Eintragen", systemImage: "plus.circle.fill").font(.headline)
-            }
+            Button { model.quickAdd = true } label: { Label("Eintragen", systemImage: "plus.circle.fill").font(.headline) }
         }
         .padding(.horizontal)
+    }
+}
+
+/// "+": one tap decides what to enter.
+struct QuickAddView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let pick: (EntryKind, EntryStart) -> Void
+
+    var body: some View {
+        let basalOpen = model.today?.basal.isEmpty == true && (model.settings?.settings.basalDefaultUnits.value ?? 0) > 0
+        Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+            GridRow {
+                tile("Essen", "camera.fill", .green, detail: "Foto, Sprache, Text") { pick(.meal, .chat) }
+                tile("KH & Insulin", "fork.knife", .blue, detail: "auch nur Korrektur") { pick(.meal, .carbs) }
+            }
+            GridRow {
+                tile("Sport", "figure.run", .orange) { pick(.exercise, .carbs) }
+                tile("Basal", "syringe.fill", .purple, detail: basalOpen ? "heute noch offen" : nil) { pick(.basal, .carbs) }
+            }
+        }
+        .padding()
+        .presentationDetents([.height(290)])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func tile(_ title: String, _ symbol: String, _ color: Color, detail: String? = nil, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            dismiss()
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Image(systemName: symbol).font(.title2).foregroundStyle(color)
+                Spacer(minLength: 0)
+                Text(title).font(.headline)
+                if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
+            }
+            .padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(color.opacity(0.12), in: .rect(cornerRadius: 20))
+            .contentShape(.rect)
+        }.buttonStyle(.plain)
+    }
+}
+
+// MARK: Building blocks
+
+/// A confirmation at the top that fades after a few seconds.
+private struct Toast: ViewModifier {
+    @Binding var notice: Notice?
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                if let shown = notice {
+                    HStack(spacing: 12) {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                        Text(shown.text).font(.subheadline)
+                        if let undo = shown.undo {
+                            Button("Rückgängig") {
+                                notice = nil
+                                Task { await undo() }
+                            }.font(.subheadline.bold())
+                        }
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 12)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 24))
+                    .padding(.horizontal)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .task(id: shown.id) {
+                        AccessibilityNotification.Announcement(shown.text).post()
+                        do { try await Task.sleep(for: .seconds(8)) } catch { return }
+                        if notice?.id == shown.id { notice = nil }
+                    }
+                }
+            }
+            .animation(.snappy, value: notice?.id)
+            .sensoryFeedback(.success, trigger: notice?.id) { _, new in new != nil }
+    }
+}
+
+extension View {
+    func toast(_ notice: Binding<Notice?>) -> some View { modifier(Toast(notice: notice)) }
+    func card() -> some View {
+        padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 24))
+    }
+    /// A tappable chip; filled while it is on.
+    func chip(on: Bool = false) -> some View {
+        buttonStyle(.bordered).buttonBorderShape(.capsule).tint(on ? Color.accentColor : .secondary)
+            .foregroundStyle(on ? Color.accentColor : .primary)
+    }
+}
+
+/// Lays chips out in lines.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = place(subviews, width: proposal.width ?? .infinity)
+        return CGSize(width: proposal.width ?? rows.map(\.maxX).max() ?? 0, height: rows.map(\.maxY).max() ?? 0)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (view, frame) in zip(subviews, place(subviews, width: bounds.width)) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+    private func place(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
+        var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0
+        return subviews.map { view in
+            var size = view.sizeThatFits(.unspecified)
+            if size.width > width { size = view.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+            if x > 0, x + size.width > width { (x, y, line) = (0, y + line + spacing, 0) }
+            defer {
+                x += size.width + spacing
+                line = max(line, size.height)
+            }
+            return CGRect(origin: CGPoint(x: x, y: y), size: size)
+        }
     }
 }
 
@@ -150,6 +258,7 @@ struct GlucoseChart: View {
     let range: ClosedRange<Date>
     var window: MealWindow?
     var height: CGFloat = 220
+    @State private var picked: Date?
 
     var body: some View {
         let units = model.units
@@ -182,7 +291,14 @@ struct GlucoseChart: View {
                         .symbolSize(12)
                         .foregroundStyle($0.tone == "low" ? .red : $0.tone == "in-range" ? .green : .orange)
                 }
-                ForEach(labels) { item in
+                if let picked, let point = points.min(by: { abs($0.at.timeIntervalSince(picked)) < abs($1.at.timeIntervalSince(picked)) }) {
+                    RuleMark(x: .value("Auswahl", point.at)).foregroundStyle(.primary.opacity(0.5))
+                        .annotation(position: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
+                            Text("\(Day.clock(point.at))  \(units.glucose(point.sgv.value))").font(.caption.bold()).monospacedDigit()
+                                .padding(6).background(.regularMaterial, in: .rect(cornerRadius: 8))
+                        }
+                }
+                ForEach(picked == nil ? labels : []) { item in
                     RuleMark(x: .value("Eintrag", item.at)).foregroundStyle(.secondary.opacity(0.4))
                         .annotation(position: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                             VStack(spacing: 0) {
@@ -193,6 +309,7 @@ struct GlucoseChart: View {
                 }
             }
             .chartXScale(domain: range)
+            .chartXSelection(value: $picked)
             .chartYScale(domain: units.glucoseValue(40)...top)
             .frame(height: height)
             .accessibilityLabel("Glukoseverlauf")
@@ -244,6 +361,11 @@ struct EntryRow: View {
         }
         .buttonStyle(.plain)
         .disabled(item.kind == "other")
+        .swipeActions(allowsFullSwipe: false) {
+            if item.kind != "other" {
+                Button("Löschen", systemImage: "trash") { model.deleting = EditTarget(item: item, day: day) }.tint(.red)
+            }
+        }
     }
 }
 

@@ -6,23 +6,33 @@ struct HistoryView: View {
     @Environment(AppModel.self) private var model
     @State private var day = ""
     @State private var payload: DayPayload?
-    @State private var week: WeekView?
+    @State private var monday: String?
+    @State private var choosing = false
     @State private var error: String?
     @State private var busy = false
 
     var body: some View {
         NavigationStack {
             List {
-                Section { weekStrip }
                 if let error { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
                 if let payload, payload.day == day { content(payload) } else if error == nil { ProgressView().frame(maxWidth: .infinity) }
             }
+            .safeAreaBar(edge: .top, spacing: 0) { weekStrip }
             .navigationTitle(day.isEmpty ? "Verlauf" : Day.title(day))
             .inlineTitle()
             .toolbar {
-                if day != model.todayDay { ToolbarItem { Button("Heute") { day = model.todayDay } } }
+                if day != model.todayDay { ToolbarItem(placement: .topBarLeading) { Button("Heute") { day = model.todayDay } } }
+                ToolbarItem { Button("Datum wählen", systemImage: "calendar") { choosing = true } }
             }
             .refreshable { await load() }
+            .sheet(isPresented: $choosing) { dayPicker }
+            .sensoryFeedback(.selection, trigger: day)
+            .onChange(of: day) { monday = Day.monday(day) }
+            // Another week keeps the weekday, like Apple's calendar.
+            .onChange(of: monday) { old, new in
+                guard old != nil, let new, Day.monday(day) != new else { return }
+                day = min(Day.shift(new, by: Day.weekday(day)), model.todayDay)
+            }
             .onAppear {
                 if let wanted = model.historyDay { day = wanted } else if day.isEmpty { day = model.pendingDays.first ?? model.todayDay }
                 model.historyDay = nil
@@ -34,54 +44,48 @@ struct HistoryView: View {
         }
     }
 
-    private var weekStrip: some View {
-        VStack {
-            HStack {
-                Button("Woche zurück", systemImage: "chevron.left") { day = Day.shift(day, by: -7) }
-                Spacer()
-                if let week { Text("KW \(week.week)").font(.footnote).foregroundStyle(.secondary) }
-                Spacer()
-                Button("Woche vor", systemImage: "chevron.right") { day = min(Day.shift(day, by: 7), model.todayDay) }
-                    .disabled(week?.days.contains { $0.day == model.todayDay } != false)
-            }
-            HStack {
-                ForEach(week?.days ?? []) { item in
-                    Button { day = item.day } label: {
-                        VStack(spacing: 4) {
-                            Text(Day.short(item.day)).font(.caption2)
-                            Text(String(Int(item.day.suffix(2)) ?? 0)).font(.headline)
-                            Circle().fill(dot(item)).frame(width: 6, height: 6)
-                        }
-                        .frame(maxWidth: .infinity).padding(.vertical, 6)
-                        .background(item.day == day ? Color.accentColor.opacity(0.2) : .clear, in: .rect(cornerRadius: 10))
-                    }
-                    .disabled(item.future)
-                    .accessibilityLabel("\(Day.title(item.day))\(item.done == true ? ", geprüft" : (item.tasks ?? 0) > 0 ? ", Aufgabe offen" : "")")
-                }
-            }
-        }
-        .labelStyle(.iconOnly).buttonStyle(.plain)
+    private var mondays: [String] {
+        let last = Day.monday(model.todayDay)
+        return (0..<156).reversed().map { Day.shift(last, by: -7 * $0) }
     }
 
-    private func dot(_ item: WeekDay) -> Color {
-        if item.future || (item.meals ?? 0) == 0 { return .clear }
-        return item.done == true ? .green : (item.tasks ?? 0) > 0 ? .orange : .gray
+    /// Swiped week by week.
+    private var weekStrip: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(mondays, id: \.self) { WeekPage(monday: $0, day: $day).containerRelativeFrame(.horizontal) }
+            }.scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.paging).scrollPosition(id: $monday).scrollIndicators(.hidden)
+        .defaultScrollAnchor(.trailing)
+        // Its own edge blur would cover the days below the navigation bar.
+        .scrollEdgeEffectHidden(true, for: .all)
+        .frame(height: 76)
+    }
+
+    private var dayPicker: some View {
+        DatePicker(
+            "Tag", selection: Binding(get: { Day.date(day) }, set: { day = Day.text($0, zone: .gmt); choosing = false }),
+            in: Day.date(mondays[0])...Day.date(model.todayDay), displayedComponents: .date
+        )
+        .datePickerStyle(.graphical).environment(\.timeZone, .gmt).padding()
+        .presentationDetents([.medium])
     }
 
     @ViewBuilder private func content(_ data: DayPayload) -> some View {
         let total = data.review.total ?? data.meals.count
         Section {
-            LabeledContent("Geprüft", value: "\(total - (data.review.unchecked ?? 0)) von \(total)")
+            if total > 0 { LabeledContent("Geprüft", value: "\(total - (data.review.unchecked ?? 0)) von \(total)") }
             if data.dayType != nil {
                 Picker("Tagesart", selection: Binding(get: { data.dayType ?? "" }, set: { type in
                     post("/api/analysis/day-type", ["day": .string(data.day), "day_type": .string(type)])
                 })) {
                     Text("Arbeit").tag("work")
                     Text("Frei").tag("free")
-                }
+                }.pickerStyle(.segmented)
             }
             if data.review.done != true, (data.review.unchecked ?? 0) > 0, data.review.checkable == true {
-                Button("Tag als geprüft markieren", systemImage: "checkmark") {
+                Button("Alle passen", systemImage: "checkmark") {
                     post("/api/review/day", ["day": .string(data.day), "checked": true])
                 }
             }
@@ -93,7 +97,7 @@ struct HistoryView: View {
         if !loose.isEmpty {
             Section("Weitere Einträge") { ForEach(loose) { EntryRow(item: $0, day: data) } }
         }
-        if data.timeline.isEmpty { Text("Für diesen Tag liegen noch keine Einträge vor.").foregroundStyle(.secondary) }
+        if data.timeline.isEmpty { Text("Keine Einträge").foregroundStyle(.secondary) }
     }
 
     private func mealSection(_ meal: DayMeal, _ data: DayPayload) -> some View {
@@ -110,24 +114,29 @@ struct HistoryView: View {
                 if meal.vacation { Text("Urlaub") }
             }
             if let reason = meal.calculation.reason { Text(reason).font(.footnote).foregroundStyle(.orange) }
-            GlucoseChart(
-                day: data, range: window.start.addingTimeInterval(-1800)...window.end.addingTimeInterval(1800), window: window, height: 150
-            )
+            let range = window.start.addingTimeInterval(-1800)...window.end.addingTimeInterval(1800)
+            if data.entries.contains(where: { range.contains($0.at) }) {
+                GlucoseChart(day: data, range: range, window: window, height: 150)
+            } else if meal.calculation.reason == nil { Text("Keine CGM-Werte").font(.footnote).foregroundStyle(.secondary) }
             ForEach(data.timeline.filter { $0.mealId == meal.id && $0.kind != "exercise" }) { EntryRow(item: $0, day: data) }
-            HStack {
-                if meal.review.checkable == true && !meal.excluded {
-                    Button(checked ? "Geprüft" : "Passt", systemImage: checked ? "checkmark.circle.fill" : "checkmark") {
-                        answer("/api/analysis/window-check", meal, data, ["checked": .bool(!checked)])
+            let checkable = meal.review.checkable == true && !meal.excluded
+            let excludable = meal.excluded || (meal.review.excludable && !checked)
+            if checkable || excludable {
+                HStack(spacing: 12) {
+                    if checkable {
+                        Button { answer("/api/analysis/window-check", meal, data, ["checked": .bool(!checked)]) } label: {
+                            Label(checked ? "Geprüft" : "Passt", systemImage: checked ? "checkmark.circle.fill" : "checkmark")
+                                .labelIconToTitleSpacing(8).foregroundStyle(.green).frame(maxWidth: .infinity)
+                        }.tint(.green)
+                    }
+                    if excludable {
+                        Button { answer("/api/analysis/exclusion", meal, data, ["excluded": .bool(!meal.excluded)]) } label: {
+                            Text(meal.excluded ? "Ausgeklammert" : "Ausklammern").frame(maxWidth: .infinity)
+                        }.tint(.secondary)
                     }
                 }
-                Spacer()
-                if meal.excluded || (meal.review.excludable && !checked) {
-                    Button(meal.excluded ? "Ausgeklammert" : "Ausklammern") {
-                        answer("/api/analysis/exclusion", meal, data, ["excluded": .bool(!meal.excluded)])
-                    }
-                }
+                .buttonStyle(.bordered).controlSize(.large).disabled(busy).sensoryFeedback(.success, trigger: checked) { _, new in new }
             }
-            .buttonStyle(.bordered).disabled(busy)
         } header: { Text("\(meal.meal.name) \(Day.clock(meal.at))") }
     }
 
@@ -150,13 +159,52 @@ struct HistoryView: View {
         guard !day.isEmpty else { return }
         let wanted = day
         do {
-            async let week: WeekView = model.call { try await $0.get("/api/days/week", ["date": wanted]) }
-            async let payload: DayPayload = model.call { try await $0.get("/api/day", ["date": wanted]) }
-            let loaded = try await (week, payload)
+            let loaded: DayPayload = try await model.call { try await $0.get("/api/day", ["date": wanted]) }
             try Task.checkCancellation()
-            (self.week, self.payload) = loaded
+            payload = loaded
             error = nil
         } catch is CancellationError {
         } catch { self.error = model.message(error) }
+    }
+}
+
+/// One week of the strip; the dots come with the server's answer.
+struct WeekPage: View {
+    @Environment(AppModel.self) private var model
+    let monday: String
+    @Binding var day: String
+    @State private var week: WeekView?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(0..<7, id: \.self) { offset in
+                let date = Day.shift(monday, by: offset)
+                let item = week?.days.first { $0.day == date }
+                Button { day = date } label: {
+                    VStack(spacing: 4) {
+                        Text(Day.short(date)).font(.caption2).foregroundStyle(.secondary)
+                        Text(String(Int(date.suffix(2)) ?? 0)).font(.headline)
+                            .foregroundStyle(date == model.todayDay ? Color.accentColor : .primary)
+                        Circle().fill(item.map(dot) ?? .clear).frame(width: 6, height: 6)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 6)
+                    .background(date == day ? Color.accentColor.opacity(0.2) : .clear, in: .rect(cornerRadius: 12))
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain).disabled(date > model.todayDay).opacity(date > model.todayDay ? 0.3 : 1)
+                .accessibilityLabel("\(Day.title(date))\(item?.done == true ? ", geprüft" : (item?.tasks ?? 0) > 0 ? ", Aufgabe offen" : "")")
+                .accessibilityAddTraits(date == day ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal)
+        .task(id: model.revision) {
+            // Without it only the dots are missing; the day below reports what went wrong.
+            if let loaded: WeekView = try? await model.call({ try await $0.get("/api/days/week", ["date": monday]) }) { week = loaded }
+        }
+    }
+
+    private func dot(_ item: WeekDay) -> Color {
+        if item.future || (item.meals ?? 0) == 0 { return .clear }
+        return item.done == true ? .green : (item.tasks ?? 0) > 0 ? .orange : .gray
     }
 }

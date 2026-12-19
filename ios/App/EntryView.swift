@@ -2,6 +2,8 @@ import DiaryKit
 import SwiftUI
 
 struct EntryView: View {
+    private enum Field: Hashable { case carbs, insulin, finger, notes, duration, basal }
+
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var form: EntryForm
@@ -14,43 +16,46 @@ struct EntryView: View {
     @State private var saveError: String?
     @State private var confirmClose = false
     @State private var showChat = false
+    @State private var showFinger = false
+    @State private var showNotes = false
+    @State private var showInsulin = false
     @AppStorage("surchargeMode") private var surchargeMode = "static"
     @State private var tick = 0
     @State private var answered: [String: JSONValue]?
+    @FocusState private var focus: Field?
 
     init(kind: EntryKind) { _form = State(initialValue: EntryForm(kind: kind)) }
 
     var body: some View {
         NavigationStack {
-            Form {
-                switch form.kind {
-                case .meal: mealFields
-                case .exercise: sportFields
-                case .basal: amount("Basal", $form.basalUnits, "IE")
+            ScrollView {
+                VStack(spacing: 16) {
+                    ForEach([saveError, error].compactMap { $0 }, id: \.self) {
+                        Label($0, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).card()
+                    }
+                    switch form.kind {
+                    case .meal: mealFields
+                    case .exercise: sportFields
+                    case .basal: basalFields
+                    }
                 }
-                Section {
-                    Toggle("Andere Uhrzeit", isOn: $ownTime)
-                    if ownTime { DatePicker("Zeitpunkt", selection: $time, in: ...latest, displayedComponents: .hourAndMinute) }
-                    TextField("Notiz", text: $form.notes, axis: .vertical)
-                }
-                ForEach([saveError, error].compactMap { $0 }, id: \.self) {
-                    Label($0, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
-                }
+                .padding(.horizontal).padding(.bottom)
             }
+            .background(Color(uiColor: .systemGroupedBackground))
             .disabled(saving)
             .navigationTitle(form.kind == .meal ? "KH und Insulin" : form.kind == .exercise ? "Sport" : "Basal")
             .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { if touched { confirmClose = true } else { dismiss() } }.disabled(saving)
+                    Button("Abbrechen", systemImage: "xmark") { if touched { confirmClose = true } else { dismiss() } }.disabled(saving)
                 }
                 ToolbarItem(placement: .principal) { GlucoseBadge() }
             }
             .safeAreaInset(edge: .bottom) {
                 Button(action: save) {
-                    Group { if saving { ProgressView() } else { Text(saveTitle) } }.frame(maxWidth: .infinity)
+                    Group { if saving { ProgressView() } else { Text(saveTitle).bold() } }.frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent).controlSize(.large).padding().background(.bar)
+                .buttonStyle(.glassProminent).controlSize(.large).padding(.horizontal).padding(.bottom, 8)
                 // A dose still being recalculated belongs to the old input.
                 .disabled(!form.canSave || saving || (loading && form.slider?.follow != false && form.dose != nil))
             }
@@ -71,15 +76,7 @@ struct EntryView: View {
             .interactiveDismissDisabled(touched || saving)
             .onChange(of: ownTime) { syncTime() }
             .onChange(of: time) { syncTime() }
-            .onAppear {
-                form.fingerInMmol = model.units.mmol
-                form.surchargeMode = surchargeMode
-                if form.kind == .meal && model.entryWithChat { showChat = true }
-                form.sportKind = model.sportKinds.first ?? "jogging"
-                if form.kind == .basal, let units = model.settings?.settings.basalDefaultUnits.value, units > 0 {
-                    form.basalUnits = model.units.number(units)
-                }
-            }
+            .onAppear(perform: open)
             .task(id: PreviewKey(body: inputs, tick: tick)) { await loadPreview() }
             .task {
                 // New CGM values arrive every minute, so the suggestion follows on its own.
@@ -88,6 +85,21 @@ struct EntryView: View {
                     tick += 1
                 }
             }
+        }
+    }
+
+    private func open() {
+        form.fingerInMmol = model.units.mmol
+        form.surchargeMode = surchargeMode
+        form.sportKind = model.sportKinds.first ?? "jogging"
+        if form.kind == .basal, let units = model.settings?.settings.basalDefaultUnits.value, units > 0 {
+            form.basalUnits = model.units.number(units)
+        }
+        guard form.kind == .meal else { return }
+        switch model.entryStart {
+        case .chat: showChat = true
+        case .carbs: focus = .carbs
+        case .dose: break
         }
     }
 
@@ -118,40 +130,112 @@ struct EntryView: View {
         return parts.isEmpty ? "Speichern" : parts.joined(separator: " + ") + " speichern"
     }
 
-    private func amount(_ title: String, _ text: Binding<String>, _ unit: String) -> some View {
+    private func bigField(_ text: Binding<String>, _ unit: String, _ field: Field, label: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            TextField("0", text: text).decimalInput().focused($focus, equals: field)
+                .font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit().accessibilityLabel(label)
+            Text(unit).font(.title2).foregroundStyle(.secondary)
+        }
+        .contentShape(.rect).onTapGesture { focus = field }
+    }
+
+    private func amount(_ title: String, _ text: Binding<String>, _ unit: String, _ field: Field) -> some View {
         LabeledContent(title) {
             HStack {
-                TextField("0", text: text).decimalInput().multilineTextAlignment(.trailing)
+                TextField("0", text: text).decimalInput().multilineTextAlignment(.trailing).focused($focus, equals: field)
+                    .font(.title3.bold())
                 Text(unit).foregroundStyle(.secondary)
             }
+        }
+        .contentShape(.rect).onTapGesture { focus = field }
+    }
+
+    private func toggleChip(_ title: String, _ symbol: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(title, systemImage: on ? "checkmark" : symbol, action: action).chip(on: on)
+            .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func menuChip<Value: Hashable>(
+        _ title: String, _ shown: String, _ symbol: String, _ value: Binding<Value>, @ViewBuilder options: () -> some View
+    ) -> some View {
+        Menu { Picker(title, selection: value, content: options) } label: { Label(shown, systemImage: symbol) }
+            .chip().accessibilityLabel("\(title): \(shown)")
+    }
+
+    // MARK: Time and note
+
+    @ViewBuilder private var timeChip: some View {
+        if !ownTime {
+            Button("Jetzt", systemImage: "clock") {
+                time = .now
+                ownTime = true
+            }.chip().accessibilityLabel("Zeitpunkt: jetzt")
+        }
+    }
+    @ViewBuilder private var noteChip: some View {
+        if !showNotes && form.notes.isEmpty {
+            Button("Notiz", systemImage: "square.and.pencil") {
+                showNotes = true
+                focus = .notes
+            }.chip()
+        }
+    }
+    @ViewBuilder private var timeAndNote: some View {
+        if ownTime {
+            HStack {
+                DatePicker("Zeitpunkt", selection: $time, in: ...latest, displayedComponents: .hourAndMinute)
+                Button("Jetzt") { ownTime = false }.buttonStyle(.bordered)
+            }.card()
+        }
+        if showNotes || !form.notes.isEmpty {
+            TextField("Notiz", text: $form.notes, axis: .vertical).focused($focus, equals: .notes).card()
         }
     }
 
     // MARK: Meal
 
     @ViewBuilder private var mealFields: some View {
-        Section {
-            Button(form.estimate == nil ? "Essen einschätzen" : "Nachbessern", systemImage: "camera") { showChat = true }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                bigField($form.carbs, "g KH", .carbs, label: "Kohlenhydrate in Gramm")
+                Button(form.estimate == nil ? "Essen einschätzen" : "Einschätzung nachbessern", systemImage: "camera.fill") { showChat = true }
+                    .labelStyle(.iconOnly).font(.title2).buttonStyle(.bordered).buttonBorderShape(.circle).controlSize(.large)
+            }
             if let estimate = form.estimate {
-                LabeledContent(estimate.dish.isEmpty ? "Ohne Gericht" : estimate.dish, value: "geschätzt \(estimate.range)")
-                Button("Einschätzung verwerfen", role: .destructive) {
-                    form.estimate = nil
-                    model.chat.reset()
+                HStack {
+                    Text((estimate.dish.isEmpty ? "Ohne Gericht" : estimate.dish) + " · \(estimate.range)").font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Einschätzung verwerfen", systemImage: "xmark.circle.fill") {
+                        form.estimate = nil
+                        model.chat.reset()
+                    }.labelStyle(.iconOnly).foregroundStyle(.secondary)
                 }
             }
-            amount("Kohlenhydrate", $form.carbs, "g")
             if form.carbGrams > 0 {
                 Picker("KH-Sicherheit", selection: $form.certainty) {
                     ForEach(Certainty.allCases, id: \.self) { Text($0.name).tag($0) }
-                }
-                Toggle("Wirkt schnell", isOn: $form.fast)
+                }.pickerStyle(.segmented)
+            }
+            chips
+        }
+        .card()
+        timeAndNote
+        doseCard
+    }
+
+    private var chips: some View {
+        let units = model.units
+        return FlowLayout {
+            timeChip
+            if form.carbGrams > 0 {
+                toggleChip("Schnell", "hare", on: form.fast) { form.fast.toggle() }
                 if form.estimate == nil, form.dose?.surchargeLevels == true {
-                    Picker("Fett/Eiweiß", selection: $form.fatLevel) {
+                    menuChip("Fett/Eiweiß", "Fett: \(form.fatLevel.name)", "drop", $form.fatLevel) {
                         ForEach(FatLevel.allCases, id: \.self) { Text($0.name).tag($0) }
-                    }.pickerStyle(.segmented)
+                    }
                 }
                 if let place = form.preview?.place, !place.options.isEmpty {
-                    Picker("Ort", selection: Binding(
+                    menuChip("Ort", place.options.first { $0.id == form.selectedPlace }?.name ?? "Ort", "mappin", Binding(
                         get: { form.selectedPlace },
                         set: { form.place = $0; form.noPlace = $0 == nil })
                     ) {
@@ -160,88 +244,147 @@ struct EntryView: View {
                     }
                 }
             }
-        }
-        Section {
-            if form.preview?.dose.fingerOffer == true || !form.finger.isEmpty || form.dose == nil {
-                amount("BZ blutig", $form.finger, model.units.glucoseUnit)
-            }
-            if let choice = form.dose?.surchargeChoice?.choice { surcharge(choice) }
-            if let dose = form.dose { DoseHelpView(form: $form, dose: dose) }
-            else if let message = form.preview?.dose.message { Text(message).foregroundStyle(.secondary) }
-            else if loading { HStack { ProgressView(); Text("Empfehlung wird berechnet …") } }
-            amount("Insulin", Binding(get: { form.insulin }, set: { form.type(insulin: $0) }), "IE")
-        } header: { Text("Dosis") }
-        // Numbers of the old input stay readable but do not look current.
-        .opacity(stale ? 0.4 : 1)
-        chips
-    }
-
-    private func surcharge(_ choice: SurchargeOffer.Choice) -> some View {
-        let units = model.units
-        return VStack(alignment: .leading) {
-            Text("Zuschlag Fett/Eiweiß")
-            Text("\(units.number(choice.fatG?.value ?? 0, digits: 0)) g Fett, \(units.number(choice.proteinG?.value ?? 0, digits: 0)) g Eiweiß = \(units.number(choice.fpe.value)) FPE · wirkt bis \(units.number(choice.fpeMinutes / 60)) h")
-                .font(.footnote).foregroundStyle(.secondary)
-            Picker("Zuschlag für Fett und Eiweiß", selection: Binding(
-                get: { choice.mode }, set: { surchargeMode = $0; form.surchargeMode = $0 })
-            ) {
-                Text("Fest" + (choice.staticMgdl.map { " \(units.glucose($0.value))" } ?? "") + (choice.staticFat ? " (fettreich)" : "")).tag("static")
-                Text("Berechnet \(units.glucose(choice.fpeMgdl.value))").tag("fpe")
-            }.pickerStyle(.segmented)
-            if choice.mode == "fpe" {
-                Text("Split: KH jetzt, Zuschlag später").font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    @ViewBuilder private var chips: some View {
-        if let preview = form.preview, form.kind == .meal {
-            let units = model.units
-            Section {
-                if let merge = preview.merge {
-                    Label("Ergänzt Eintrag \(Day.clock(merge.at)) (\(units.number(merge.carbs.value, digits: 0)) g)", systemImage: "link")
-                }
+            if let preview = form.preview {
                 if let assignment = preview.assignment {
-                    Picker("Zählt als", selection: Binding(
+                    let snack = assignment.meal.map { "Snack zu \($0.name)" } ?? "Snack"
+                    menuChip("Zählt als", assignment.snack ? snack : assignment.ownMeal.name, "fork.knife", Binding(
                         get: { assignment.snack ? "snack" : "meal" }, set: { form.entryAs = $0 })
                     ) {
-                        Text(assignment.meal.map { "Snack zu \($0.name)" } ?? "Snack ohne Mahlzeit").tag("snack")
+                        Text(snack).tag("snack")
                         Text("Eigenes \(assignment.ownMeal.name)").tag("meal")
                     }.disabled(assignment.ownMealTaken)
                     if let close = assignment.close {
-                        Toggle("\(close.meal.name) \(Day.clock(close.at)) hier abschließen", isOn: Binding(
-                            get: { close.active }, set: { form.closeMeal = $0 }))
+                        toggleChip("\(close.meal.name) \(Day.clock(close.at)) abschließen", "flag.checkered", on: close.active) {
+                            form.closeMeal = !close.active
+                        }
                     }
                 }
                 if let split = preview.split {
-                    Toggle(
-                        "Split \(units.number(split.firstPercent.value, digits: 0))/\(units.number(100 - split.firstPercent.value, digits: 0)), 2. Teil \(Day.clock(split.dueAt))",
-                        isOn: Binding(get: { split.active }, set: { form.split = $0 }))
+                    toggleChip(
+                        "Split \(units.number(split.firstPercent.value, digits: 0))/\(units.number(100 - split.firstPercent.value, digits: 0))",
+                        "arrow.triangle.branch", on: split.active) { form.split = !split.active }
                 }
                 if form.carbGrams > 0, let plan = form.dose?.splitPlan {
-                    Toggle("Offenen 2. Teil jetzt mitspritzen (geplant \(units.number(plan.units.value)) IE)", isOn: Binding(
-                        get: { plan.withPart }, set: { form.secondPart = $0 }))
+                    toggleChip("2. Teil jetzt mit (\(units.number(plan.units.value)) IE)", "plus", on: plan.withPart) {
+                        form.secondPart = !plan.withPart
+                    }
                 }
                 if form.basalOffer > 0 {
-                    Toggle("Basal \(units.number(form.basalOffer)) IE dazu", isOn: $form.withBasal)
+                    toggleChip("Basal \(units.number(form.basalOffer)) IE", "plus", on: form.withBasal) { form.withBasal.toggle() }
                 }
                 if let type = preview.dayType {
-                    Picker("Tagesart", selection: Binding(get: { type.value ?? "" }, set: setDayType)) {
+                    menuChip("Tagesart", type.value == "work" ? "Arbeitstag" : type.value == "free" ? "Freier Tag" : "Tagesart", "briefcase",
+                        Binding(get: { type.value ?? "" }, set: setDayType)) {
                         Text("Arbeitstag").tag("work")
                         Text("Freier Tag").tag("free")
                     }
                 }
             }
+            if !fingerOpen {
+                Button("BZ blutig", systemImage: "drop.fill") {
+                    showFinger = true
+                    focus = .finger
+                }.chip()
+            }
+            noteChip
         }
     }
 
-    @ViewBuilder private var sportFields: some View {
-        Section {
-            Picker("Sportart", selection: $form.sportKind) {
-                ForEach(model.sportKinds, id: \.self) { Text(model.sportName($0)).tag($0) }
+    private var fingerOpen: Bool {
+        showFinger || form.preview?.dose.fingerOffer == true || !form.finger.isEmpty || form.dose == nil
+    }
+    /// Without a suggestion the units are typed; with one only on request.
+    private var insulinOpen: Bool { showInsulin || form.slider?.follow == false || form.dose == nil }
+
+    private var doseCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let merge = form.preview?.merge {
+                Label("Ergänzt Eintrag \(Day.clock(merge.at)) (\(model.units.number(merge.carbs.value, digits: 0)) g)", systemImage: "link")
+                    .font(.subheadline)
             }
-            amount("Dauer", $form.duration, "min")
-        } footer: { Text("Wirkung und Wirkdauer folgen deinen Einstellungen für diese Sportart.") }
+            if fingerOpen { amount("BZ blutig", $form.finger, model.units.glucoseUnit, .finger) }
+            if let choice = form.dose?.surchargeChoice?.choice { surcharge(choice) }
+            if let dose = form.dose { DoseHelpView(form: $form, dose: dose) }
+            else if let message = form.preview?.dose.message { Text(message).foregroundStyle(.secondary) }
+            else if loading { ProgressView().frame(maxWidth: .infinity) }
+            if insulinOpen {
+                HStack {
+                    amount("Eigene IE", Binding(get: { form.insulin }, set: { form.type(insulin: $0) }), "IE", .insulin)
+                    if form.dose != nil {
+                        Button("Zurück zum Vorschlag", systemImage: "arrow.uturn.backward") {
+                            focus = nil
+                            showInsulin = false
+                            form.useRecommendation()
+                        }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle)
+                    }
+                }
+            } else {
+                Button("Eigene IE", systemImage: "keyboard") {
+                    showInsulin = true
+                    focus = .insulin
+                }.chip()
+            }
+        }
+        .card()
+        // Numbers of the old input stay readable but do not look current.
+        .opacity(stale ? 0.4 : 1)
+    }
+
+    private func surcharge(_ choice: SurchargeOffer.Choice) -> some View {
+        let units = model.units
+        return VStack(alignment: .leading, spacing: 6) {
+            Text("Zuschlag Fett/Eiweiß").font(.subheadline)
+            Picker("Zuschlag für Fett und Eiweiß", selection: Binding(
+                get: { choice.mode }, set: { surchargeMode = $0; form.surchargeMode = $0 })
+            ) {
+                Text("Fest" + (choice.staticMgdl.map { " \(units.glucose($0.value))" } ?? "")).tag("static")
+                Text("Berechnet \(units.glucose(choice.fpeMgdl.value))").tag("fpe")
+            }.pickerStyle(.segmented)
+        }
+    }
+
+    // MARK: Sport and basal
+
+    @ViewBuilder private var sportFields: some View {
+        FlowLayout {
+            ForEach(model.sportKinds, id: \.self) { kind in
+                toggleChip(model.sportName(kind), "figure.run", on: form.sportKind == kind) { form.sportKind = kind }
+            }
+        }.card()
+        VStack(alignment: .leading, spacing: 12) {
+            bigField($form.duration, "min", .duration, label: "Dauer in Minuten")
+            FlowLayout {
+                ForEach([30, 45, 60, 90], id: \.self) { minutes in
+                    Button("\(minutes)") {
+                        form.duration = "\(minutes)"
+                        focus = nil
+                    }.chip(on: form.duration == "\(minutes)").accessibilityLabel("\(minutes) Minuten")
+                }
+            }
+            FlowLayout {
+                timeChip
+                noteChip
+            }
+        }.card()
+        timeAndNote
+    }
+
+    @ViewBuilder private var basalFields: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                bigField($form.basalUnits, "IE", .basal, label: "Basal in IE")
+                Stepper("Basal", onIncrement: { stepBasal(0.5) }, onDecrement: { stepBasal(-0.5) }).labelsHidden()
+            }
+            FlowLayout {
+                timeChip
+                noteChip
+            }
+        }.card()
+        timeAndNote
+    }
+
+    private func stepBasal(_ change: Double) {
+        form.basalUnits = model.units.number(max(0, (EntryForm.number(form.basalUnits) ?? 0) + change))
     }
 
     // MARK: Server
@@ -299,57 +442,98 @@ struct DoseHelpView: View {
     @Environment(AppModel.self) private var model
     @Binding var form: EntryForm
     let dose: Dose
+    @State private var showBasis = false
 
     var body: some View {
+        if let slider = dose.slider { chooser(slider) } else { options }
+        ForEach(alerts, id: \.self) { Label($0, systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(.orange) }
+        if !basis.isEmpty {
+            DisclosureGroup("Berechnung", isExpanded: $showBasis) {
+                VStack(alignment: .leading, spacing: 4) { ForEach(basis, id: \.self) { Text($0) } }
+                    .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+            }.font(.subheadline)
+        }
+    }
+
+    @ViewBuilder private func chooser(_ slider: DoseSlider) -> some View {
         let units = model.units
-        if let slider = dose.slider {
-            let chosen = slider.units(form.slider)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("\(units.number(chosen)) IE").font(.largeTitle.bold()).monospacedDigit()
-                    Spacer()
-                    if let land = slider.landing(chosen) {
-                        VStack(alignment: .trailing) {
-                            Text("erwartet in 4 h").font(.caption).foregroundStyle(.secondary)
-                            Text("\(units.glucose(land[2])) \(units.glucoseUnit)").font(.headline).foregroundStyle(color(land[2]))
-                            Text("meist \(units.glucose(land[1]))–\(units.glucose(land[3]))").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
+        let zero = form.slider?.zero == true
+        let typed = form.slider?.follow == false
+        let chosen = typed ? form.insulinUnits : slider.units(form.slider)
+        let split = zero ? nil : slider.firstPart(chosen)
+        // Typed units with a split are the part given now; where the whole lands is then unknown.
+        let land = form.insulin.isEmpty || (typed && split != nil) ? nil : slider.landing(chosen)
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(form.insulin.isEmpty ? "–" : units.number(chosen)).font(.system(size: 44, weight: .bold, design: .rounded))
+                        .monospacedDigit().contentTransition(.numericText())
+                    Text("IE").font(.title2).foregroundStyle(.secondary)
                 }
-                if let first = slider.firstPart(chosen), form.slider?.zero != true {
-                    Text("jetzt \(units.number(first)) + \(units.number(chosen - first)) IE" + (slider.laterAt.map { " um \(Day.clock($0))" } ?? ""))
-                }
-                if slider.maxUnits.value > slider.minUnits.value {
-                    Slider(
-                        value: Binding(get: { slider.units(form.slider, clamp: true) }, set: { form.slide(to: $0) }),
-                        in: slider.minUnits.value...slider.maxUnits.value, step: 0.5
-                    ) { Text("Insulin in IE") } minimumValueLabel: {
-                        Text(units.number(slider.minUnits.value))
-                    } maximumValueLabel: { Text(units.number(slider.maxUnits.value)) }
-                }
-                HStack {
-                    Text("empfohlen \(units.number(slider.recommendedUnits.value)) IE").font(.footnote)
-                    Spacer()
-                    Button(form.slider?.zero == true ? "Zur Empfehlung" : "Kein Insulin") { form.toggleZero() }
-                        .buttonStyle(.bordered).controlSize(.small)
+                if typed { Text("eigene Eingabe").font(.footnote).foregroundStyle(.secondary) }
+                else if let split {
+                    Text("jetzt \(units.number(split)) IE · \(units.number(chosen - split)) IE \(slider.laterAt.map { "um \(Day.clock($0))" } ?? "später")")
+                        .font(.subheadline.bold())
                 }
             }
-        } else {
-            ForEach(dose.options ?? []) { option in
-                Button { form.choose(option) } label: {
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(Self.names[option.variant] ?? option.variant)
-                            Text(note(option)).font(.footnote).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Text("\(units.number(option.units.value, digits: 2)) IE").font(.headline)
-                        Image(systemName: form.doseChoice == option.variant ? "checkmark.circle.fill" : "circle")
-                    }.contentShape(.rect)
-                }.buttonStyle(.plain).disabled(!option.savable)
+            Spacer()
+            if let land {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("in 4 h").font(.caption).foregroundStyle(.secondary)
+                    Text("≈ \(units.glucose(land[2]))").font(.title2.bold()).monospacedDigit().foregroundStyle(color(land[2]))
+                    Text("meist \(units.glucose(land[1]))–\(units.glucose(land[3]))").font(.caption).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
             }
         }
-        ForEach(basis, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary) }
+        if let land { CorridorBar(land: land) }
+        if slider.maxUnits.value > slider.minUnits.value {
+            HStack(spacing: 12) {
+                step("Weniger", "minus", to: chosen - 0.5, off: chosen <= slider.minUnits.value)
+                Slider(
+                    value: Binding(
+                        get: { zero ? slider.recommendedUnits.value : slider.units(form.slider, clamp: true) }, set: { form.slide(to: $0) }),
+                    in: slider.minUnits.value...slider.maxUnits.value, step: 0.5
+                ) { Text("Insulin in IE") }
+                .opacity(zero ? 0.4 : 1)
+                step("Mehr", "plus", to: chosen + 0.5, off: chosen >= slider.maxUnits.value)
+            }
+            .sensoryFeedback(.selection, trigger: chosen)
+        }
+        FlowLayout {
+            Button("Empfohlen \(units.number(slider.recommendedUnits.value)) IE") { form.useRecommendation() }
+                .chip(on: !typed && chosen == slider.recommendedUnits.value)
+            if zero || slider.recommendedUnits.value > 0 {
+                Button("0 IE") { form.toggleZero() }.chip(on: zero).accessibilityLabel("Kein Insulin")
+            }
+        }
+    }
+
+    private func step(_ title: String, _ symbol: String, to units: Double, off: Bool) -> some View {
+        Button { form.slide(to: units) } label: { Image(systemName: symbol).font(.headline).frame(width: 26, height: 26) }
+            .accessibilityLabel(title)
+            .buttonStyle(.bordered).buttonBorderShape(.circle).disabled(off)
+    }
+
+    private var options: some View {
+        let units = model.units
+        return ForEach(dose.options ?? []) { option in
+            let on = form.doseChoice == option.variant
+            Button { form.choose(option) } label: {
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text(Self.names[option.variant] ?? option.variant).font(.headline)
+                        Text(note(option)).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text("\(units.number(option.units.value, digits: 2)) IE").font(.title2.bold()).monospacedDigit()
+                    Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Color.accentColor : .secondary)
+                }
+                .padding(12).background(on ? Color.accentColor.opacity(0.14) : Color.secondary.opacity(0.1), in: .rect(cornerRadius: 16))
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain).disabled(!option.savable).sensoryFeedback(.selection, trigger: on)
+        }
     }
 
     private static let names = ["normal": "Normal", "cautious": "Vorsichtig", "carbs": "Nur KH", "split": "2. Teil"]
@@ -368,6 +552,23 @@ struct DoseHelpView: View {
         (option.fromForecast == true && option.units.value <= 0 ? "laut Prognose nicht nötig, " : "")
             + "geplant \(model.units.number(option.plannedUnits?.value ?? 0)) IE"
             + (option.dueAt.map { " um \(Day.clock($0))" } ?? "") + SplitText.state(option.state, option.latestAt)
+    }
+
+    /// What changes how the dose is to be read stays in sight.
+    private var alerts: [String] {
+        let units = model.units
+        var lines: [String] = []
+        if dose.glucoseFresh != true {
+            lines.append(dose.glucoseAt.map { "BZ von \(Day.clock($0)) ist veraltet und nicht eingerechnet" } ?? "Kein aktueller BZ eingerechnet")
+        }
+        if dose.slider != nil, let part = dose.options?.first(where: { $0.variant == "split" }) { lines.append("2. Teil: " + secondPart(part)) }
+        if (dose.carbsG?.value ?? 0) > 0, let plan = dose.splitPlan {
+            lines.append(plan.withPart
+                ? "Deckt den 2. Teil mit ab"
+                : "Nur für diese KH, der 2. Teil bleibt offen (\(units.number(plan.units.value)) IE um \(Day.clock(plan.dueAt)))")
+        }
+        if let reason = dose.reason { lines.append(reason) }
+        return lines
     }
 
     /// What the suggestion rests on, as the web page lists it.
@@ -389,12 +590,6 @@ struct DoseHelpView: View {
                 ? "Median deiner \(dose.breakfastFactorCount ?? 0) Frühstücke der letzten \(dose.breakfastFactorDays ?? 0) Tage" : "aus Nightscout"
             lines.append("Faktor \(units.factor(factor.value)) \(units.factorUnit) · \(source), bis die Automatik \(dose.autoFactorMinMeals ?? 0) Mahlzeiten hat")
         }
-        if dose.slider != nil, let part = dose.options?.first(where: { $0.variant == "split" }) { lines.append("2. Teil: " + secondPart(part)) }
-        if withCarbs, let plan = dose.splitPlan {
-            lines.append(plan.withPart
-                ? "Mit 2. Teil: Die Korrektur aus der Prognose deckt ihn ab."
-                : "Nur für diese KH. Der 2. Teil bleibt offen (geplant \(units.number(plan.units.value)) IE um \(Day.clock(plan.dueAt))).")
-        }
         if let sport = dose.activityChangeMgdl, sport.value != 0 { lines.append("Sport \(units.change(sport.value))" + insulin(dose.activityUnits)) }
         if let drift = dose.basalDrift, abs(drift.mgdl.value) >= 1 {
             lines.append("Basal-Drift in \(units.number(drift.minutes.value / 60, digits: 0)) h \(units.change(drift.mgdl.value))" + insulin(drift.units))
@@ -407,7 +602,31 @@ struct DoseHelpView: View {
                 lines.append("Wirkt noch −\(units.glucose(lowering)) / +\(units.glucose(raising)) · eingerechnet")
             }
         }
-        if let reason = dose.reason { lines.append(reason) }
         return lines
+    }
+}
+
+/// Where glucose likely ends for the chosen dose: dark every second case, light 8 of 10, against the target zone.
+struct CorridorBar: View {
+    @Environment(AppModel.self) private var model
+    let land: [Double]
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let x = { (value: Double) in max(0, min(1, (value - 40) / 240)) * width }
+            let span = { (from: Double, to: Double, color: Color) in
+                Capsule().fill(color).frame(width: max(2, x(to) - x(from))).offset(x: x(from))
+            }
+            ZStack(alignment: .leading) {
+                Rectangle().fill(.secondary.opacity(0.12))
+                Rectangle().fill(.red.opacity(0.25)).frame(width: x(model.settings?.settings.lowLimitMgdl.value ?? 70))
+                Rectangle().fill(.green.opacity(0.25)).frame(width: x(160) - x(90)).offset(x: x(90))
+                span(land[0], land[4], .primary.opacity(0.2)).frame(height: 8)
+                span(land[1], land[3], .primary.opacity(0.4)).frame(height: 8)
+                Capsule().fill(.primary).frame(width: 4).offset(x: x(land[2]) - 2)
+            }
+        }
+        .frame(height: 20).clipShape(.rect(cornerRadius: 6)).accessibilityHidden(true)
     }
 }

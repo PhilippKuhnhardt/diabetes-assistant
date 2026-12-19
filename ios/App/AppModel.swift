@@ -5,8 +5,14 @@ import Observation
 enum AppTab: Hashable { case today, history, analysis, more }
 extension EntryKind: @retroactive Identifiable { public var id: String { rawValue } }
 
-struct Notice {
+/// What the entry sheet opens with: the carb field, the meal chat or the dose for what was already eaten.
+enum EntryStart { case carbs, chat, dose }
+
+struct Notice: Identifiable {
+    let id = UUID()
     let text: String
+    /// Needs a look, so it waits for a tap instead of fading.
+    var warning = false
     var undo: (@MainActor () async -> Void)?
 }
 
@@ -36,12 +42,18 @@ final class AppModel {
     var tab = AppTab.today
     var historyDay: String?
     var entryKind: EntryKind?
-    /// The entry sheet opens with the meal chat on top.
-    var entryWithChat = false
+    private(set) var entryStart = EntryStart.carbs
+    var quickAdd = false
     let chat = MealChat()
     let health = Health()
     var editing: EditTarget?
+    /// "Nachspritzen" on an entry's card: the form opens once the card is gone.
+    var doseAfterEdit = false
+    /// Asked once more before it is deleted.
+    var deleting: EditTarget?
     var notice: Notice?
+    /// A confirmation that fades by itself, with undo.
+    var toast: Notice?
     /// Shown once the entry sheet is gone: an alert cannot open under a sheet.
     private var savedNotice: Notice?
 
@@ -117,6 +129,9 @@ final class AppModel {
         onBoard = nil
         entryKind = nil
         editing = nil
+        deleting = nil
+        quickAdd = false
+        toast = nil
         chat.stop()
     }
 
@@ -179,7 +194,7 @@ final class AppModel {
 
     /// Sport entered from Apple Health shows once, with undo. An alert cannot open over a sheet, so it waits.
     private func showWorkouts() {
-        guard notice == nil, entryKind == nil, editing == nil else { return }
+        guard notice == nil, entryKind == nil, editing == nil, deleting == nil, !quickAdd else { return }
         let entered = health.takeUnseen()
         guard !entered.isEmpty else { return }
         notice = Notice(text: "Sport aus Apple Health eingetragen:\n" + entered.map(\.text).joined(separator: "\n")) { [self] in
@@ -208,7 +223,7 @@ final class AppModel {
                 }
             } else {
                 let saved: EntrySaved = try await call { try await $0.post(form.savePath, .object(body)) }
-                report(describe(saved, carbs: form.carbGrams)) { [self] in await undo(saved) }
+                report(describe(saved, carbs: form.carbGrams), warning: saved.basalError != nil) { [self] in await undo(saved) }
             }
         } catch let error as APIError where error.noAnswer {
             let entry = UnsentEntry(path: form.savePath, payload: body)
@@ -219,7 +234,7 @@ final class AppModel {
             }
             unsent = unsent.filter { $0.id != entry.id } + [entry]
             savedNotice = Notice(
-                text: "\(message(error)). Der Eintrag ist vielleicht nicht gespeichert. Er bleibt auf dem Gerät, bis du ihn unter „Heute“ sendest.")
+                text: "\(message(error)). Der Eintrag ist vielleicht nicht gespeichert. Er bleibt auf dem Gerät, bis du ihn unter „Heute“ sendest.", warning: true)
             Task { await refresh() }
             return
         }
@@ -227,14 +242,20 @@ final class AppModel {
         Task { await changed() }
     }
 
+    func enter(_ kind: EntryKind, start: EntryStart = .carbs) {
+        toast = nil
+        entryStart = start
+        entryKind = kind
+    }
+
     func entryClosed() {
-        entryWithChat = false
-        if let savedNotice { notice = savedNotice }
+        entryStart = .carbs
+        if let savedNotice { if savedNotice.warning { notice = savedNotice } else { toast = savedNotice } }
         savedNotice = nil
     }
 
-    private func report(_ text: String, undo: @escaping @MainActor () async -> Void) {
-        savedNotice = Notice(text: text, undo: undo)
+    private func report(_ text: String, warning: Bool = false, undo: @escaping @MainActor () async -> Void) {
+        savedNotice = Notice(text: text, warning: warning, undo: undo)
     }
 
     private func describe(_ saved: EntrySaved, carbs: Double) -> String {
@@ -271,11 +292,25 @@ final class AppModel {
         await changed()
     }
 
+    func delete(_ target: EditTarget) async {
+        do {
+            try await call { try await Self.delete(target, $0) }
+            toast = Notice(text: "Eintrag gelöscht")
+        } catch { notice = Notice(text: "Löschen hat nicht geklappt: \(message(error))") }
+        await changed()
+    }
+
+    static func delete(_ target: EditTarget, _ api: API) async throws {
+        if target.item.kind == "basal" { try await api.send("/api/basal/delete", ["id": .string(target.id)]) } else {
+            try await api.send("/api/treatment/delete", ["id": .string(target.id), "day": .string(target.day.day)])
+        }
+    }
+
     func resend(_ entry: UnsentEntry) async {
         do {
             try await call { try await $0.send(entry.path, entry.resend) }
             dropUnsent(entry.id)
-            notice = Notice(text: "Eintrag gespeichert")
+            toast = Notice(text: "Eintrag gespeichert")
             await changed()
         } catch { notice = Notice(text: message(error)) }
     }
@@ -304,6 +339,13 @@ enum Day {
     static func shift(_ day: String, by days: Int) -> String {
         text(date(day).addingTimeInterval(Double(days) * 86400), zone: .gmt)
     }
+    /// Days since Monday.
+    static func weekday(_ day: String) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return (calendar.component(.weekday, from: date(day)) + 5) % 7
+    }
+    static func monday(_ day: String) -> String { shift(day, by: -weekday(day)) }
     static func title(_ day: String) -> String {
         var style = Date.FormatStyle.dateTime.weekday(.wide).day().month(.wide)
         style.timeZone = .gmt

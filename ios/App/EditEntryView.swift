@@ -21,6 +21,9 @@ struct EditEntryView: View {
     @State private var sportKind = "jogging"
     @State private var busy = false
     @State private var confirmDelete = false
+    @State private var confirmClose = false
+    @State private var opened: JSONValue?
+    private var changed: Bool { item.editable && opened != nil && opened != payload }
     @State private var error: String?
     /// An edited basal dose is stored as a new one; the same id keeps a retry from storing it twice.
     @State private var basalID = UUID().uuidString.lowercased()
@@ -47,6 +50,15 @@ struct EditEntryView: View {
                     fields
                 }
                 if let error { Text(error).foregroundStyle(.red) }
+                // Changes are saved first, so the dose help counts the carbs as they are on the server.
+                if food && target.day.day == model.todayDay && !changed {
+                    Section {
+                        Button((item.insulin?.value ?? 0) > 0 ? "Nachspritzen" : "Jetzt spritzen", systemImage: "syringe") {
+                            model.doseAfterEdit = true
+                            dismiss()
+                        }
+                    }
+                }
                 Section { Button("Eintrag löschen", role: .destructive) { confirmDelete = true } }
             }
             .disabled(busy)
@@ -54,7 +66,7 @@ struct EditEntryView: View {
             .inlineTitle()
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Schließen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Schließen", systemImage: "xmark") { if changed { confirmClose = true } else { dismiss() } } }
                 if item.editable {
                     ToolbarItem(placement: .confirmationAction) { Button("Speichern", action: save).disabled(busy || !valid) }
                 }
@@ -62,6 +74,10 @@ struct EditEntryView: View {
             .confirmationDialog("Eintrag wirklich löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Löschen", role: .destructive, action: remove)
             }
+            .confirmationDialog("Änderungen verwerfen?", isPresented: $confirmClose, titleVisibility: .visible) {
+                Button("Verwerfen", role: .destructive) { dismiss() }
+            }
+            .interactiveDismissDisabled(changed || busy)
             .onAppear(perform: fill)
         }
     }
@@ -134,6 +150,7 @@ struct EditEntryView: View {
         text = item.description
         notes = item.notes
         sportKind = item.sportKind ?? "jogging"
+        opened = payload
     }
 
     private var payload: JSONValue {
@@ -171,13 +188,7 @@ struct EditEntryView: View {
 
     private func save() { run { let _: EntryEdited = try await $0.post("/api/entry/edit", payload) } }
 
-    private func remove() {
-        run {
-            if item.kind == "basal" { try await $0.send("/api/basal/delete", ["id": .string(item.id)]) } else {
-                try await $0.send("/api/treatment/delete", ["id": .string(item.id), "day": .string(target.day.day)])
-            }
-        }
-    }
+    private func remove() { run { try await AppModel.delete(target, $0) } }
 
     private func run(_ action: @escaping @MainActor (API) async throws -> Void) {
         busy = true

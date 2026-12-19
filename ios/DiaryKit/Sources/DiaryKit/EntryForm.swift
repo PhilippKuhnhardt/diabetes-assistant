@@ -164,6 +164,14 @@ public struct EntryForm: Sendable {
         settle()
     }
 
+    /// Hands the dose back to the help, after a drag, "0" or own units.
+    public mutating func useRecommendation() {
+        slider = nil
+        doseChoice = nil
+        if dose?.slider == nil { insulin = "" }
+        settle()
+    }
+
     public mutating func choose(_ option: DoseOption) {
         guard option.savable else { return }
         doseChoice = option.variant

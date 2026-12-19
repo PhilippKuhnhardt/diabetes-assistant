@@ -20,6 +20,8 @@ struct DiaryApp: App {
 
 struct MainView: View {
     @Environment(AppModel.self) private var model
+    /// Opened once the tiles are gone: one sheet cannot replace another.
+    @State private var picked: (kind: EntryKind, start: EntryStart)?
 
     var body: some View {
         @Bindable var model = model
@@ -31,8 +33,24 @@ struct MainView: View {
             Tab("Mehr", systemImage: "ellipsis", value: AppTab.more) { MoreView() }
         }
         .glucoseAccessory()
+        .toast($model.toast)
+        .sheet(isPresented: $model.quickAdd, onDismiss: { picked.map { model.enter($0.kind, start: $0.start) }; picked = nil }) {
+            QuickAddView { picked = (kind: $0, start: $1) }
+        }
         .sheet(item: $model.entryKind, onDismiss: model.entryClosed) { EntryView(kind: $0) }
-        .sheet(item: $model.editing) { EditEntryView(target: $0) }
+        .sheet(item: $model.editing, onDismiss: {
+            if model.doseAfterEdit { model.enter(.meal, start: .dose) }
+            model.doseAfterEdit = false
+        }) { EditEntryView(target: $0) }
+        .confirmationDialog(
+            "Eintrag wirklich löschen?",
+            isPresented: Binding(get: { model.deleting != nil }, set: { if !$0 { model.deleting = nil } }),
+            titleVisibility: .visible, presenting: model.deleting
+        ) { target in
+            Button("Löschen", role: .destructive) { Task { await model.delete(target) } }
+        } message: { target in
+            Text("\(Day.clock(target.item.at)) \(target.item.title(in: target.day, model: model)), \(target.item.amounts(model.units))")
+        }
         .alert(
             "Hinweis", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })
         ) {

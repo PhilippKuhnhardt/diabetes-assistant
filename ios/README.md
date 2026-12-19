@@ -15,6 +15,11 @@ cd ios && xcodegen        # again after adding a file
 open DiabetesDiary.xcodeproj
 ```
 
+The screens follow iOS, not the web page: "Eintragen" above the tab bar opens four tiles, the entry form starts with the
+number pad, marks are chips, the dose has a slider with steps, "Berechnung" unfolds what it rests on, and a saved entry
+shows a fading confirmation with undo. What needs a look (nothing saved, an old glucose value, an open second part) is
+never folded away or faded. "Verlauf" swipes week by week; an entry is deleted by swiping, after a question.
+
 Tests run on the Mac without a simulator. With a server they also decode its real answers:
 
 ```bash

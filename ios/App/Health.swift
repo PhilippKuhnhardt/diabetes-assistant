@@ -203,7 +203,7 @@ struct HealthSettingsView: View {
                 Toggle("Trainings automatisch eintragen", isOn: Binding(
                     get: { health.rules.on }, set: { on in Task { await health.turn(on: on, model) } }))
             } footer: {
-                Text(health.status ?? "Strong wird als Gym eingetragen, Laufen als Joggen, Radfahren als leichtes Cardio und Slopes als Ski. Sport, den du schon eingetragen hast, kommt nicht doppelt dazu.")
+                Text(health.status ?? "Strong → Gym, Laufen → Joggen, Radfahren → leichtes Cardio, Slopes → Ski")
             }
             Section {
                 Button { Task { await health.export() } } label: {

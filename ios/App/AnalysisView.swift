@@ -114,7 +114,7 @@ struct MoreView: View {
                 if let url = URL(string: model.serverAddress) {
                     Section {
                         Link("Einstellungen in der WebApp öffnen", destination: url.appending(queryItems: [URLQueryItem(name: "view", value: "settings")]))
-                    } footer: { Text("Modell, Profil, Orte, Urlaub und Benachrichtigungen änderst du vorerst dort.") }
+                    }
                 }
                 Button("Abmelden", role: .destructive) { confirm = true }
             }
