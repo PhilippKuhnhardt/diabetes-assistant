@@ -10,7 +10,9 @@
 //! (`HOLD_RISE_MINUTES`, the hour from which the second part may be due early) the dose covers the new carbs
 //! only (a dessert) and the forecast's rise stays with the second part, which is not due yet; later the dose
 //! takes the forecast's rise, i.e. the second part, along. Such a dose is saved with `SECOND_PART_MARKER`
-//! and closes the plan; a dose for the carbs only leaves it open.
+//! and closes the plan; a dose for the carbs only leaves it open. Insulin entered without carbs stays such a
+//! dose when it completed a food entry (entry.rs MERGE_MINUTES): on 2026-12-19 the 5 IE injected as second part
+//! went into a glass of wine eaten at the same time, and the plan stayed open for three hours.
 //!
 //! When the second part fits best follows the glucose course: 60 to 105 min after the meal, glucose from
 //! 180 mg/dL rising by 15 mg/dL per 15 min or more means the carbs act faster or were more, so it is due
@@ -25,6 +27,7 @@
 //! under 5 IE, raised to 6.5 IE 2026-11-17, setting `split_min_units`).
 
 use crate::dosing::half_units;
+use crate::episodes::merge_re;
 use crate::glucose::current_status;
 use crate::model::{Instant, Reading, Settings, Treatment};
 use chrono::Duration;
@@ -122,12 +125,15 @@ pub fn open_plan(treatments: &[Treatment], now: Instant) -> Option<Plan> {
     if now > due + Duration::hours(OPEN_AFTER_DUE_HOURS) {
         return None;
     }
-    // A dose with carbs covers those carbs only, so the second part stays open, unless it took it along.
+    // A dose with carbs covers those carbs only, so the second part stays open, unless it took it along or
+    // was entered without carbs and only completed a food entry.
     let injected = treatments.iter().any(|item| {
         meal.at + Duration::minutes(FIRST_PART_MINUTES) < item.at
             && item.at <= now
             && item.has_rapid_dose()
-            && (item.carbs <= Decimal::ZERO || item.notes.contains(SECOND_PART_MARKER))
+            && (item.carbs <= Decimal::ZERO
+                || item.notes.contains(SECOND_PART_MARKER)
+                || merge_re().is_match(&item.notes))
     });
     if injected {
         return None;

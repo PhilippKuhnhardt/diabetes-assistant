@@ -154,6 +154,23 @@ fn a_dose_with_carbs_that_took_the_second_part_along_closes_the_plan() {
 }
 
 #[test]
+fn insulin_entered_without_carbs_closes_the_plan_even_when_it_completed_a_food_entry() {
+    let mut wine = snack("13:00", 3, "5");
+    merge(
+        &mut wine,
+        json!({"notes": "[DA2:snack] [DAM:00000000-0000-4000-8000-000000000001]"}),
+    );
+    let treatments = json!([split_meal("12:00"), wine]);
+    assert!(
+        call(
+            "split.open_plan",
+            json!({"treatments": treatments, "now": at("13:30")})
+        )
+        .is_null()
+    );
+}
+
+#[test]
 fn a_plan_expires_three_hours_after_it_was_due() {
     let treatments = json!([split_meal("08:00")]);
     assert!(
