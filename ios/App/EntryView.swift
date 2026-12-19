@@ -309,7 +309,9 @@ struct EntryView: View {
             else if loading { ProgressView().frame(maxWidth: .infinity) }
             if insulinOpen {
                 HStack {
-                    amount("Eigene IE", Binding(get: { form.insulin }, set: { form.type(insulin: $0) }), "IE", .insulin)
+                    amount("Eigene IE", Binding(
+                        get: { form.insulin.replacing(".", with: ",") }, set: { form.type(insulin: $0.replacing(",", with: ".")) }
+                    ), "IE", .insulin)
                     if form.dose != nil {
                         Button("Zurück zum Vorschlag", systemImage: "arrow.uturn.backward") {
                             focus = nil
@@ -466,7 +468,7 @@ struct DoseHelpView: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(form.insulin.isEmpty ? "–" : units.number(chosen)).font(.system(size: 44, weight: .bold, design: .rounded))
+                    Text(form.insulin.isEmpty ? "–" : units.number(chosen, digits: typed ? 2 : 1)).font(.system(size: 44, weight: .bold, design: .rounded))
                         .monospacedDigit().contentTransition(.numericText())
                     Text("IE").font(.title2).foregroundStyle(.secondary)
                 }

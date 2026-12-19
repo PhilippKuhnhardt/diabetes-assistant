@@ -13,11 +13,15 @@ struct HistoryView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                if let error { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
-                if let payload, payload.day == day { content(payload) } else if error == nil { ProgressView().frame(maxWidth: .infinity) }
+            // Above the list, not a bar over it: iOS 26 blurs the list's edge over a bar that scrolls itself.
+            VStack(spacing: 0) {
+                weekStrip
+                List {
+                    if let error { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
+                    if let payload, payload.day == day { content(payload) } else if error == nil { ProgressView().frame(maxWidth: .infinity) }
+                }
             }
-            .safeAreaBar(edge: .top, spacing: 0) { weekStrip }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle(day.isEmpty ? "Verlauf" : Day.title(day))
             .inlineTitle()
             .toolbar {

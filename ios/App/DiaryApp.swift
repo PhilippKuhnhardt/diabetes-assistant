@@ -34,6 +34,11 @@ struct MainView: View {
         }
         .glucoseAccessory()
         .toast($model.toast)
+        // A tapped number is marked whole: typing replaces a filled-in dose instead of adding digits to it.
+        .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
+            guard let field = note.object as? UITextField, field.keyboardType == .decimalPad else { return }
+            Task { field.selectAll(nil) }
+        }
         .sheet(isPresented: $model.quickAdd, onDismiss: { picked.map { model.enter($0.kind, start: $0.start) }; picked = nil }) {
             QuickAddView { picked = (kind: $0, start: $1) }
         }
