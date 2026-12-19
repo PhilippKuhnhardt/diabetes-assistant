@@ -1,0 +1,414 @@
+import Foundation
+
+// The server's answers as the app reads them (web/api.ts and web/core-types.ts are the reference).
+// Only the fields the app shows are listed.
+
+public enum MealKind: String, Codable, Sendable { case breakfast, lunch, dinner }
+public enum Certainty: String, Codable, Sendable, CaseIterable { case unsure, known, weighed }
+public enum FatLevel: String, Codable, Sendable, CaseIterable { case none, normal, fat }
+
+public struct Named: Codable, Hashable, Sendable, Identifiable {
+    public let id: Int
+    public let name: String
+}
+
+public struct CurrentGlucose: Codable, Sendable {
+    public let glucoseMgdl: Num?
+    public let glucoseAt: Date?
+    public let fresh: Bool
+    public let status: String
+    public let trendDirection: String?
+    public let trendDeltaMgdl: Num?
+    public let trendMinutes: Num?
+}
+
+public struct SettingsView: Codable, Sendable {
+    public let version: Int
+    public let connected: Bool
+    public let settings: Settings
+    public let travel: Travel
+}
+
+/// The zone the app calculates with right now.
+public struct Travel: Codable, Sendable { public let current: String }
+
+public struct Settings: Codable, Sendable {
+    public let timezone: String
+    public let glucoseUnit: String
+    public let carbUnit: String
+    public let lowLimitMgdl: Num
+    public let highLimitMgdl: Num
+    public let basalDefaultUnits: Num
+    // Keys are sport kinds, so they are read as sent (see `SportKinds`).
+    public let sportEffectsMgdl: [String: Num]
+    public let sportDurationsMinutes: [String: Num]
+    public let sportCustom: [String: String]
+    public let sportHidden: [String]
+}
+
+// MARK: The day
+
+public struct DayPayload: Codable, Sendable {
+    public let day: String
+    public let connected: Bool
+    public let dayStart: Date
+    public let dayEnd: Date
+    public let dayType: String?
+    public let vacation: Bool
+    public let review: DayReview
+    public let syncError: String?
+    public let profileSyncError: String?
+    public let meals: [DayMeal]
+    public let timeline: [TimelineItem]
+    public let basal: [BasalRow]
+    public let entries: [GlucosePoint]
+    public let targetBands: [TargetBand]
+    public let placeOptions: [Named]
+    public let dishOptions: [Named]
+}
+
+public struct DayReview: Codable, Sendable {
+    public let total: Int?
+    public let unchecked: Int?
+    public let checkable: Bool?
+    public let done: Bool?
+}
+
+public struct GlucosePoint: Codable, Hashable, Sendable {
+    public let at: Date
+    public let sgv: Num
+    public let tone: String
+}
+
+public struct TargetBand: Codable, Hashable, Sendable {
+    public let from: Date
+    public let to: Date
+    public let lowMgdl: Num
+    public let highMgdl: Num
+}
+
+public struct BasalRow: Codable, Sendable, Identifiable {
+    public let id: String
+    public let at: Date
+    public let units: Num
+}
+
+public struct DayMeal: Codable, Sendable, Identifiable {
+    public let id: String
+    public let sourceId: String
+    public let at: Date
+    public let meal: MealKind
+    public let notes: String
+    public let review: MealReview
+    public let calculation: MealCalculation
+    public let dish: Named?
+    public let excluded: Bool
+    public let window: MealWindow
+    public let vacation: Bool
+}
+
+public struct MealReview: Codable, Sendable {
+    public let open: [String]
+    public let excludable: Bool
+    public let checked: Bool?
+    public let checkable: Bool?
+}
+
+/// The meal's factor, or only the reason why there is none.
+public struct MealCalculation: Codable, Sendable {
+    public let factorUnitsPerKe: Num?
+    public let reason: String?
+    public let carbsTotal: Num?
+    public let rapidUnitsInWindow: Num?
+    public let deltaMgdl: Num?
+}
+
+public struct MealWindow: Codable, Sendable {
+    public let start: Date
+    public let end: Date
+    public let manual: Bool
+}
+
+public struct TimelineItem: Codable, Sendable, Identifiable {
+    public let id: String
+    public let at: Date
+    public let kind: String
+    public let carbs: Num?
+    public let insulin: Num?
+    public let basalUnits: Num?
+    public let durationMinutes: Num?
+    public let sportKind: String?
+    public let notes: String
+    public let carbsCertainty: Certainty?
+    public let fatProtein: Bool
+    public let fast: Bool
+    public let place: Named?
+    public let dish: Named?
+    public let eventId: String?
+    public let fpeLevel: FatLevel?
+    public let description: String
+    public let glucoseMgdl: Num?
+    public let mealId: String?
+    public let sportEffectMgdl: Num?
+    public let sportEffectCustom: Bool?
+    public let sportMinutes: Num?
+    public let sportMinutesCustom: Bool?
+
+    /// Blood glucose readings can only be deleted, entries of other tools only be read.
+    public var editable: Bool { kind != "other" && kind != "finger" }
+}
+
+public struct WeekView: Codable, Sendable {
+    public let date: String
+    public let today: String
+    public let week: Int
+    public let days: [WeekDay]
+}
+
+public struct WeekDay: Codable, Sendable, Identifiable {
+    public let day: String
+    public let future: Bool
+    public let meals: Int?
+    public let tasks: Int?
+    public let done: Bool?
+    public var id: String { day }
+}
+
+public struct PendingReview: Codable, Sendable { public let days: [String] }
+
+// MARK: The entry form
+
+public struct EntryPreview: Codable, Sendable {
+    public let day: String
+    public let assignment: Assignment?
+    public let basalUnits: Num
+    public let dayType: DayTypeView?
+    public let split: SplitChip?
+    public let place: PlaceRow?
+    public let onBoard: OnBoard?
+    public let dose: Dose
+    public let merge: Merge?
+}
+
+public struct Assignment: Codable, Sendable {
+    public let meal: MealKind?
+    public let at: Date?
+    public let ownMeal: MealKind
+    public let snack: Bool
+    public let ownMealTaken: Bool
+    public let close: CloseView?
+}
+
+public struct CloseView: Codable, Sendable {
+    public let meal: MealKind
+    public let at: Date
+    public let end: Date
+    public let active: Bool
+}
+
+public struct DayTypeView: Codable, Sendable { public let value: String? }
+
+public struct SplitChip: Codable, Sendable {
+    public let firstPercent: Num
+    public let active: Bool
+    public let dueAt: Date
+}
+
+public struct PlaceRow: Codable, Sendable {
+    public struct Option: Codable, Sendable, Identifiable {
+        public let id: Int
+        public let name: String
+        public let quick: Bool
+    }
+    public let options: [Option]
+    public let placeId: Int?
+}
+
+public struct Merge: Codable, Sendable {
+    public let id: String
+    public let at: Date
+    public let carbs: Num
+}
+
+/// The dose help, or (`message`) why there is none.
+public struct Dose: Codable, Sendable {
+    public let message: String?
+    public let options: [DoseOption]?
+    public let slider: DoseSlider?
+    public let check: String?
+    public let carbsG: Num?
+    public let glucoseMgdl: Num?
+    public let glucoseAt: Date?
+    public let glucoseFresh: Bool?
+    public let glucoseSource: String?
+    public let unitsPerKe: Num?
+    public let autoUnitsPerKe: Num?
+    public let autoFactorCount: Int?
+    public let autoFactorMinMeals: Int?
+    public let factorSource: String?
+    public let breakfastFactorCount: Int?
+    public let breakfastFactorDays: Int?
+    public let surchargeLevels: Bool?
+    public let fingerOffer: Bool?
+    public let splitPlan: SplitPlan?
+    public let activityChangeMgdl: Num?
+    public let activityUnits: Num?
+    public let basalDrift: BasalDriftHelp?
+    public let onBoard: OnBoard?
+    public let reason: String?
+
+    public var available: Bool { options != nil }
+}
+
+public struct DoseOption: Codable, Sendable, Identifiable {
+    public let variant: String
+    public let units: Num
+    public let expectedMgdl: Num?
+    public let savable: Bool
+    public let laterUnits: Num?
+    public let laterAt: Date?
+    public let dueAt: Date?
+    public let plannedUnits: Num?
+    public let state: String?
+    public let latestAt: Date?
+    public let fromForecast: Bool?
+    public var id: String { variant }
+}
+
+public struct DoseSlider: Codable, Sendable {
+    public let minUnits: Num
+    public let maxUnits: Num
+    public let recommendedUnits: Num
+    public let normalUnits: Num
+    public let corridorMgdl: [Num]
+    public let expectedMgdl: Num?
+    public let isfMgdlPerUnit: Num?
+    public let firstPercent: Num?
+    public let laterAt: Date?
+    public let laterUnits: Num?
+}
+
+public struct BasalDriftHelp: Codable, Sendable {
+    public let minutes: Num
+    public let mgdl: Num
+    public let units: Num?
+}
+
+public struct SplitPlan: Codable, Sendable {
+    public let units: Num
+    public let dueAt: Date
+    public let state: String
+    public let latestAt: Date
+    public let withPart: Bool
+}
+
+/// What still acts ("Wirkt noch").
+public struct OnBoard: Codable, Sendable {
+    public struct Sport: Codable, Sendable {
+        public let at: Date
+        public let kind: String
+        public let remainingMgdl: Num
+    }
+    public let insulinUnits: Num
+    public let loweringMgdl: Num
+    public let loweringUntil: Date?
+    public let raisingMgdl: Num
+    public let raisingUntil: Date?
+    public let carbsMgdl: Num
+    public let surchargeMgdl: Num
+    public let driftMgdl: Num
+    public let carbsRemainingG: Num
+    public let expectedMgdl: Num?
+    public let expectedLowMgdl: Num?
+    public let expectedHighMgdl: Num?
+    public let expectedAt: Date?
+    public let freshMealAt: Date?
+    public let sports: [Sport]
+    public let splitPlan: SplitPlan?
+}
+
+public struct EntrySaved: Codable, Sendable {
+    public struct Merged: Codable, Sendable {
+        public let id: String
+        public let at: Date
+        public let carbs: Num
+    }
+    public let day: String
+    public let kind: String
+    public let eventId: String
+    public let id: String?
+    public let merged: Merged?
+    public let splitUnits: Num?
+    public let insulin: Num
+    public let basal: BasalSaved?
+    public let basalError: String?
+    public let dayView: DayPayload
+}
+
+public struct BasalSaved: Codable, Sendable {
+    public let id: String
+    public let day: String?
+    public let nightscoutSynced: Bool
+}
+
+public struct EntryEdited: Codable, Sendable {
+    public let day: String
+    public let dayView: DayPayload?
+}
+
+// MARK: The analysis
+
+public struct Summary: Codable, Sendable {
+    public let days: Int
+    public let groups: [String: MealGroup]
+    public let night: NightOverview
+    public let basalDrift: DriftOverview
+    public let syncErrorDays: [String]
+}
+
+public struct MealGroup: Codable, Sendable {
+    public let validCount: Int
+    public let expectedCount: Int
+    public let medianUnitsPerKe: Num?
+    public let medianAbsDeviationMgdl: Num?
+    public let medianDeviationMgdl: Num?
+    public let suggestion: Suggestion?
+    public let calculations: [MealItem]
+}
+
+public struct Suggestion: Codable, Sendable {
+    public let autoUnitsPerKe: Num?
+    public let count: Int
+    public let minMeals: Int
+}
+
+public struct MealItem: Codable, Sendable, Identifiable {
+    public let id: String
+    public let day: String
+    public let at: Date?
+    public let unitsPerKe: Num?
+    public let expectedUnitsPerKe: Num?
+    public let carbsTotal: Num?
+    public let rapidUnitsInWindow: Num?
+    public let deviationMgdl: Num?
+    public let dish: String?
+    public let excluded: Bool
+}
+
+public struct NightOverview: Codable, Sendable {
+    public let count: Int
+    public let medianMinimumGlucose: Num?
+    public let medianDropMgdl: Num?
+    public let medianRiseMgdl: Num?
+}
+
+public struct DriftOverview: Codable, Sendable {
+    public struct Night: Codable, Sendable, Identifiable {
+        public let morning: String
+        public let rateMgdlPerHour: Num?
+        public var id: String { morning }
+    }
+    public let applied: Bool
+    public let rateMgdlPerHour: Num?
+    public let nights: [Night]
+}

@@ -1,0 +1,53 @@
+import Foundation
+import Testing
+@testable import DiaryKit
+
+/// Against tests/e2e/server.py (synthetic data); skipped unless DIARY_TEST_SERVER names it.
+private let server = ProcessInfo.processInfo.environment["DIARY_TEST_SERVER"].flatMap(URL.init)
+
+@Suite(.enabled(if: server != nil), .serialized) struct ServerTests {
+    let api = API(base: server!)
+
+    private func day(_ offset: Int = 0) -> String {
+        let style = Date.ISO8601FormatStyle(timeZone: TimeZone(identifier: "Europe/Berlin")!).year().month().day()
+        return Date.now.addingTimeInterval(Double(offset) * 86400).formatted(style)
+    }
+
+    @Test func everyAnswerDecodes() async throws {
+        let settings: SettingsView = try await api.get("/api/settings")
+        #expect(settings.settings.sportEffectsMgdl["light_cardio"] != nil)
+        let _: CurrentGlucose = try await api.get("/api/glucose/current")
+        let _: PendingReview = try await api.get("/api/review/pending")
+        let week: WeekView = try await api.get("/api/days/week", ["date": day()])
+        #expect(week.days.count == 7)
+        let summary: Summary = try await api.get("/api/summary", ["days": "7"], timeout: 120)
+        #expect(summary.groups["lunch"]?.calculations.isEmpty == false)
+        for offset in -3...0 {
+            let payload: DayPayload = try await api.get("/api/day", ["date": day(offset)])
+            #expect(payload.day == day(offset))
+        }
+    }
+
+    @Test func anEntryIsPreviewedSavedOnceAndDeleted() async throws {
+        var form = EntryForm()
+        form.carbs = "42"
+        let body = form.previewBody(day: day(), now: .now)
+        form.receive(try await api.post("/api/entry/preview", .object(body)), for: body)
+        #expect(form.dose != nil)
+        let save = JSONValue.object(form.saveBody(day: day(), now: .now))
+        let saved: EntrySaved = try await api.post("/api/entry", save)
+        let again: EntrySaved = try await api.post("/api/entry", save)
+        #expect(saved.id == again.id)
+        #expect(again.dayView.timeline.filter { $0.eventId == form.eventID }.count == 1)
+        let id = try #require(saved.id)
+        try await api.send("/api/treatment/delete", ["id": .string(id), "day": .string(saved.day)])
+        let after: DayPayload = try await api.get("/api/day", ["date": saved.day])
+        #expect(!after.timeline.contains { $0.id == id })
+    }
+
+    @Test func theServersMessageReachesTheUser() async {
+        await #expect { try await api.send("/api/entry/preview", ["day": "gestern"]) } throws: {
+            if case APIError.server(let message, _) = $0 { !message.isEmpty } else { false }
+        }
+    }
+}

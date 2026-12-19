@@ -1,0 +1,226 @@
+import Foundation
+
+public enum EntryKind: String, Codable, Sendable, CaseIterable { case meal, exercise, basal }
+
+/// The slider's position: dragged or typed (`follow` false: typed, may lie outside), or the "0" button.
+public struct SliderChoice: Equatable, Sendable {
+    public var units: Double?
+    public var follow = true
+    public var zero = false
+}
+
+extension DoseSlider {
+    /// The slider's dose: the chosen one, else the server's recommendation.
+    public func units(_ choice: SliderChoice?, clamp: Bool = false) -> Double {
+        if choice?.zero == true { return 0 }
+        let value = choice?.units ?? recommendedUnits.value
+        return clamp || choice?.follow != false ? max(minUnits.value, min(maxUnits.value, value)) : value
+    }
+
+    /// With a split the part given now; nil without one.
+    public func firstPart(_ units: Double) -> Double? {
+        if let later = laterUnits { return max(0, units - later.value) }
+        return firstPercent.map { (units * $0.value / 100 * 2 + 0.5).rounded(.down) / 2 }
+    }
+
+    /// The server's corridor moved to the chosen dose, as the web page draws it (web/ui/dose.tsx sliderLanding).
+    public func landing(_ units: Double) -> [Double]? {
+        guard let expectedMgdl, let isfMgdlPerUnit, corridorMgdl.count == 5 else { return nil }
+        let center = expectedMgdl.value + (normalUnits.value - units) * isfMgdlPerUnit.value
+        var land = corridorMgdl.map { (center + $0.value).rounded() }
+        land[2] = center.rounded()
+        return land
+    }
+}
+
+/// The entry form without its screen: what was typed, the request it makes and how the server's answer
+/// settles into it. The doses come from the server; this mirrors web/ui/entry-state.ts.
+public struct EntryForm: Sendable {
+    public var kind: EntryKind
+    /// nil while the entry is "now".
+    public var chosenTime: Date?
+    public var carbs = ""
+    public var insulin = ""
+    public var finger = ""
+    /// The finger value is typed in mmol/L; the API always gets mg/dL.
+    public var fingerInMmol = false
+    public var notes = ""
+    public var certainty: Certainty = .known
+    public var fast = false
+    public var fatLevel: FatLevel = .normal
+    public var withBasal = true
+    public var basalUnits = ""
+    public var sportKind = "jogging"
+    public var duration = ""
+    public var entryAs: String?
+    public var split: Bool?
+    public var secondPart: Bool?
+    public var closeMeal = false
+    /// A place id; `noPlace` when none was chosen on purpose.
+    public var place: Int?
+    public var noPlace = false
+    public private(set) var slider: SliderChoice?
+    public private(set) var doseChoice: String?
+    public private(set) var preview: EntryPreview?
+    /// Kept until the entry is saved, so sending it again never stores it twice.
+    public private(set) var eventID = UUID().uuidString.lowercased()
+    public private(set) var basalEventID = UUID().uuidString.lowercased()
+    private var sliderKey: JSONValue?
+
+    public init(kind: EntryKind = .meal) { self.kind = kind }
+
+    /// A typed number, with comma or point; nil when empty or no number.
+    public static func number(_ text: String) -> Double? {
+        let value = Double(text.replacing(",", with: ".").trimmingCharacters(in: .whitespaces))
+        return value.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+    }
+    /// A number as the API reads it.
+    public static func plain(_ value: Double) -> String {
+        value == value.rounded() ? String(Int(value)) : String(value)
+    }
+    private static func field(_ text: String) -> JSONValue {
+        .string(text.replacing(",", with: ".").trimmingCharacters(in: .whitespaces))
+    }
+
+    public var carbGrams: Double { kind == .meal ? Self.number(carbs) ?? 0 : 0 }
+    public var insulinUnits: Double { kind == .meal ? Self.number(insulin) ?? 0 : 0 }
+    public var fingerMgdl: Double? {
+        Self.number(finger).map { fingerInMmol ? ($0 * Units.mgdlPerMmol).rounded() : $0 }
+    }
+    public var dose: Dose? { kind == .meal && preview?.dose.available == true ? preview?.dose : nil }
+    /// The usual basal dose the server offers with an entry before breakfast ends.
+    public var basalOffer: Double { kind == .meal ? preview?.basalUnits.value ?? 0 : 0 }
+    public var selectedPlace: Int? { noPlace ? nil : place ?? preview?.place?.placeId }
+    public var canSave: Bool {
+        switch kind {
+        case .meal:
+            let readable = [carbs, insulin, finger].allSatisfy { $0.isEmpty || Self.number($0) != nil }
+            return readable && (carbGrams > 0 || insulinUnits > 0 || (Self.number(finger) ?? 0) > 0)
+        case .exercise: return (Self.number(duration) ?? 0) >= 1
+        case .basal: return (Self.number(basalUnits) ?? 0) > 0
+        }
+    }
+
+    /// The preview request; saving sends the same fields, so the server re-checks the same marks.
+    public func previewBody(day: String, now: Date) -> [String: JSONValue] {
+        let eats = carbGrams > 0
+        return [
+            "day": .string(day), "at": .string(Instant.text(chosenTime ?? now)), "mode": .string(kind.rawValue),
+            "carbs": Self.field(carbs), "as": .optional(entryAs),
+            "finger_mgdl": kind == .meal ? .optional(fingerMgdl) : .null,
+            "split": .optional(split), "second_part": eats ? .optional(secondPart) : .null,
+            "close_meal": .bool(closeMeal), "carbs_certainty": eats ? .string(certainty.rawValue) : .null,
+            "fast": .bool(eats && fast), "fpe_level": eats ? .string(fatLevel.rawValue) : .null,
+            "fat_g": .null, "protein_g": .null, "surcharge_mode": eats ? "static" : .null, "position": .null,
+            "place_id": !eats ? .null : noPlace ? "none" : .optional(selectedPlace),
+        ]
+    }
+
+    /// The answer to `body`. New input puts the slider back on the recommendation.
+    public mutating func receive(_ answer: EntryPreview, for body: [String: JSONValue]) {
+        preview = answer
+        var key = body
+        if chosenTime == nil { key["at"] = .null }
+        // The suggested place comes with the answer; only a chosen one is new input.
+        if place == nil && !noPlace { key["place_id"] = .null }
+        if sliderKey != .object(key) {
+            sliderKey = .object(key)
+            if slider?.follow != false { slider = nil }
+        }
+        settle()
+    }
+
+    /// Without a current answer no dose may look current: what the help filled in goes with it.
+    public mutating func dropPreview() {
+        preview = nil
+        if doseChoice != nil || slider?.follow != false { insulin = "" }
+        doseChoice = nil
+        if slider?.follow != false { slider = nil }
+    }
+
+    public mutating func slide(to units: Double) {
+        slider = SliderChoice(units: units)
+        doseChoice = nil
+        settle()
+    }
+
+    /// "0" beside the slider; a second tap goes back to the recommendation.
+    public mutating func toggleZero() {
+        slider = slider?.zero == true ? nil : SliderChoice(units: 0, zero: true)
+        doseChoice = nil
+        settle()
+    }
+
+    public mutating func choose(_ option: DoseOption) {
+        guard option.savable else { return }
+        doseChoice = option.variant
+        settle()
+    }
+
+    /// Own units stop the help from filling the field; an emptied field hands the dose back to it.
+    public mutating func type(insulin text: String) {
+        guard text != insulin else { return }
+        insulin = text
+        doseChoice = nil
+        if text.isEmpty { slider = nil } else {
+            let whole = dose?.slider?.firstPercent == nil ? Self.number(text) : nil
+            slider = SliderChoice(units: whole ?? slider?.units, follow: false)
+        }
+    }
+
+    private mutating func settle() {
+        guard let dose else { return }
+        if let help = dose.slider, slider?.follow != false {
+            let units = help.units(slider)
+            insulin = Self.plain(help.firstPart(units) ?? units)
+        }
+        guard let choice = doseChoice else { return }
+        if let option = dose.options?.first(where: { $0.variant == choice && $0.savable }) {
+            insulin = Self.plain(option.units.value)
+        } else {
+            doseChoice = nil
+            insulin = ""
+        }
+    }
+
+    /// The tapped dose is no longer current: it has to be chosen again.
+    public mutating func doseExpired() {
+        doseChoice = nil
+        if slider?.follow != false { insulin = "" }
+    }
+
+    public func saveBody(day: String, now: Date) -> [String: JSONValue] {
+        if kind == .basal {
+            return [
+                "at": .string(Instant.text(chosenTime ?? now)), "units": Self.field(basalUnits),
+                "event_id": .string(basalEventID), "notes": .string(notes),
+            ]
+        }
+        var body = previewBody(day: day, now: now)
+        let basal = basalOffer > 0 && withBasal
+        let option = dose?.options?.first { $0.variant == doseChoice }
+        let tapped = option.flatMap { $0.units.value == insulinUnits ? $0 : nil }
+        body["insulin"] = kind == .meal ? Self.field(insulin) : ""
+        body["with_basal"] = .bool(basal)
+        body["sport_kind"] = .string(sportKind)
+        body["sport_effect_mgdl"] = .null
+        body["sport_minutes"] = .null
+        body["duration_minutes"] = kind == .exercise ? Self.field(duration) : 0
+        body["notes"] = .string(notes)
+        body["event_id"] = .string(eventID)
+        body["basal_event_id"] = basal ? .string(basalEventID) : .null
+        body["dose_check"] = tapped == nil ? .null : .optional(dose?.check)
+        body["dose_variant"] = .optional(doseChoice)
+        body["dose_shown"] =
+            tapped.map {
+                ["units": .string(Self.plain($0.units.value)),
+                 "later_units": .optional($0.laterUnits.map { Self.plain($0.value) })]
+            } ?? .null
+        body["dose_total_units"] =
+            if kind == .meal, let help = dose?.slider, help.firstPercent != nil, slider?.follow != false {
+                .number(help.units(slider))
+            } else { .null }
+        return body
+    }
+    public var savePath: String { kind == .basal ? "/api/basal" : "/api/entry" }
+}

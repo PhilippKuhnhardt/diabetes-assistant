@@ -1,0 +1,39 @@
+# The Xcode project is generated: run `xcodegen` in ios/ after adding a file.
+name: DiabetesDiary
+options:
+  bundleIdPrefix: de.diabetesdiary
+  deploymentTarget:
+    iOS: "26.0"
+packages:
+  DiaryKit:
+    path: DiaryKit
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+targets:
+  DiabetesDiary:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: DiaryKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.diabetesdiary.app
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Tagebuch
+        CFBundleDevelopmentRegion: de
+        CFBundleLocalizations: [de]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    scheme:
+      testTargets:
+        - package: DiaryKit/DiaryKitTests
