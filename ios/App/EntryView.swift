@@ -492,12 +492,17 @@ struct DoseHelpView: View {
         if slider.maxUnits.value > slider.minUnits.value {
             HStack(spacing: 12) {
                 step("Weniger", "minus", to: chosen - 0.5, off: chosen <= slider.minUnits.value)
-                Slider(
-                    value: Binding(
-                        get: { zero ? slider.recommendedUnits.value : slider.units(form.slider, clamp: true) }, set: { form.slide(to: $0) }),
-                    in: slider.minUnits.value...slider.maxUnits.value, step: 0.5
-                ) { Text("Insulin in IE") }
-                .opacity(zero ? 0.4 : 1)
+                VStack(spacing: 0) {
+                    DoseTrack(slider: slider, units: zero ? slider.recommendedUnits.value : slider.units(form.slider, clamp: true)) {
+                        form.slide(to: $0)
+                    }
+                    .opacity(zero ? 0.4 : 1)
+                    HStack {
+                        end(slider, slider.minUnits.value)
+                        Spacer()
+                        end(slider, slider.maxUnits.value)
+                    }
+                }
                 step("Mehr", "plus", to: chosen + 0.5, off: chosen >= slider.maxUnits.value)
             }
             .sensoryFeedback(.selection, trigger: chosen)
@@ -509,6 +514,12 @@ struct DoseHelpView: View {
                 Button("0 IE") { form.toggleZero() }.chip(on: zero).accessibilityLabel("Kein Insulin")
             }
         }
+    }
+
+    /// An end of the slider: its dose and where glucose is expected with it.
+    private func end(_ slider: DoseSlider, _ value: Double) -> some View {
+        Text("\(model.units.number(value)) IE" + (slider.landing(value).map { " → \(model.units.glucose($0[2]))" } ?? ""))
+            .font(.caption).monospacedDigit().foregroundStyle(.secondary)
     }
 
     private func step(_ title: String, _ symbol: String, to units: Double, off: Bool) -> some View {
@@ -608,27 +619,131 @@ struct DoseHelpView: View {
     }
 }
 
-/// Where glucose likely ends for the chosen dose: dark every second case, light 8 of 10, against the target zone.
+/// Where glucose likely ends for the chosen dose, against the target zone: the mark is the expected value, the thick
+/// bar holds every second case, the thin line 8 of 10. Colours and marks as on the web page (web/ui/dose.tsx).
 struct CorridorBar: View {
     @Environment(AppModel.self) private var model
     let land: [Double]
 
     var body: some View {
-        GeometryReader { geometry in
-            let width = geometry.size.width
-            let x = { (value: Double) in max(0, min(1, (value - 40) / 240)) * width }
-            let span = { (from: Double, to: Double, color: Color) in
-                Capsule().fill(color).frame(width: max(2, x(to) - x(from))).offset(x: x(from))
+        let low = model.settings?.settings.lowLimitMgdl.value ?? 70, high = model.settings?.settings.highLimitMgdl.value ?? 250
+        VStack(spacing: 2) {
+            GeometryReader { geometry in
+                let x = { (value: Double) in Self.share(value) * geometry.size.width }
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(.secondary.opacity(0.12))
+                    Rectangle().fill(.red.opacity(0.2)).frame(width: x(low))
+                    Rectangle().fill(.green.opacity(0.2)).frame(width: x(160) - x(90)).offset(x: x(90))
+                    Capsule().fill(.secondary).frame(width: max(2, x(land[4]) - x(land[0])), height: 3).offset(x: x(land[0]))
+                    Capsule().fill(.green.mix(with: .primary, by: 0.35)).frame(width: max(2, x(land[3]) - x(land[1])), height: 16)
+                        .offset(x: x(land[1]))
+                    Capsule().fill(.primary).stroke(.background, lineWidth: 1).frame(width: 5, height: 26).offset(x: x(land[2]) - 2.5)
+                }
             }
-            ZStack(alignment: .leading) {
-                Rectangle().fill(.secondary.opacity(0.12))
-                Rectangle().fill(.red.opacity(0.25)).frame(width: x(model.settings?.settings.lowLimitMgdl.value ?? 70))
-                Rectangle().fill(.green.opacity(0.25)).frame(width: x(160) - x(90)).offset(x: x(90))
-                span(land[0], land[4], .primary.opacity(0.2)).frame(height: 8)
-                span(land[1], land[3], .primary.opacity(0.4)).frame(height: 8)
-                Capsule().fill(.primary).frame(width: 4).offset(x: x(land[2]) - 2)
+            .frame(height: 32).clipShape(.rect(cornerRadius: 8))
+            GeometryReader { geometry in
+                ForEach([low, 90, 160, high], id: \.self) { value in
+                    Text(model.units.glucose(value)).font(.caption2).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+                        .position(x: Self.share(value) * geometry.size.width, y: 7)
+                }
             }
+            .frame(height: 14)
         }
-        .frame(height: 20).clipShape(.rect(cornerRadius: 6)).accessibilityHidden(true)
+        .animation(.snappy, value: land)
+        .accessibilityHidden(true)
+    }
+
+    private static func share(_ value: Double) -> Double { max(0, min(1, (value - 40) / 240)) }
+}
+
+/// The dose slider: its track shows where each dose leads, the flag marks the recommendation.
+struct DoseTrack: View {
+    @Environment(AppModel.self) private var model
+    let slider: DoseSlider
+    let units: Double
+    let change: (Double) -> Void
+
+    /// Half the system thumb: its centre never reaches the track's ends.
+    private let inset = 18.5
+
+    var body: some View {
+        let low = slider.minUnits.value, high = slider.maxUnits.value
+        let recommended = (slider.recommendedUnits.value - low) / (high - low)
+        ZStack {
+            GeometryReader { geometry in
+                // The colours run where the thumb's centre does.
+                let edge = inset / max(geometry.size.width, 1)
+                Capsule().fill(track(from: edge, to: 1 - edge)).frame(height: 10).frame(maxHeight: .infinity)
+                Capsule().fill(.blue).frame(width: 3, height: 24)
+                    .position(x: inset + (geometry.size.width - 2 * inset) * max(0, min(1, recommended)), y: geometry.size.height / 2)
+            }
+            .allowsHitTesting(false)
+            ClearSlider(value: units, range: low...high, change: change)
+                .accessibilityLabel("Insulin in IE").accessibilityValue("\(model.units.number(units)) IE")
+        }
+        .frame(height: 40)
+    }
+
+    private func track(from start: Double, to end: Double) -> AnyShapeStyle {
+        guard slider.landing(slider.minUnits.value) != nil else { return AnyShapeStyle(.secondary.opacity(0.25)) }
+        let limit = model.settings?.settings.lowLimitMgdl.value ?? 70
+        let stops = (0...20).map { step in
+            let share = Double(step) / 20
+            let dose = slider.minUnits.value + (slider.maxUnits.value - slider.minUnits.value) * share
+            return Gradient.Stop(color: Self.color(slider.landing(dose)?[2] ?? 0, low: limit), location: share)
+        }
+        return AnyShapeStyle(LinearGradient(stops: stops, startPoint: UnitPoint(x: start, y: 0.5), endPoint: UnitPoint(x: end, y: 0.5)))
+    }
+
+    private static func color(_ mgdl: Double, low: Double) -> Color {
+        mgdl < low ? .red : mgdl < 90 ? .red.opacity(0.5) : mgdl <= 160 ? .green.opacity(0.6) : mgdl <= 200 ? .yellow.opacity(0.7) : .orange
+    }
+}
+
+/// The system slider without its own track. The thumb follows the finger, the dose moves in half units, and the thumb
+/// settles on it when let go: snapping it on the way would swallow small movements.
+private struct ClearSlider: UIViewRepresentable {
+    let value: Double
+    let range: ClosedRange<Double>
+    let change: (Double) -> Void
+
+    func makeUIView(context: Context) -> Control {
+        let view = Control()
+        view.minimumTrackTintColor = .clear
+        view.maximumTrackTintColor = .clear
+        view.addTarget(view, action: #selector(Control.moved), for: .valueChanged)
+        view.addTarget(view, action: #selector(Control.settle), for: [.touchUpInside, .touchUpOutside, .touchCancel])
+        return view
+    }
+
+    func updateUIView(_ view: Control, context: Context) {
+        view.change = change
+        let moved = view.minimumValue != Float(range.lowerBound) || view.maximumValue != Float(range.upperBound)
+        view.minimumValue = Float(range.lowerBound)
+        view.maximumValue = Float(range.upperBound)
+        // Only a dose set elsewhere moves the thumb; `isTracking` is no sign that a finger is on it.
+        guard moved || view.units != value else { return }
+        view.units = value
+        view.value = Float(value)
+    }
+
+    final class Control: UISlider {
+        var change: (Double) -> Void = { _ in }
+        var units = 0.0
+
+        @objc func moved() {
+            let low = Double(minimumValue)
+            set(low + ((Double(value) - low) * 2).rounded() / 2)
+        }
+        @objc func settle() { setValue(Float(units), animated: true) }
+        override func accessibilityIncrement() { set(units + 0.5); settle() }
+        override func accessibilityDecrement() { set(units - 0.5); settle() }
+
+        private func set(_ dose: Double) {
+            let dose = max(Double(minimumValue), min(Double(maximumValue), dose))
+            guard dose != units else { return }
+            units = dose
+            change(dose)
+        }
     }
 }
