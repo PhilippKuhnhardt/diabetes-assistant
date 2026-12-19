@@ -65,3 +65,24 @@ private let locked = ProcessInfo.processInfo.environment["DIARY_TEST_LOCKED_SERV
     try await api.logout()
     await #expect(throws: APIError.unauthorized) { let _: SettingsView = try await api.get("/api/settings") }
 }
+
+/// Against a local test server whose model answers are faked.
+private let agentServer = ProcessInfo.processInfo.environment["DIARY_TEST_AGENT_SERVER"].flatMap(URL.init)
+
+@Test(.enabled(if: agentServer != nil)) func anEstimateIsMadeAndContinued() async throws {
+    let api = API(base: agentServer!)
+    let info: AgentInfo = try await api.get("/api/agent")
+    #expect(info.available)
+    let id = UUID().uuidString.lowercased()
+    var job: AgentJob = try await api.post("/api/agent/estimate", ["request_id": .string(id), "text": "Pasta", "photos": []])
+    while job.status == "running" {
+        try await Task.sleep(for: .milliseconds(200))
+        job = try await api.get("/api/agent/job", ["id": id])
+    }
+    let result = try #require(job.result)
+    #expect(result.conversation.map(\.role) == ["user", "assistant"])
+    let again: AgentSession = try await api.get("/api/agent/session", ["session_id": result.sessionId])
+    #expect(again.session?.estimate?.carbsG == result.estimate.carbsG)
+    let lost: AgentJob = try await api.get("/api/agent/job", ["id": UUID().uuidString])
+    #expect(lost.status == "unknown")
+}

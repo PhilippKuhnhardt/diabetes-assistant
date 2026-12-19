@@ -48,6 +48,10 @@ public struct EntryForm: Sendable {
     public var certainty: Certainty = .known
     public var fast = false
     public var fatLevel: FatLevel = .normal
+    /// The meal agent's estimate behind the carbs; its fat and protein replace the level above.
+    public var estimate: TakenEstimate?
+    /// "static" or "fpe" (calculated from the estimate's fat and protein).
+    public var surchargeMode = "static"
     public var withBasal = true
     public var basalUnits = ""
     public var sportKind = "jogging"
@@ -110,8 +114,9 @@ public struct EntryForm: Sendable {
             "finger_mgdl": kind == .meal ? .optional(fingerMgdl) : .null,
             "split": .optional(split), "second_part": eats ? .optional(secondPart) : .null,
             "close_meal": .bool(closeMeal), "carbs_certainty": eats ? .string(certainty.rawValue) : .null,
-            "fast": .bool(eats && fast), "fpe_level": eats ? .string(fatLevel.rawValue) : .null,
-            "fat_g": .null, "protein_g": .null, "surcharge_mode": eats ? "static" : .null, "position": .null,
+            "fast": .bool(eats && fast), "fpe_level": eats && estimate == nil ? .string(fatLevel.rawValue) : .null,
+            "fat_g": eats ? .optional(estimate?.fatG) : .null, "protein_g": eats ? .optional(estimate?.proteinG) : .null,
+            "surcharge_mode": eats ? .string(surchargeMode) : .null, "position": .null,
             "place_id": !eats ? .null : noPlace ? "none" : .optional(selectedPlace),
         ]
     }
@@ -136,6 +141,14 @@ public struct EntryForm: Sendable {
         if doseChoice != nil || slider?.follow != false { insulin = "" }
         doseChoice = nil
         if slider?.follow != false { slider = nil }
+    }
+
+    /// The agent only fills the form; the dose help calculates as always.
+    public mutating func take(_ estimate: Estimate, session: String, portion: Double, certainty: Certainty, fast: Bool) {
+        carbs = Self.plain(Portion(of: estimate, times: portion).carbs)
+        self.certainty = certainty
+        self.fast = fast
+        self.estimate = TakenEstimate(estimate, session: session, portion: portion)
     }
 
     public mutating func slide(to units: Double) {
@@ -220,6 +233,12 @@ public struct EntryForm: Sendable {
             if kind == .meal, let help = dose?.slider, help.firstPercent != nil, slider?.follow != false {
                 .number(help.units(slider))
             } else { .null }
+        if let estimate, carbGrams > 0 {
+            body["dish_name"] = .string(estimate.dish)
+            body["description"] = .string(estimate.description)
+            body["agent_session"] = .string(estimate.session)
+            body["portion"] = .number(estimate.portion)
+        }
         return body
     }
     public var savePath: String { kind == .basal ? "/api/basal" : "/api/entry" }

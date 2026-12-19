@@ -1,0 +1,247 @@
+import AVFoundation
+import DiaryKit
+import Foundation
+import Observation
+
+/// The meal chat's state. It outlives its sheet: a message on its way keeps being asked for, and what was
+/// typed, photographed or answered comes back until the meal is saved or the chat is started over.
+@MainActor @Observable
+final class MealChat {
+    private(set) var info: AgentInfo?
+    private(set) var session: String?
+    private(set) var sentPhotos = 0
+    private(set) var estimate: Estimate?
+    private(set) var conversation: [ChatRow] = []
+    private(set) var job: ChatDraft.Turn?
+    private(set) var loading = false
+    var text = ""
+    private(set) var photos: [Data] = []
+    var portion = 1.0
+    var certainty = Certainty.known
+    var fast = false
+    var error: String?
+
+    private let store = ChatDraftStore(file: URL.applicationSupportDirectory.appending(path: "meal-chat.json"))
+    private var restored = false
+    private var waiting: Task<Void, Never>?
+
+    var ready: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !photos.isEmpty }
+    var isEmpty: Bool { session == nil && job == nil && !ready }
+    var photoRoom: Int {
+        max(0, min((info?.limits.photos ?? 10) - photos.count, (info?.limits.sessionPhotos ?? 20) - sentPhotos - photos.count))
+    }
+
+    /// On opening: whether the agent is set up, and once per launch what the draft kept.
+    func open(_ model: AppModel) async {
+        do {
+            info = try await model.call { try await $0.get("/api/agent") }
+            guard !restored else { return }
+            loading = true
+            defer { loading = false }
+            guard isEmpty, let draft = store.load() else {
+                restored = true
+                return
+            }
+            if let id = draft.session {
+                let answer: AgentSession = try await model.call { try await $0.get("/api/agent/session", ["session_id": id]) }
+                if let earlier = answer.session, earlier.canContinue, let estimate = earlier.estimate {
+                    take(session: earlier.sessionId, photos: earlier.photos, estimate, earlier.conversation)
+                    portion = draft.portion ?? portion
+                    certainty = draft.certainty ?? certainty
+                    fast = draft.fast ?? fast
+                }
+            }
+            restored = true
+            text = draft.text
+            photos = draft.photos
+            if let turn = draft.job {
+                job = turn
+                wait(for: turn, posted: nil, model)
+            }
+        } catch is CancellationError {
+        } catch { self.error = model.message(error) }
+    }
+
+    func add(_ photo: Data) {
+        guard photoRoom > 0 else {
+            error = "Keine weiteren Fotos möglich"
+            return
+        }
+        photos.append(photo)
+        keep()
+    }
+
+    func removePhoto(at index: Int) {
+        photos.remove(at: index)
+        keep()
+    }
+
+    /// The message shows at once; a failed one comes back into the field.
+    func send(_ model: AppModel, at: Date?, place: Int?) {
+        guard job == nil, ready else { return }
+        let turn = ChatDraft.Turn(text: text.trimmingCharacters(in: .whitespacesAndNewlines), photos: photos)
+        job = turn
+        text = ""
+        photos = []
+        keep()
+        var body: [String: JSONValue] = [
+            "request_id": .string(turn.id), "text": .string(turn.text), "at": .string(Instant.text(at ?? .now)),
+            "place_id": .optional(place),
+            "photos": .array(turn.photos.map { .string("data:image/jpeg;base64," + $0.base64EncodedString()) }),
+        ]
+        if let session { body["session_id"] = .string(session) }
+        let request = JSONValue.object(body)
+        waiting = Task {
+            var posted: AgentJob?
+            do {
+                posted = try await model.call { try await $0.post("/api/agent/estimate", request, timeout: 120) }
+            } catch let error as APIError where error.noAnswer {
+                // It may still have arrived: asking for it tells.
+            } catch {
+                giveBack(turn, model.message(error))
+                return
+            }
+            await answer(to: turn, posted: posted, model)
+        }
+    }
+
+    private func wait(for turn: ChatDraft.Turn, posted: AgentJob?, _ model: AppModel) {
+        waiting?.cancel()
+        waiting = Task { await answer(to: turn, posted: posted, model) }
+    }
+
+    /// A locked phone loses the open request, but the server works on and keeps the answer, so it is asked for.
+    private func answer(to turn: ChatDraft.Turn, posted: AgentJob?, _ model: AppModel) async {
+        var state = posted
+        let giveUp = Date.now.addingTimeInterval(15 * 60)
+        while !Task.isCancelled {
+            switch state?.status {
+            case "done":
+                guard let result = state?.result else { return giveBack(turn, Self.lost) }
+                job = nil
+                take(session: result.sessionId, photos: result.photos, result.estimate, result.conversation)
+                return keep()
+            case "error": return giveBack(turn, state?.error ?? Self.lost)
+            case "unknown": return giveBack(turn, Self.lost)
+            default: break
+            }
+            if Date.now > giveUp { return giveBack(turn, Self.lost) }
+            do {
+                try await Task.sleep(for: .seconds(2))
+                state = try await model.call { try await $0.get("/api/agent/job", ["id": turn.id]) }
+            } catch is CancellationError { return } catch APIError.unauthorized { return } catch { state = nil }
+        }
+    }
+
+    private static let lost = "Keine Antwort angekommen, bitte erneut senden"
+
+    private func giveBack(_ turn: ChatDraft.Turn, _ message: String) {
+        guard !Task.isCancelled else { return }
+        job = nil
+        if text.isEmpty { text = turn.text }
+        photos = turn.photos + photos
+        error = message
+        keep()
+    }
+
+    private func take(session: String, photos: Int, _ estimate: Estimate, _ rows: [ChatRow]) {
+        self.session = session
+        sentPhotos = photos
+        self.estimate = estimate
+        conversation = rows
+        portion = estimate.portion ?? 1
+        certainty = estimate.certainty
+        fast = estimate.fast
+    }
+
+    /// Writes the draft. Not before it was read, or an empty chat would overwrite it.
+    func keep() {
+        guard restored else { return }
+        var draft = ChatDraft()
+        draft.session = session
+        draft.text = text
+        draft.photos = photos
+        draft.job = job
+        if session != nil { (draft.portion, draft.certainty, draft.fast) = (portion, certainty, fast) }
+        do { try store.save(draft) } catch { self.error = "Der Entwurf konnte nicht auf dem Gerät gesichert werden." }
+    }
+
+    /// Signed out: the draft on the device stays and is read again at the next opening.
+    func stop() {
+        waiting?.cancel()
+        clear()
+        restored = false
+    }
+
+    func reset() {
+        waiting?.cancel()
+        clear()
+        restored = true
+        keep()
+    }
+
+    private func clear() {
+        (session, estimate, job, error) = (nil, nil, nil, nil)
+        (conversation, photos, text, sentPhotos) = ([], [], "", 0)
+        (portion, certainty, fast) = (1, .known, false)
+    }
+
+    func transcribe(_ audio: Data, _ model: AppModel) async {
+        do {
+            let body: JSONValue = ["audio": .string(audio.base64EncodedString()), "format": "wav"]
+            let heard: Transcript = try await model.call { try await $0.post("/api/agent/transcribe", body, timeout: 180) }
+            if heard.text.isEmpty { error = "Nichts verstanden" } else {
+                text = [text.trimmingCharacters(in: .whitespacesAndNewlines), heard.text].filter { !$0.isEmpty }.joined(separator: " ")
+                keep()
+            }
+        } catch is CancellationError {
+        } catch { self.error = model.message(error) }
+    }
+}
+
+/// A voice note as 16 kHz mono WAV, which every transcription model reads. Ends by itself after two minutes.
+@MainActor @Observable
+final class VoiceNote {
+    private(set) var recording = false
+    private var recorder: AVAudioRecorder?
+    private var limit: Task<Void, Never>?
+    private var finished: ((Data) -> Void)?
+    private let file = URL.temporaryDirectory.appending(path: "voice-note.wav")
+
+    /// False when the microphone is not allowed.
+    func start(_ finished: @escaping (Data) -> Void) async throws -> Bool {
+        guard await AVAudioApplication.requestRecordPermission() else { return false }
+        #if os(iOS)
+        try AVAudioSession.sharedInstance().setCategory(.record)
+        try AVAudioSession.sharedInstance().setActive(true)
+        #endif
+        let recorder = try AVAudioRecorder(url: file, settings: [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16000, AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
+        ])
+        guard recorder.record() else { throw CocoaError(.fileWriteUnknown) }
+        self.recorder = recorder
+        self.finished = finished
+        recording = true
+        limit = Task {
+            do { try await Task.sleep(for: .seconds(120)) } catch { return }
+            stop()
+        }
+        return true
+    }
+
+    func stop(discard: Bool = false) {
+        guard recording else { return }
+        limit?.cancel()
+        recorder?.stop()
+        recorder = nil
+        recording = false
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #endif
+        let audio = try? Data(contentsOf: file)
+        try? FileManager.default.removeItem(at: file)
+        if !discard, let audio { finished?(audio) }
+        finished = nil
+    }
+}

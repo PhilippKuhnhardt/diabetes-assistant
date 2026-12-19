@@ -249,6 +249,7 @@ public struct Dose: Codable, Sendable {
     public let breakfastFactorCount: Int?
     public let breakfastFactorDays: Int?
     public let surchargeLevels: Bool?
+    public let surchargeChoice: SurchargeOffer?
     public let fingerOffer: Bool?
     public let splitPlan: SplitPlan?
     public let activityChangeMgdl: Num?
@@ -258,6 +259,28 @@ public struct Dose: Codable, Sendable {
     public let reason: String?
 
     public var available: Bool { options != nil }
+}
+
+/// The choice between the static and the calculated surcharge; the server sends `false` when there is none.
+public struct SurchargeOffer: Codable, Sendable {
+    public struct Choice: Codable, Sendable {
+        public let mode: String
+        public let staticMgdl: Num?
+        public let staticFat: Bool
+        public let fpe: Num
+        public let fpeMgdl: Num
+        public let fpeMinutes: Double
+        public let fatG: Num?
+        public let proteinG: Num?
+    }
+    public let choice: Choice?
+
+    public init(from decoder: any Decoder) throws {
+        if (try? decoder.singleValueContainer().decode(Bool.self)) != nil { choice = nil } else {
+            choice = try Choice(from: decoder)
+        }
+    }
+    public func encode(to encoder: any Encoder) throws { try choice.encode(to: encoder) }
 }
 
 public struct DoseOption: Codable, Sendable, Identifiable {

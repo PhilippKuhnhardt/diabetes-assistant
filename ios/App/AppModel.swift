@@ -36,6 +36,9 @@ final class AppModel {
     var tab = AppTab.today
     var historyDay: String?
     var entryKind: EntryKind?
+    /// The entry sheet opens with the meal chat on top.
+    var entryWithChat = false
+    let chat = MealChat()
     var editing: EditTarget?
     var notice: Notice?
     /// Shown once the entry sheet is gone: an alert cannot open under a sheet.
@@ -109,6 +112,7 @@ final class AppModel {
         onBoard = nil
         entryKind = nil
         editing = nil
+        chat.stop()
     }
 
     /// Every call goes through here, so the offline banner and an ended session show everywhere.
@@ -206,6 +210,7 @@ final class AppModel {
     }
 
     func entryClosed() {
+        entryWithChat = false
         if let savedNotice { notice = savedNotice }
         savedNotice = nil
     }

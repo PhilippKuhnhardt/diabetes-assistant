@@ -32,6 +32,8 @@ targets:
         CFBundleLocalizations: [de]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSCameraUsageDescription: Damit du dein Essen für die Einschätzung fotografieren kannst.
+        NSMicrophoneUsageDescription: Damit du dein Essen für die Einschätzung beschreiben kannst.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     scheme:

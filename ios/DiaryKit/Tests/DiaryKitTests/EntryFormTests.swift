@@ -127,3 +127,42 @@ private func form(_ answer: EntryPreview) -> EntryForm {
     #expect(Units(glucose: "mgdl", carbs: "be", locale: locale).factor(1) == "1,2")
     #expect(Units(glucose: "mgdl", carbs: "ke", locale: locale).change(-20) == "−20")
 }
+
+private let pasta = """
+    {"items": [{"name": "Nudeln", "amount": "250 g", "carbs_g": 70, "fat_g": 2, "protein_g": 12}], "carbs_g": 80,
+     "carbs_low_g": 30, "carbs_high_g": 130, "history_adjustment_g": 0, "fat_g": 20, "protein_g": 25,
+     "certainty": "unsure", "fat_protein": false, "fast": true, "dish": {"id": null, "name": "Pasta", "new": true,
+     "category": null, "hint": null}, "description": "Pasta mit Sahne", "reasoning": "", "question": ""}
+    """
+
+@Test func aTakenEstimateFillsTheFormScaledByItsPortion() throws {
+    let estimate = try JSONDecoder.diary.decode(Estimate.self, from: Data(pasta.utf8))
+    #expect(Portion(of: estimate, times: 1).kcal == 600)
+    #expect(Portion.range(of: estimate) == 0.35...1.65)
+    #expect(Portion.snap(1.02) == 1)
+    #expect(Portion.snap(0.81) == 0.8)
+    var form = EntryForm()
+    form.take(estimate, session: "s1", portion: 0.5, certainty: .known, fast: false)
+    let body = form.saveBody(day: "2026-12-19", now: now)
+    #expect(form.carbs == "40")
+    #expect(body["fat_g"] == 10.0)
+    #expect(body["protein_g"] == 13.0)
+    #expect(body["fpe_level"] == .null)
+    #expect(body["agent_session"] == "s1")
+    #expect(body["portion"] == 0.5)
+    #expect(body["dish_name"] == "Pasta")
+    form.estimate = nil
+    #expect(form.saveBody(day: "2026-12-19", now: now)["fat_g"] == .null)
+}
+
+@Test func theChatDraftSurvivesForSixHours() throws {
+    let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).json")
+    let store = ChatDraftStore(file: file)
+    var draft = ChatDraft()
+    draft.job = .init(text: "Porridge", photos: [Data([1, 2])])
+    try store.save(draft)
+    #expect(store.load()?.job == draft.job)
+    #expect(store.load(now: .now.addingTimeInterval(7 * 3600)) == nil)
+    try store.save(ChatDraft())
+    #expect(!FileManager.default.fileExists(atPath: file.path))
+}

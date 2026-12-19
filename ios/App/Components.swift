@@ -129,6 +129,10 @@ struct GlucoseBar: View {
             GlucoseBadge()
             Spacer()
             Menu {
+                Button("Essen einschätzen", systemImage: "camera") {
+                    model.entryWithChat = true
+                    model.entryKind = .meal
+                }
                 Button("KH und Insulin", systemImage: "fork.knife") { model.entryKind = .meal }
                 Button("Sport", systemImage: "figure.run") { model.entryKind = .exercise }
                 Button("Basal", systemImage: "syringe") { model.entryKind = .basal }

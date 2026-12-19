@@ -26,5 +26,5 @@ cd ios/DiaryKit && DIARY_TEST_SERVER=http://127.0.0.1:8765 swift test
 
 The server address and the app password are typed on the sign-in screen. The password is not stored.
 
-Not in the app yet (use the web page): the meal agent, editing a meal window, a session's own sport effect,
+Not in the app yet (use the web page): the meal chat's "Nur eintragen" and its place in the edit sheet, editing a meal window, a session's own sport effect,
 the settings, English texts.

@@ -13,6 +13,8 @@ struct EntryView: View {
     /// Kept apart: the next preview replaces `error`, not the reason a save failed.
     @State private var saveError: String?
     @State private var confirmClose = false
+    @State private var showChat = false
+    @AppStorage("surchargeMode") private var surchargeMode = "static"
     @State private var tick = 0
     @State private var answered: [String: JSONValue]?
 
@@ -53,14 +55,26 @@ struct EntryView: View {
                 .disabled(!form.canSave || saving || (loading && form.slider?.follow != false && form.dose != nil))
             }
             .keyboardDone()
+            .sheet(isPresented: $showChat) {
+                MealChatView(chat: model.chat, at: form.chosenTime, place: form.selectedPlace) { estimate, session in
+                    form.take(
+                        estimate, session: session, portion: model.chat.portion, certainty: model.chat.certainty,
+                        fast: model.chat.fast)
+                }
+            }
             .confirmationDialog("Angefangenen Eintrag verwerfen?", isPresented: $confirmClose, titleVisibility: .visible) {
-                Button("Verwerfen", role: .destructive) { dismiss() }
+                Button("Verwerfen", role: .destructive) {
+                    if form.estimate != nil { model.chat.reset() }
+                    dismiss()
+                }
             }
             .interactiveDismissDisabled(touched || saving)
             .onChange(of: ownTime) { syncTime() }
             .onChange(of: time) { syncTime() }
             .onAppear {
                 form.fingerInMmol = model.units.mmol
+                form.surchargeMode = surchargeMode
+                if form.kind == .meal && model.entryWithChat { showChat = true }
                 form.sportKind = model.sportKinds.first ?? "jogging"
                 if form.kind == .basal, let units = model.settings?.settings.basalDefaultUnits.value, units > 0 {
                     form.basalUnits = model.units.number(units)
@@ -89,7 +103,7 @@ struct EntryView: View {
     }
     private var stale: Bool { loading && answered != inputs }
     private var touched: Bool {
-        ![form.carbs, form.finger, form.notes, form.duration].allSatisfy(\.isEmpty) || form.slider != nil
+        form.estimate != nil || ![form.carbs, form.finger, form.notes, form.duration].allSatisfy(\.isEmpty) || form.slider != nil
     }
     private var latest: Date { form.kind == .exercise ? Date.now.addingTimeInterval(6 * 3600) : .now }
     private func syncTime() { form.chosenTime = ownTime ? time : nil }
@@ -117,13 +131,21 @@ struct EntryView: View {
 
     @ViewBuilder private var mealFields: some View {
         Section {
+            Button(form.estimate == nil ? "Essen einschätzen" : "Nachbessern", systemImage: "camera") { showChat = true }
+            if let estimate = form.estimate {
+                LabeledContent(estimate.dish.isEmpty ? "Ohne Gericht" : estimate.dish, value: "geschätzt \(estimate.range)")
+                Button("Einschätzung verwerfen", role: .destructive) {
+                    form.estimate = nil
+                    model.chat.reset()
+                }
+            }
             amount("Kohlenhydrate", $form.carbs, "g")
             if form.carbGrams > 0 {
                 Picker("KH-Sicherheit", selection: $form.certainty) {
                     ForEach(Certainty.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 Toggle("Wirkt schnell", isOn: $form.fast)
-                if form.dose?.surchargeLevels == true {
+                if form.estimate == nil, form.dose?.surchargeLevels == true {
                     Picker("Fett/Eiweiß", selection: $form.fatLevel) {
                         ForEach(FatLevel.allCases, id: \.self) { Text($0.name).tag($0) }
                     }.pickerStyle(.segmented)
@@ -143,6 +165,7 @@ struct EntryView: View {
             if form.preview?.dose.fingerOffer == true || !form.finger.isEmpty || form.dose == nil {
                 amount("BZ blutig", $form.finger, model.units.glucoseUnit)
             }
+            if let choice = form.dose?.surchargeChoice?.choice { surcharge(choice) }
             if let dose = form.dose { DoseHelpView(form: $form, dose: dose) }
             else if let message = form.preview?.dose.message { Text(message).foregroundStyle(.secondary) }
             else if loading { HStack { ProgressView(); Text("Empfehlung wird berechnet …") } }
@@ -151,6 +174,24 @@ struct EntryView: View {
         // Numbers of the old input stay readable but do not look current.
         .opacity(stale ? 0.4 : 1)
         chips
+    }
+
+    private func surcharge(_ choice: SurchargeOffer.Choice) -> some View {
+        let units = model.units
+        return VStack(alignment: .leading) {
+            Text("Zuschlag Fett/Eiweiß")
+            Text("\(units.number(choice.fatG?.value ?? 0, digits: 0)) g Fett, \(units.number(choice.proteinG?.value ?? 0, digits: 0)) g Eiweiß = \(units.number(choice.fpe.value)) FPE · wirkt bis \(units.number(choice.fpeMinutes / 60)) h")
+                .font(.footnote).foregroundStyle(.secondary)
+            Picker("Zuschlag für Fett und Eiweiß", selection: Binding(
+                get: { choice.mode }, set: { surchargeMode = $0; form.surchargeMode = $0 })
+            ) {
+                Text("Fest" + (choice.staticMgdl.map { " \(units.glucose($0.value))" } ?? "") + (choice.staticFat ? " (fettreich)" : "")).tag("static")
+                Text("Berechnet \(units.glucose(choice.fpeMgdl.value))").tag("fpe")
+            }.pickerStyle(.segmented)
+            if choice.mode == "fpe" {
+                Text("Split: KH jetzt, Zuschlag später").font(.footnote).foregroundStyle(.secondary)
+            }
+        }
     }
 
     @ViewBuilder private var chips: some View {
@@ -241,6 +282,7 @@ struct EntryView: View {
         Task {
             do {
                 try await model.save(form, day: model.todayDay)
+                if form.estimate != nil { model.chat.reset() }
                 dismiss()
             } catch let failure as APIError {
                 saveError = model.message(failure)
