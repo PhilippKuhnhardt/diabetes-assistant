@@ -39,7 +39,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSCameraUsageDescription: Damit du dein Essen für die Einschätzung fotografieren kannst.
         NSMicrophoneUsageDescription: Damit du dein Essen für die Einschätzung beschreiben kannst.
-        NSHealthShareUsageDescription: Damit deine Trainings als Sport eingetragen und deine Schritte ausgewertet werden können.
+        NSHealthShareUsageDescription: Damit deine Trainings und Schritte mit deinen Glukosewerten verglichen werden können.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
     scheme:

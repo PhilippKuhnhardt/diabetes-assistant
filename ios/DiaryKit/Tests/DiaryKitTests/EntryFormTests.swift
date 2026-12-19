@@ -166,22 +166,3 @@ private let pasta = """
     try store.save(ChatDraft())
     #expect(!FileManager.default.fileExists(atPath: file.path))
 }
-
-@Test func onlyNewWorkoutsOfAnAssignedTypeAreEntered() throws {
-    func workout(_ type: Int, _ offset: Double) -> HealthWorkout {
-        HealthWorkout(id: UUID(), type: type, start: now.addingTimeInterval(offset), end: now.addingTimeInterval(offset + 2700))
-    }
-    let gym = workout(50, 3600), walk = workout(52, 3600), old = workout(50, -7200), handled = workout(50, 9000)
-    var rules = WorkoutImport()
-    rules.kinds = [50: "gym"]
-    rules.done = [handled.id]
-    #expect(rules.due([gym]).isEmpty)
-    rules.since = now
-    #expect(rules.due([gym, walk, old, handled]) == [gym])
-    let body = try #require(rules.form(for: gym)).saveBody(day: "2026-12-19", now: now)
-    #expect(body["mode"] == "exercise")
-    #expect(body["sport_kind"] == "gym")
-    #expect(body["duration_minutes"] == "45")
-    #expect(body["at"] == .string(Instant.text(gym.start)))
-    #expect(body["event_id"] == .string(gym.id.uuidString.lowercased()))
-}

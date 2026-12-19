@@ -13,7 +13,7 @@ struct DiaryApp: App {
             }
             .environment(model)
             .task(id: phase) { if phase == .active { await model.follow() } }
-            .task(id: phase) { if phase == .active { await model.health.enter(model) } }
+            .task { await model.health.dropImport() }
         }
     }
 }
@@ -32,7 +32,7 @@ struct MainView: View {
         }
         .glucoseAccessory()
         .sheet(item: $model.entryKind, onDismiss: model.entryClosed) { EntryView(kind: $0) }
-        .sheet(item: $model.editing, onDismiss: model.entryClosed) { EditEntryView(target: $0) }
+        .sheet(item: $model.editing) { EditEntryView(target: $0) }
         .alert(
             "Hinweis", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })
         ) {
