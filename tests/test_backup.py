@@ -213,16 +213,27 @@ class UploadTest(Base):
         self.assertEqual(manifest["tables"]["dishes"], 1)
         self.assertIn(f"{self.month:%Y-%m}", manifest["nightscout"]["open_months"])
         folder = Path(restored["folder"])
-        self.assertEqual((folder / "photos" / "session" / "0.jpg").read_bytes(), b"jpeg")
+        self.assertFalse((folder / "photos").exists())  # photos go up one by one, not in the archive
+        self.assertEqual(manifest["photos_uploaded_now"], 1)
+        download = Path(self.temp.name) / "download" / "photos"
+        for key, body in FakeS3.stored.items():
+            if "/da/photos/" in key:
+                local = download / key.split("/da/photos/", 1)[1]
+                local.parent.mkdir(parents=True, exist_ok=True)
+                local.write_bytes(body)
+        photos = backup.restore(download, self.identity, Path(self.temp.name) / "photos")
+        self.assertEqual(photos["files"], 1)
+        self.assertEqual((Path(self.temp.name) / "photos" / "session" / "0.jpg").read_bytes(), b"jpeg")
         with sqlite3.connect(folder / "app.sqlite3") as copy:
             self.assertEqual(copy.execute("SELECT name FROM dishes").fetchone()[0], "Testgericht")
         month_file = Path(self.temp.name) / Path(closed[0]).name
         month_file.write_bytes(FakeS3.stored[closed[0]])
         self.assertEqual(backup.restore(month_file, self.identity, Path(self.temp.name) / "m")["treatments"], 1)
-        # A second run does not upload the closed months again.
+        # A second run uploads neither the closed months nor the photo again.
         before = len(closed)
-        backup.run("manual")
+        self.assertEqual(backup.run("manual")["errors"], [])
         self.assertEqual(len([key for key in FakeS3.stored if "/nightscout/" in key]), before)
+        self.assertEqual(len([key for key in FakeS3.stored if "/photos/" in key]), 1)
 
     def test_a_refused_upload_fails_the_run_and_alerts_once_a_day(self):
         FakeS3.refuse = True
