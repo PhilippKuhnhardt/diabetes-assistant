@@ -351,3 +351,83 @@ def update_treatment(record_id: str, record: dict) -> None:
     if not record_id or record.get("_id") != record_id:
         raise NightscoutError(tr("Eintrag-ID stimmt nicht überein"))
     _request("PUT", "/api/v1/treatments", body=record)
+
+
+# ---- Export for the backup (app/services/backup.py): everything Nightscout holds, read only ----
+
+EXPORT_ENTRIES_PER_DAY = 10000
+EXPORT_TREATMENTS_PER_RANGE = 50000
+
+
+def export_entries(start: datetime, end: datetime) -> list[dict]:
+    """Every entry (sgv, mbg, cal, …) in [start, end), one request per day."""
+    entries: list[dict] = []
+    cursor = start
+    while cursor < end:
+        chunk_end = min(cursor + timedelta(days=1), end)
+        chunk = _request(
+            "GET",
+            "/api/v1/entries.json",
+            {
+                "find[date][$gte]": int(cursor.timestamp() * 1000),
+                "find[date][$lt]": int(chunk_end.timestamp() * 1000),
+                "count": EXPORT_ENTRIES_PER_DAY,
+            },
+        )
+        if not isinstance(chunk, list):
+            raise NightscoutError(tr("Nightscout lieferte unerwartete CGM-Daten"))
+        if len(chunk) >= EXPORT_ENTRIES_PER_DAY:
+            raise NightscoutError(tr("Zu viele Nightscout-Einträge an einem Tag für das Backup"))
+        entries.extend(chunk)
+        cursor = chunk_end
+    return entries
+
+
+def export_treatments(start: datetime, end: datetime) -> list[dict]:
+    """Every treatment created in [start, end)."""
+    treatments = _request(
+        "GET",
+        "/api/v1/treatments.json",
+        {
+            "find[created_at][$gte]": start.isoformat().replace("+00:00", "Z"),
+            "find[created_at][$lt]": end.isoformat().replace("+00:00", "Z"),
+            "count": EXPORT_TREATMENTS_PER_RANGE,
+        },
+    )
+    if not isinstance(treatments, list):
+        raise NightscoutError(tr("Nightscout lieferte unerwartete Daten"))
+    if len(treatments) >= EXPORT_TREATMENTS_PER_RANGE:
+        raise NightscoutError(tr("Zu viele Nightscout-Behandlungen für eine Abfrage"))
+    return treatments
+
+
+def has_data(start: datetime, end: datetime) -> bool:
+    """Whether Nightscout holds any entry or treatment in [start, end)."""
+    entries = _request(
+        "GET",
+        "/api/v1/entries.json",
+        {"find[date][$gte]": int(start.timestamp() * 1000), "find[date][$lt]": int(end.timestamp() * 1000), "count": 1},
+    )
+    if entries:
+        return True
+    treatments = _request(
+        "GET",
+        "/api/v1/treatments.json",
+        {
+            "find[created_at][$gte]": start.isoformat().replace("+00:00", "Z"),
+            "find[created_at][$lt]": end.isoformat().replace("+00:00", "Z"),
+            "count": 1,
+        },
+    )
+    return bool(treatments)
+
+
+def export_collection(path: str) -> list:
+    """A whole small collection (profile.json, food.json); a missing one is empty."""
+    try:
+        records = _request("GET", path, {"count": 10000})
+    except NightscoutError as error:
+        if "HTTP 404" in str(error):
+            return []
+        raise
+    return records if isinstance(records, list) else []

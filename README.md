@@ -36,7 +36,7 @@ docker compose up -d --build
 
 The app then listens on <http://127.0.0.1:8765/>. Log in with `APP_PASSWORD`. For access from outside, put a reverse proxy with HTTPS in front of it. One instance serves one person; run a separate instance with its own database for anyone else.
 
-The database lives in `APP_DATA_DIR` (default `./data`) as `app.sqlite3` and survives container restarts. It must be writable for `APP_UID`/`APP_GID`. Back it up; a volume is not a backup.
+The database lives in `APP_DATA_DIR` (default `./data`) as `app.sqlite3` and survives container restarts. It must be writable for `APP_UID`/`APP_GID`. A volume is not a backup: the app keeps 7 nightly copies in `backups/` next to it and, with the `BACKUP_*` variables, uploads an encrypted archive (database, photos, Nightscout data) to S3-compatible storage every night; see [docs/backup.md](docs/backup.md).
 
 ### Environment variables
 
@@ -58,6 +58,9 @@ The database lives in `APP_DATA_DIR` (default `./data`) as `app.sqlite3` and sur
 | `PUSHOVER_APP_TOKEN`, `PUSHOVER_USER_KEY` | Optional, reminders via Pushover. |
 | `APP_PUBLIC_URL` | Optional, HTTPS address of the app that push messages link to. |
 | `APP_HEARTBEAT_URL` | Optional, ping URL of an external monitor (e.g. Healthchecks.io) called after every good sync. |
+| `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_KEY_ID`, `BACKUP_S3_SECRET` | Optional, S3-compatible storage for the nightly backup (a write-only key is enough). `BACKUP_S3_REGION` and `BACKUP_S3_PREFIX` (default `diabetes-assistant/`) are optional. |
+| `BACKUP_AGE_RECIPIENT` | Public `age1…` key the backup is encrypted for; without it nothing is uploaded. |
+| `BACKUP_HOUR` | Local hour of the nightly backup (default `3`, `-1` = only on request). |
 
 Credentials belong in `.env` or your host's secret settings, never in the repository. The Docker image can also be run without Compose (e.g. on Coolify): it serves on port 8765 and keeps its database in `/data`; see the German README for Coolify notes. CI builds the image for every commit on `main` and pushes it to GHCR, so a small server only pulls it (`deploy/coolify.Dockerfile`) instead of compiling the Rust core.
 

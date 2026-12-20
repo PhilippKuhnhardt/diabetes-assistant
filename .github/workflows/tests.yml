@@ -56,6 +56,8 @@ jobs:
         run: |
           rustup component add llvm-tools-preview
           cargo llvm-cov --locked --manifest-path core/Cargo.toml -p diabetes-core --summary-only --fail-under-lines 80
+      - name: Install age (the backup tests encrypt and restore)
+        run: sudo apt-get update && sudo apt-get install -y age
       - name: Python unit tests
         run: uv run python -m unittest discover -s tests -v
       - name: Web unit tests (the page's own logic)

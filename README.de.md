@@ -58,6 +58,9 @@ Die Datenbank liegt als `app.sqlite3` in `APP_DATA_DIR` (Standard `./data`) und 
 | `PUSHOVER_APP_TOKEN`, `PUSHOVER_USER_KEY` | Optional: Erinnerungen per Pushover. |
 | `APP_PUBLIC_URL` | Optional: HTTPS-Adresse der App, auf die Push-Nachrichten verlinken. |
 | `APP_HEARTBEAT_URL` | Optional: Ping-Adresse eines externen Wächters (z. B. Healthchecks.io), aufgerufen nach jedem fehlerfreien Abgleich. |
+| `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_KEY_ID`, `BACKUP_S3_SECRET` | Optional: S3-kompatibler Speicher für das nächtliche Backup (ein Schlüssel, der nur schreiben darf, genügt). Optional dazu `BACKUP_S3_REGION` und `BACKUP_S3_PREFIX` (Standard `diabetes-assistant/`). |
+| `BACKUP_AGE_RECIPIENT` | Öffentlicher `age1…`-Schlüssel, für den das Backup verschlüsselt wird; ohne ihn wird nichts hochgeladen. |
+| `BACKUP_HOUR` | Stunde des nächtlichen Backups in Ortszeit (Standard `3`, `-1` = nur auf Knopfdruck). |
 
 Zugangsdaten gehören in `.env` oder in die Secret-Einstellungen des Hosters, nie ins Repository oder in Build-Argumente.
 
@@ -69,7 +72,7 @@ Die Git-Quelle als **Dockerfile-Anwendung** anlegen; `compose.yaml` ist nur für
 
 Die Variablen aus der Tabelle unter **Environment Variables** als Laufzeitvariablen setzen. Unter **Configuration → Persistent Storage** einen Volume Mount (Name z. B. `app-data`, leerer „Source Path“, „Destination Path“ `/data`) anlegen, damit `app.sqlite3` mit seinen WAL-Dateien einen Redeploy übersteht; nur eine Instanz darf dorthin schreiben.
 
-Das Volume ist kein Backup. Einfach und konsistent: unter **Backups → Scheduled Backups** das Volume täglich sichern mit **Stop containers while creating the archive** (die App ist dabei kurz nicht erreichbar), dazu eine Kopie außerhalb des Servers, und die Wiederherstellung einmal ausprobieren.
+Das Volume ist kein Backup. Die App sichert sich selbst: jede Nacht eine konsistente Kopie der Datenbank (die letzten 7 bleiben unter `/data/backups/`) und mit den `BACKUP_*`-Variablen ein mit `age` verschlüsseltes Archiv aus Datenbank, Fotos und Nightscout-Daten in einem S3-kompatiblen Speicher außerhalb des Servers, ohne die App anzuhalten. Einrichtung und Wiederherstellung: [docs/backup.md](docs/backup.md) (englisch).
 
 ## Lese-API
 

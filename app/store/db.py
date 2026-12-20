@@ -438,6 +438,28 @@ def _vacation_kind(db: sqlite3.Connection) -> None:
         db.execute("ALTER TABLE vacation_periods ADD COLUMN kind TEXT NOT NULL DEFAULT 'normal'")
 
 
+def _backups(db: sqlite3.Connection) -> None:
+    """The nightly backup (app/services/backup.py): every run, the Nightscout months already stored off
+    the server, and small state such as the last failure alert."""
+    db.execute("""CREATE TABLE IF NOT EXISTS backup_runs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        started_at TEXT NOT NULL,
+        finished_at TEXT,
+        ok INTEGER NOT NULL DEFAULT 0,
+        trigger TEXT NOT NULL,
+        local_file TEXT,
+        uploaded TEXT,
+        bytes INTEGER,
+        error TEXT
+    )""")
+    db.execute("""CREATE TABLE IF NOT EXISTS backup_uploads (
+        key TEXT PRIMARY KEY,
+        uploaded_at TEXT NOT NULL,
+        bytes INTEGER NOT NULL
+    )""")
+    db.execute("CREATE TABLE IF NOT EXISTS backup_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+
+
 MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _base_schema,
     _day_results,
@@ -464,12 +486,19 @@ MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _health_workouts,
     _open_insulin_reminder,
     _vacation_kind,
+    _backups,
 ]
 
 
 def init() -> None:
     with connect() as db:
         version = db.execute("PRAGMA user_version").fetchone()[0]
+    if 0 < version < len(MIGRATIONS):
+        # A copy of the database as it was before this code changes it (app/services/backup.py).
+        from app.services import backup
+
+        backup.before_migration(version)
+    with connect() as db:
         for number, migration in enumerate(MIGRATIONS[version:], start=version + 1):
             migration(db)
             db.execute(f"PRAGMA user_version={number}")

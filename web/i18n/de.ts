@@ -666,6 +666,22 @@ export default {
       voiceModel: "Modell für Sprachaufnahmen",
       webSearch: "Websuche erlauben (Nährwerte von Produkten und Restaurants)",
     },
+    backup: {
+      intro:
+        "Jede Nacht ab {hour} Uhr eine Kopie der Datenbank, der Fotos und der Nightscout-Daten, verschlüsselt außer Haus. Die letzten 7 Kopien der Datenbank bleiben zusätzlich auf dem Server.",
+      keyMissing: "Öffentlicher age-Schlüssel fehlt (BACKUP_AGE_RECIPIENT): nur lokale Kopie.",
+      last: "Letzter Versuch: {time}",
+      lastOk: "Letztes erfolgreiches Backup: {time}",
+      local: "Kopien auf dem Server: {count}",
+      months: "Abgeschlossene Nightscout-Monate außer Haus: {count}",
+      never: "Noch kein erfolgreiches Backup.",
+      off: "Zeitplan aus (BACKUP_HOUR=-1), nur auf Knopfdruck.",
+      run: "Jetzt sichern",
+      running: "Backup läuft …",
+      started: "Backup gestartet",
+      storageMissing: "Kein Speicher außer Haus eingerichtet (BACKUP_S3_*): nur lokale Kopie.",
+      uploaded: "Hochgeladen als {key} ({size} MB)",
+    },
     groups: {
       general: "Allgemein",
       model: "Modell",
@@ -758,6 +774,7 @@ export default {
     },
     pages: {
       agent: "Essens-Agent",
+      backup: "Backup",
       dose: "Spritzhilfe",
       ic: "Insulinfaktor",
       isf: "Korrekturfaktor",

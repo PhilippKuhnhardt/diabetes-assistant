@@ -671,6 +671,22 @@ export default {
       voiceModel: "Model for voice recordings",
       webSearch: "Allow web search (nutrition facts of products and restaurants)",
     },
+    backup: {
+      intro:
+        "Every night from {hour}:00 a copy of the database, the photos and the Nightscout data, encrypted and stored off the server. The last 7 copies of the database also stay on the server.",
+      keyMissing: "Public age key missing (BACKUP_AGE_RECIPIENT): local copy only.",
+      last: "Last attempt: {time}",
+      lastOk: "Last successful backup: {time}",
+      local: "Copies on the server: {count}",
+      months: "Closed Nightscout months stored off the server: {count}",
+      never: "No successful backup yet.",
+      off: "Schedule off (BACKUP_HOUR=-1), only on request.",
+      run: "Back up now",
+      running: "Backup running …",
+      started: "Backup started",
+      storageMissing: "No off-server storage set up (BACKUP_S3_*): local copy only.",
+      uploaded: "Uploaded as {key} ({size} MB)",
+    },
     groups: {
       general: "General",
       model: "Model",
@@ -762,6 +778,7 @@ export default {
     },
     pages: {
       agent: "Meal agent",
+      backup: "Backup",
       dose: "Dosing aid",
       ic: "Insulin factor",
       isf: "Correction factor",
