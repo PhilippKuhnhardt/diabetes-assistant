@@ -33,9 +33,10 @@ The server address and the app password are typed on the sign-in screen. The pas
 
 Apple Health (Mehr → Apple Health, read only): finished workouts become sport entries by the fixed mapping in
 `DiaryKit/Health.swift` (`WorkoutImport`), once each and not beside a session the user entered; iOS wakes the app for them,
-else the next opening catches up. The steps and workouts of the last 180 days can be written to
-`Documents/health-export.json` in the app's container for an evaluation (`xcrun devicectl device copy from`); no calculation
-uses the steps.
+else the next opening catches up. Every workout, mapped or not, also goes to the server (POST /api/health/workouts) with
+its energy, average and maximum heart rate and the heart rate per minute: the first time those of the last 180 days, then
+what Apple Health added or deleted since (an anchored query; the anchor moves only once the server has everything). The
+read API offers them as `/api/v1/workouts` for evaluating the sport model; no calculation uses them.
 
 Not in the app yet (use the web page): the meal chat's "Nur eintragen" and its place in the edit sheet, editing a meal window, a session's own sport effect,
 the settings, English texts.

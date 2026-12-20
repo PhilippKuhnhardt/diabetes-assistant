@@ -1647,7 +1647,8 @@ class IntegrationTests(ServerTestCase):
         self.assertEqual(meals["rows"][0]["factor_ie_per_ke"], meal["calculation"]["factor_units_per_ke"])
         data = get("/api/v1/data?from=2026-09-23&to=2026-09-23", key)
         self.assertEqual(
-            sorted(data["tables"]), ["basal", "entries", "meal_records", "meals", "treatments", "window_events"]
+            sorted(data["tables"]),
+            ["basal", "entries", "meal_records", "meals", "treatments", "window_events", "workouts"],
         )
         self.assertIn(100, [row["sgv"] for row in data["tables"]["entries"]])
         self.assertEqual([row["eventType"] for row in data["tables"]["treatments"]], ["Meal Bolus"])

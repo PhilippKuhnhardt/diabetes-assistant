@@ -403,6 +403,18 @@ def _drop_entry_checks(db: sqlite3.Connection) -> None:
     db.execute("DROP TABLE IF EXISTS entry_checks")
 
 
+def _health_workouts(db: sqlite3.Connection) -> None:
+    # Workouts the iPhone app reads from Apple Health, with energy and heart rate, for evaluating the sport model.
+    db.execute("""CREATE TABLE IF NOT EXISTS health_workouts (
+        id TEXT PRIMARY KEY,
+        start_at TEXT NOT NULL,
+        end_at TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        received_at TEXT NOT NULL
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS health_workouts_start ON health_workouts(start_at)")
+
+
 MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _base_schema,
     _day_results,
@@ -426,6 +438,7 @@ MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _drop_day_effects,
     _entry_checks,
     _drop_entry_checks,
+    _health_workouts,
 ]
 
 
