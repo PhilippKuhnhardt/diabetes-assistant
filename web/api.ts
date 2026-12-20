@@ -153,6 +153,9 @@ export interface Settings {
   auto_fat_surcharge_mgdl: string;
   fpe_surcharge_mgdl: string;
   auto_vacation: string;
+  ski_factor_first_day: string;
+  ski_factor: string;
+  ski_factor_after: string;
   day_types: boolean;
   basal_drift: boolean;
   glucose_unit: string;
@@ -192,7 +195,8 @@ export type TargetScheduleItem = core.TargetRow;
 export interface Vacation {
   active: boolean;
   since: string | null;
-  periods: { start_day: string; end_day: string | null }[];
+  kind: "normal" | "ski" | null;
+  periods: { start_day: string; end_day: string | null; kind: "normal" | "ski" }[];
   backdate_days: number;
 }
 

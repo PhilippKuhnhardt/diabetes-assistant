@@ -2237,7 +2237,7 @@ class IntegrationTests(ServerTestCase):
         marks.set_vacation(True, "2026-08-01")
         marks.set_vacation(False, "2026-08-10")
         periods = marks.vacation_periods()
-        self.assertEqual(periods, [{"start_day": "2026-08-01", "end_day": "2026-08-09"}])
+        self.assertEqual(periods, [{"start_day": "2026-08-01", "end_day": "2026-08-09", "kind": "normal"}])
         self.assertEqual(marks.day_type_for("2026-08-03", {}, periods)[0], "free")
         self.assertEqual(marks.day_type_for("2026-08-10", {}, periods)[0], "work")
         with self.assertRaises(urllib.error.HTTPError) as error:
@@ -2258,7 +2258,10 @@ class IntegrationTests(ServerTestCase):
         back = (today - timedelta(days=1)).isoformat()
         state = self.request("/api/vacation", method="POST", body={"active": False, "day": back})
         self.assertFalse(state["active"])
-        self.assertEqual(state["periods"][-1], {"start_day": start, "end_day": (today - timedelta(days=2)).isoformat()})
+        self.assertEqual(
+            state["periods"][-1],
+            {"start_day": start, "end_day": (today - timedelta(days=2)).isoformat(), "kind": "normal"},
+        )
         for body in (
             {"active": True, "day": (today - timedelta(days=15)).isoformat()},
             {"active": True, "day": (today + timedelta(days=1)).isoformat()},
@@ -2268,6 +2271,35 @@ class IntegrationTests(ServerTestCase):
                 self.request("/api/vacation", method="POST", body=body)
             self.assertEqual(error.exception.code, 400)
             error.exception.close()
+
+    def test_a_ski_vacation_scales_factor_and_kf_of_the_dose_help(self):
+        self.request("/api/settings")
+        now = datetime.now(UTC)
+        current_day = {"entries": [{"at": (now - timedelta(minutes=2)).isoformat(), "sgv": 150}], "treatments": []}
+
+        def payload(day, refresh=True):
+            return {**current_day, "meals": []}
+
+        with fake_days(side_effect=payload):
+            plain = self.request("/api/dose-help", method="POST", body={"carbs": "30"})
+            state = self.request("/api/vacation", method="POST", body={"active": True, "kind": "ski"})
+            self.assertEqual((state["active"], state["kind"]), (True, "ski"))
+            ski = self.request("/api/dose-help", method="POST", body={"carbs": "30"})
+            # Switched on today: the first day's factor.
+            self.assertEqual(Decimal(ski["ski_factor"]["scale"]), Decimal("1.6"))
+            self.assertEqual(ski["ski_factor"]["day"], 1)
+            self.assertEqual(Decimal(ski["units_per_ke"]), Decimal(plain["units_per_ke"]) * Decimal("1.6"))
+            self.assertAlmostEqual(
+                float(ski["isf_mgdl_per_unit"]), float(Decimal(plain["isf_mgdl_per_unit"]) / Decimal("1.6"))
+            )
+            # The open vacation's kind can change; a normal one has no ski factor.
+            state = self.request("/api/vacation", method="POST", body={"active": True, "kind": "normal"})
+            self.assertEqual(state["kind"], "normal")
+            self.assertIsNone(self.request("/api/dose-help", method="POST", body={"carbs": "30"})["ski_factor"])
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            self.request("/api/vacation", method="POST", body={"active": True, "kind": "sun"})
+        self.assertEqual(error.exception.code, 400)
+        error.exception.close()
 
     def test_breakfast_dose_help_uses_median_factor_of_selected_day_type(self):
         self.request("/api/settings")

@@ -352,6 +352,9 @@ pub struct SourceOptions<'a> {
     pub sport_minutes_overrides: HashMap<String, i64>,
     /// The place factor of an entry (None = 1), for its carbs and surcharge.
     pub scale: Option<EntryScale<'a>>,
+    /// How much less a dose given at an instant lowers glucose (the ski factor of its day,
+    /// services::ski_scale): its KF is divided by it. None = 1.
+    pub insulin_scale: Option<&'a dyn Fn(Instant) -> Decimal>,
     /// Today's basal drift (mg/dL per hour) while the setting applies it; acts from now over
     /// drift::DOSE_MINUTES (never for a whole-day timeline).
     pub drift_rate: Option<Decimal>,
@@ -505,7 +508,12 @@ pub fn sources(
             found.doses.push(DoseRow {
                 at: item.at,
                 units: item.insulin,
-                mgdl_per_unit: isf(item.at)?,
+                mgdl_per_unit: isf(item.at)?
+                    / options
+                        .insulin_scale
+                        .map(|scale| scale(item.at))
+                        .filter(|scale| *scale > Decimal::ZERO)
+                        .unwrap_or(Decimal::ONE),
             });
         }
         if item.carbs > Decimal::ZERO

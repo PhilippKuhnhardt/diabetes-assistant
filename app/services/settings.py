@@ -33,6 +33,9 @@ MESSAGES = {
     "auto_fat_surcharge_mgdl": tr("Fett-Zuschlag muss zwischen 0 und 200 mg/dL liegen"),
     "fpe_surcharge_mgdl": tr("Zuschlag je FPE muss zwischen 5 und 60 mg/dL liegen"),
     "auto_vacation": tr("Unbekannte Urlaubs-Einstellung der Automatik"),
+    "ski_factor_first_day": tr("Skifaktor muss zwischen 1 und 3 liegen"),
+    "ski_factor": tr("Skifaktor muss zwischen 1 und 3 liegen"),
+    "ski_factor_after": tr("Skifaktor muss zwischen 1 und 3 liegen"),
     "day_types": tr("Arbeit / Frei muss an oder aus sein"),
     "basal_drift": tr("Basal-Drift muss an oder aus sein"),
     "glucose_unit": tr("Unbekannte Blutzucker-Einheit"),
@@ -79,6 +82,10 @@ class SettingsInput(BaseModel):
     auto_fat_surcharge_mgdl: Annotated[Decimal, Field(ge=0, le=200)] = Decimal(DEFAULTS["auto_fat_surcharge_mgdl"])
     fpe_surcharge_mgdl: Annotated[Decimal, Field(ge=5, le=60)] = Decimal(DEFAULTS["fpe_surcharge_mgdl"])
     auto_vacation: Literal[config.AUTO_VACATION_MODES] = DEFAULTS["auto_vacation"]  # ty: ignore[invalid-type-form]
+    # The ski vacation's insulin factor on its first day, every later day and the day after (core ski_scale).
+    ski_factor_first_day: Annotated[Decimal, Field(ge=1, le=3)] = Decimal(DEFAULTS["ski_factor_first_day"])
+    ski_factor: Annotated[Decimal, Field(ge=1, le=3)] = Decimal(DEFAULTS["ski_factor"])
+    ski_factor_after: Annotated[Decimal, Field(ge=1, le=3)] = Decimal(DEFAULTS["ski_factor_after"])
     day_types: StrictBool = DEFAULTS["day_types"]
     basal_drift: StrictBool = DEFAULTS["basal_drift"]
     glucose_unit: Literal[config.GLUCOSE_UNITS] = DEFAULTS["glucose_unit"]  # ty: ignore[invalid-type-form]
@@ -210,6 +217,9 @@ def validate_settings(value: dict) -> dict:
                     "auto_surcharge_mgdl",
                     "auto_fat_surcharge_mgdl",
                     "fpe_surcharge_mgdl",
+                    "ski_factor_first_day",
+                    "ski_factor",
+                    "ski_factor_after",
                     "low_limit_mgdl",
                     "high_limit_mgdl",
                 )
@@ -242,6 +252,7 @@ def vacation_state() -> dict:
     return {
         "active": bool(current),
         "since": current["start_day"] if current else None,
+        "kind": current["kind"] if current else None,
         "periods": periods[-5:],
         "backdate_days": VACATION_BACKDATE_DAYS,
     }
@@ -369,7 +380,10 @@ def set_vacation(payload: dict) -> dict:
             raise ValueError(tr("Ungültiges Datum")) from None
         if not today - timedelta(days=VACATION_BACKDATE_DAYS) <= day <= today:
             raise ValueError(tr("Datum muss zwischen heute und vor {days} Tagen liegen", days=VACATION_BACKDATE_DAYS))
-    marks.set_vacation(active, day.isoformat())
+    kind = payload.get("kind")
+    if kind is not None and kind not in marks.VACATION_KINDS:
+        raise ValueError(tr("Ungültige Urlaubsart"))
+    marks.set_vacation(active, day.isoformat(), kind)
     return vacation_state()
 
 

@@ -19,7 +19,8 @@ def counted_days(today: date, days_back: int, periods: list[dict], mode: str) ->
     vacation's length, so after coming home the lookback and the half-life reach the meals before
     the vacation as if it had not happened, and new meals take over as usual. During a vacation
     "separate" counts every day as before; "vacation_only" counts only the current vacation's days. "all" counts
-    every day everywhere. (The rule: services.rs counted_days.)"""
+    every day everywhere. During a ski vacation every mode skips it, since the ski factor lies on the factors
+    of the days at home. (The rule: services.rs counted_days.)"""
     return core.call("factors.counted_days", today=today, days_back=days_back, periods=periods, mode=mode)
 
 

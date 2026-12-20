@@ -921,6 +921,9 @@
   "$.breakfast_factor_min_meals": [
    "int"
   ],
+  "$.ski_factor.day": [
+   "int"
+  ],
   "$.surcharge_choice.fpe_minutes": [
    "int"
   ]

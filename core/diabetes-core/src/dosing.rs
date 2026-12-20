@@ -52,6 +52,9 @@ pub struct DoseOptions {
     pub finger: Vec<Finger>,
     /// An open split plan: the options only correct downwards.
     pub hold_rise: bool,
+    /// The ski factor of today (services::ski_scale): every meal factor is multiplied and the KF divided by
+    /// it, so carbs and corrections need that much more insulin. None = 1.
+    pub insulin_scale: Option<Decimal>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -216,16 +219,21 @@ pub fn suggest(
     .and_then(|ratio| {
         isf_at(now, &settings.isf_schedule, &settings.timezone).map(|isf| (ratio, isf))
     });
-    let Ok((ratio, isf)) = profile else {
+    let Ok((ratio, profile_isf)) = profile else {
         result.reason = Some(t("I:C- oder Korrekturfaktor-Profil aus Nightscout fehlt"));
         return Ok(result);
     };
+    let scale = options
+        .insulin_scale
+        .filter(|scale| *scale > Decimal::ZERO)
+        .unwrap_or(Decimal::ONE);
+    let isf = profile_isf / scale;
     result.nightscout_units_per_ke = Some(dec!(10) / ratio);
     let carb_units = match options.units_per_ke {
         None => grams / ratio,
         Some(factor) => grams * factor / dec!(10),
-    };
-    result.units_per_ke = Some(options.units_per_ke.unwrap_or(dec!(10) / ratio));
+    } * scale;
+    result.units_per_ke = Some(options.units_per_ke.unwrap_or(dec!(10) / ratio) * scale);
     result.carb_units = Some(carb_units);
     result.isf_mgdl_per_unit = Some(isf);
     result.activity_units = Some(activity / isf);
@@ -233,11 +241,12 @@ pub fn suggest(
     let cautious_target = settings.dose_cautious_target_mgdl;
     result.target_mgdl = Some(target);
     result.cautious_target_mgdl = Some(cautious_target);
+    let auto_units_per_ke = options.auto_units_per_ke.map(|factor| factor * scale);
     let mut auto_carb_units = options
         .auto_units_per_ke
-        .map(|factor| grams * factor / dec!(10));
+        .map(|factor| grams * factor / dec!(10) * scale);
     if let Some(units) = auto_carb_units.as_mut() {
-        result.auto_units_per_ke = options.auto_units_per_ke;
+        result.auto_units_per_ke = auto_units_per_ke;
         if let (Some(surcharge), true) = (options.auto_surcharge_mgdl, grams > Decimal::ZERO) {
             let size_units = options.size_surcharge_mgdl.max(Decimal::ZERO) / isf;
             let surcharge_units =

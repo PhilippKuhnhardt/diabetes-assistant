@@ -85,6 +85,7 @@ fn source_options<'a>(
     Ok(on_board::SourceOptions {
         carb_factor,
         scale,
+        insulin_scale: None,
         surcharge_mgdl: args.dec("surcharge_mgdl"),
         fat_surcharge_mgdl: args.dec_or("fat_surcharge_mgdl", Decimal::ZERO),
         surcharge_for: None,
@@ -409,6 +410,7 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
                 }),
                 finger: a.opt("finger")?.unwrap_or_default(),
                 hold_rise: a.bool("hold_rise"),
+                insulin_scale: a.dec("insulin_scale"),
             };
             let carbs = a
                 .dec("carbs")
@@ -961,6 +963,12 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
             a.get("days_back")?,
             &a.get::<Vec<crate::services::VacationPeriod>>("periods")?,
             &a.get::<String>("mode")?,
+        )),
+        "factors.ski_scale" => out(crate::services::ski_scale(
+            day(&a, "day")?,
+            &a.get::<Vec<crate::services::VacationPeriod>>("periods")?,
+            &a.get::<Settings>("settings")
+                .unwrap_or_else(|_| default_settings()),
         )),
         "factors.meal_points" => {
             let snapshot: crate::summary::Snapshot = serde_json::from_value(json!({
