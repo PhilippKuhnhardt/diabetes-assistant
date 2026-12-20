@@ -21,6 +21,7 @@ from app.services import (
     agent,
     annotations,
     background,
+    backup,
     basal,
     day_view,
     diary,
@@ -113,6 +114,7 @@ GET_ROUTES = {
     "/api/summary": summary.summary,
     "/api/analysis/window-editor": window_editor.editor,
     "/api/notifications": lambda params: notifications.view(),
+    "/api/backup": backup.view,
     "/api/places": lambda params: places.view(),
     "/api/dishes": dishes.view,
     "/api/agent": agent.view,
@@ -148,6 +150,7 @@ POST_ROUTES = {
     "/api/settings": settings.save_settings,
     "/api/notifications": notifications.set_enabled,
     "/api/notifications/test": notifications.send_test,
+    "/api/backup": backup.run_request,
     "/api/places": places.save,
     "/api/dishes": dishes.save,
     "/api/agent/settings": agent.save_settings,
@@ -519,6 +522,8 @@ def main():
         )
     if background.start():
         print(tr("Hintergrund-Sync alle {minutes} Minuten", minutes=background.interval_minutes()), flush=True)
+    if backup.start():
+        print(tr("Backup täglich ab {hour} Uhr", hour=backup.schedule_hour()), flush=True)
     print(f"Diabetes Analysis listening on {host}:{port}", flush=True)
     ThreadingHTTPServer((host, port), Handler).serve_forever()
 

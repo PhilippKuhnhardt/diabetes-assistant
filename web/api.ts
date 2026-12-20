@@ -515,6 +515,30 @@ export interface NotificationsView {
   recent: { kind: string; title: string; message: string; sent_at: string; label: string }[];
 }
 
+/** One backup run, as GET /api/backup shows it. */
+export interface BackupRun {
+  started_at: string;
+  finished_at: string | null;
+  ok: boolean;
+  trigger: string;
+  uploaded: string | null;
+  bytes: number | null;
+  error: string | null;
+}
+
+/** GET /api/backup (app/services/backup.py view). */
+export interface BackupView {
+  upload: boolean;
+  storage_missing: boolean;
+  key_missing: boolean;
+  hour: number;
+  running: boolean;
+  last_ok: BackupRun | null;
+  last: BackupRun | null;
+  local: { name: string; bytes: number }[];
+  nightscout_months: number;
+}
+
 export interface PriorityOption {
   value: number;
   label: string;

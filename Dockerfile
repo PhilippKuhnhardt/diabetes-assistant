@@ -15,6 +15,12 @@ COPY scripts ./scripts
 COPY web ./web
 RUN pnpm build
 
+# age encrypts the nightly backup for the public key in BACKUP_AGE_RECIPIENT (app/services/backup.py).
+# Built from the pinned module (checked against Go's checksum database): Debian's age predates the
+# post-quantum recipients (age1pq1…, age 1.3).
+FROM golang:1.26-bookworm AS age
+RUN CGO_ENABLED=0 GOBIN=/out go install filippo.io/age/cmd/age@v1.3.2
+
 FROM python:3.15-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     APP_HOST=0.0.0.0 APP_PORT=8765 APP_DB=/data/app.sqlite3
@@ -27,6 +33,7 @@ ENV PATH="/srv/app/.venv/bin:$PATH"
 COPY app ./app
 COPY --from=web /web/dist ./dist
 COPY --from=core /core/target/release/libdiabetes_core.so ./app/diabetes_core.abi3.so
+COPY --from=age /out/age /usr/local/bin/age
 RUN groupadd --system app && useradd --system --gid app --home /srv/app app \
     && mkdir -p /data && chown app:app /data
 USER app

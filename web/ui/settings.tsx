@@ -12,6 +12,7 @@ import type {
 import { useEffect, useRef, useState } from "preact/hooks";
 import type {
   AgentView,
+  BackupView,
   IcScheduleItem,
   IsfScheduleItem,
   NotificationsView,
@@ -57,6 +58,7 @@ export type SettingsPage =
   | "timezone"
   | "vacation"
   | "notify"
+  | "backup"
   | "agent"
   | "places"
   | "language"
@@ -71,9 +73,9 @@ const page = (id: SettingsPage): [SettingsPage, string] => [id, t(`settings.page
 export const SETTINGS_PAGES: { group: string; form?: boolean; pages: [SettingsPage, string][] }[] = [
   {
     group: t("settings.groups.general"),
-    pages: (["nightscout", "timezone", "vacation", "notify", "agent", "places", "language", "theme"] as const).map(
-      page,
-    ),
+    pages: (
+      ["nightscout", "timezone", "vacation", "notify", "backup", "agent", "places", "language", "theme"] as const
+    ).map(page),
   },
   { group: t("settings.groups.profile"), pages: (["isf", "ic", "target"] as const).map(page) },
   { group: t("settings.groups.model"), form: true, pages: (["dose", "meals", "sport"] as const).map(page) },
@@ -506,6 +508,85 @@ function Notifications({ page }: { page: Page }) {
           </li>
         ))}
       </ul>
+    </Panel>
+  );
+}
+
+// ---- Backup ----
+// What the nightly backup did last (app/services/backup.py); the button starts one now.
+const megabytes = (bytes: number) => (bytes / 1e6).toLocaleString(locale, { maximumFractionDigits: 1 });
+
+function Backup({ page }: { page: Page }) {
+  const [data, setData] = useState<BackupView | null>(null);
+  const [error, setError] = useState("");
+  const load = () =>
+    api<BackupView>("/api/backup")
+      .then(view => {
+        setData(view);
+        return view;
+      })
+      .catch(failure => {
+        setError(errorText(failure));
+        return null;
+      });
+  useEffect(() => {
+    load();
+  }, []);
+  // While a backup runs, look again every few seconds.
+  useEffect(() => {
+    if (!data?.running) return;
+    const timer = setTimeout(load, 3000);
+    return () => clearTimeout(timer);
+  }, [data]);
+  const runNow = (event: TargetedMouseEvent<HTMLButtonElement>) =>
+    busy(event, async () => {
+      setData(await post<BackupView>("/api/backup", {}));
+      toast(t("settings.backup.started"));
+    });
+  const last = data?.last;
+  return (
+    <Panel id="backup" page={page} title={t("settings.pages.backup")}>
+      {!data ? (
+        <p class="hint">{error}</p>
+      ) : (
+        <>
+          <p class="hint">
+            {data.hour < 0 ? t("settings.backup.off") : t("settings.backup.intro", { hour: data.hour })}
+          </p>
+          {data.storage_missing && <p class="hint">{t("settings.backup.storageMissing")}</p>}
+          {!data.storage_missing && data.key_missing && <p class="hint">{t("settings.backup.keyMissing")}</p>}
+          <p id="backup-last-ok">
+            {data.last_ok
+              ? t("settings.backup.lastOk", { time: stamp(data.last_ok.finished_at || data.last_ok.started_at) })
+              : t("settings.backup.never")}
+          </p>
+          {data.last_ok?.uploaded && (
+            <p class="hint">
+              {t("settings.backup.uploaded", {
+                key: data.last_ok.uploaded,
+                size: megabytes(data.last_ok.bytes || 0),
+              })}
+            </p>
+          )}
+          {last && !last.ok && (
+            <p id="backup-error" class="hint">
+              {t("settings.backup.last", { time: stamp(last.finished_at || last.started_at) })}: {last.error}
+            </p>
+          )}
+          <p class="hint">
+            {t("settings.backup.local", { count: data.local.length })}
+            {data.upload && (
+              <>
+                {" · "}
+                {t("settings.backup.months", { count: data.nightscout_months })}
+              </>
+            )}
+          </p>
+          <button type="button" id="backup-run" disabled={data.running} onClick={runNow}>
+            {data.running ? t("settings.backup.running") : t("settings.backup.run")}
+          </button>
+        </>
+      )}
     </Panel>
   );
 }
@@ -1494,6 +1575,7 @@ export function SettingsView({
           onVacation={onVacation}
         />
         <Notifications page={page} />
+        <Backup page={page} />
         <Agent page={page} info={agentInfo} onInfo={onAgentInfo} />
         <Places page={page} onPlacesChanged={onPlacesChanged} />
         <Language page={page} />
