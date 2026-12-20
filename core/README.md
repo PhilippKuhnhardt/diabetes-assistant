@@ -26,6 +26,7 @@ through the phone) can link the same crate to compute offline. Python in `app/` 
 | `dishes` | a dish's reference factor, ratio, spread, typical carbs and hint (`app/dishes.py`) |
 | `entry` | the entry form: assignment, closing a meal, chips, dose options and slider, save plan (`services/entry.py`) |
 | `diary` | a diary entry's Nightscout record and checks, card edits, sport session changes (`services/diary.py`) |
+| `places` | which place chip a position preselects (`services/places.py`, and the phone's own preview) |
 | `device` | the same day, dose help and save calculated on the phone, from the inputs of GET `/api/device` plus the entries it made since (`services/device.py` only collects the inputs) |
 | `insulin` | rapid-insulin profiles (`APP_INSULIN` picks one, `app/insulin.py` passes the key) |
 | `limits` | input limits shared by the entry form, the card, the sport-session and basal endpoints and MCP |

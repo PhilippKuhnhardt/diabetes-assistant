@@ -92,5 +92,8 @@
  ", Prognose {end}": ", forecast {end}",
  "Essen um {time}": "Meal at {time}",
  ", geplant {units} IE": ", planned {units} U",
- "Empfehlung neu berechnet. Bitte den neuen Wert prüfen und neu antippen.": "Suggestion recalculated. Please check the new value and tap again."
+ "Empfehlung neu berechnet. Bitte den neuen Wert prüfen und neu antippen.": "Suggestion recalculated. Please check the new value and tap again.",
+ "Standort zu ungenau": "Location too imprecise",
+ "Zeit weicht ab, Standort nicht verwendet": "Time differs, location not used",
+ "an keinem Standort, in den Einstellungen einen Ort als Standard für unterwegs festlegen": "at none of the locations; set a place as the default for elsewhere in the settings"
 }

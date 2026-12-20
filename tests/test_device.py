@@ -117,6 +117,7 @@ class DeviceTests(ServerTestCase):
             {"carbs": "60"},
             {"carbs": "90", "split": True},
             {"carbs": "60", "late": True},
+            {"carbs": "50", "position": {"lat": 49.0, "lon": 8.4, "accuracy_m": 20}},
             {"insulin": "2"},
             {"finger_mgdl": 90},
         ):

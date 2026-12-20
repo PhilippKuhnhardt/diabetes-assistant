@@ -910,6 +910,8 @@
    "Decimal"
   ]
  },
+ "places.chips": {},
+ "places.max_accuracy_m": {},
  "services.dose_help": {
   "$.auto_factor_count": [
    "int"

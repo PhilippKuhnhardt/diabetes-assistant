@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from app import core
 from app import places as rules
 from app.i18n import tr
 from app.store import places as store
@@ -28,7 +29,7 @@ def view() -> dict:
             }
             for place in store.all_places()
         ],
-        "max_accuracy_m": rules.MAX_ACCURACY_M,
+        "max_accuracy_m": core.call("places.max_accuracy_m"),
     }
 
 
@@ -85,16 +86,16 @@ def place_id(value) -> int | None:
         raise ValueError(tr("Ort nicht gefunden")) from None
 
 
+def catalogue() -> dict:
+    """The places and spots the place chip is chosen from (core places.rs)."""
+    return {"places": store.all_places(), "spots": store.all_spots()}
+
+
 def chips(payload: dict, at: datetime | None) -> dict:
     """The entry form's place row: every place, the one the position suggests, and why."""
-    places = store.all_places()
-    position = rules.parse_position(payload.get("position"))
-    fallback = next((place["id"] for place in places if place["fallback"]), None)
-    suggestion = rules.suggestion(position, at, datetime.now(UTC), store.all_spots(), fallback)
-    return {
-        "options": [{"id": place["id"], "name": place["name"], "quick": place["quick"]} for place in places],
-        **suggestion,
-    }
+    return core.call(
+        "places.chips", catalogue=catalogue(), position=payload.get("position"), at=at, now=datetime.now(UTC)
+    )
 
 
 def record(event_id: str, at: datetime, payload: dict) -> None:

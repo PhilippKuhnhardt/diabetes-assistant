@@ -15,7 +15,7 @@ use crate::limits;
 use crate::model::{Instant, decimal_of};
 use crate::wire::{iso, truthy};
 use crate::{CoreError, Res};
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate};
 use rust_decimal::Decimal;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -43,9 +43,9 @@ pub struct Device {
     /// The calculated days before today that "now" still reads (day.rs `recent`).
     #[serde(default)]
     pub earlier: Vec<StoredRows>,
-    /// The place chips without a position.
+    /// The places and spots: the place chip follows the position the phone sends.
     #[serde(default)]
-    pub place: Value,
+    pub places: crate::places::Catalogue,
     /// The rest of the dose help's snapshot (services.rs Snapshot).
     pub dose: Map<String, Value>,
 }
@@ -175,7 +175,18 @@ impl State {
         let eats = payload.get("mode").is_none_or(|mode| mode == "meal")
             && entry::carbs(payload).is_some_and(|carbs| carbs > Decimal::ZERO);
         let place = if eats {
-            self.device.place.clone()
+            let at = payload
+                .get("at")
+                .and_then(Value::as_str)
+                .and_then(|text| DateTime::parse_from_rfc3339(text).ok())
+                .map(|at| at.to_utc());
+            let position = payload.get("position").cloned().unwrap_or(Value::Null);
+            json!(crate::places::chips(
+                &self.device.places,
+                &position,
+                at,
+                self.now
+            ))
         } else {
             Value::Null
         };

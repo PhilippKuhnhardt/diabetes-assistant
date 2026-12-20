@@ -19,6 +19,7 @@ mod glucose_alerts;
 mod interface;
 mod on_board;
 mod open_insulin;
+mod places;
 mod services;
 mod split;
 mod stats;

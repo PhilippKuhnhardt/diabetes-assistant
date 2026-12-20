@@ -92,9 +92,12 @@ public struct EstimateResult: Codable, Sendable {
 
 /// A turn running on the server: running, done, error, or unknown when the server does not have it.
 public struct AgentJob: Codable, Sendable {
+    /// What a turn sent with "Nur eintragen" saved.
+    public struct Saved: Codable, Sendable { public let carbs: Num? }
     public let status: String
     public let result: EstimateResult?
     public let error: String?
+    public let saved: Saved?
 }
 
 public struct AgentSession: Codable, Sendable {

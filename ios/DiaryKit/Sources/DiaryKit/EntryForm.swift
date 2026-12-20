@@ -65,6 +65,8 @@ public struct EntryForm: Sendable {
     public var split: Bool?
     public var secondPart: Bool?
     public var closeMeal = false
+    /// Where the phone is, for the place chip of a meal entered for now; never stored.
+    public var position: Fix?
     /// A place id; `noPlace` when none was chosen on purpose.
     public var place: Int?
     public var noPlace = false
@@ -121,7 +123,9 @@ public struct EntryForm: Sendable {
             "close_meal": .bool(closeMeal), "carbs_certainty": eats ? .string(certainty.rawValue) : .null,
             "fast": .bool(eats && fast), "late": .bool(eats && late), "fpe_level": eats && estimate == nil ? .string(fatLevel.rawValue) : .null,
             "fat_g": eats ? .optional(estimate?.fatG) : .null, "protein_g": eats ? .optional(estimate?.proteinG) : .null,
-            "surcharge_mode": eats ? .string(surchargeMode) : .null, "position": .null,
+            "surcharge_mode": eats ? .string(surchargeMode) : .null,
+            // A position only counts for an entry timed now (places.rs checks that again).
+            "position": eats && chosenTime == nil ? position?.json ?? .null : .null,
             "place_id": !eats ? .null : noPlace ? "none" : .optional(selectedPlace),
         ]
     }
@@ -133,6 +137,8 @@ public struct EntryForm: Sendable {
         if chosenTime == nil { key["at"] = .null }
         // The suggested place comes with the answer; only a chosen one is new input.
         if place == nil && !noPlace { key["place_id"] = .null }
+        // Where the phone is moves the suggested place, not what was typed.
+        key["position"] = .null
         if sliderKey != .object(key) {
             sliderKey = .object(key)
             if slider?.follow != false { slider = nil }
@@ -265,4 +271,20 @@ public struct EntryForm: Sendable {
         return body
     }
     public var savePath: String { kind == .basal ? "/api/basal" : "/api/entry" }
+}
+
+/// A position of the phone as places.rs reads it.
+public struct Fix: Equatable, Sendable {
+    public let lat: Double
+    public let lon: Double
+    public let accuracy: Double
+    public let at: Date
+
+    public init(lat: Double, lon: Double, accuracy: Double, at: Date) {
+        (self.lat, self.lon, self.accuracy, self.at) = (lat, lon, accuracy, at)
+    }
+
+    var json: JSONValue {
+        ["lat": .number(lat), "lon": .number(lon), "accuracy_m": .number(accuracy.rounded()), "captured_at": .string(Instant.text(at))]
+    }
 }

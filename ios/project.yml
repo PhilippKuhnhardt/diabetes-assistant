@@ -39,6 +39,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSCameraUsageDescription: Damit du dein Essen für die Einschätzung fotografieren kannst.
         NSMicrophoneUsageDescription: Damit du dein Essen für die Einschätzung beschreiben kannst.
+        NSLocationWhenInUseUsageDescription: Damit beim Eintragen einer Mahlzeit der Ort vorgewählt wird, an dem du isst. Der Standort wird nicht gespeichert.
         NSHealthShareUsageDescription: Damit deine Trainings als Sport eingetragen und deine Schritte ausgewertet werden können.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

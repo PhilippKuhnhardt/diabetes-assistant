@@ -60,11 +60,13 @@ struct EntryView: View {
             }
             .keyboardDone()
             .sheet(isPresented: $showChat) {
-                MealChatView(chat: model.chat, at: form.chosenTime, place: form.selectedPlace) { estimate, session in
+                MealChatView(
+                    chat: model.chat, at: form.chosenTime, place: form.selectedPlace, surcharge: form.surchargeMode
+                ) { estimate, session in
                     form.take(
                         estimate, session: session, portion: model.chat.portion, certainty: model.chat.certainty,
                         fast: model.chat.fast, late: model.chat.late)
-                }
+                } onFired: { dismiss() }
             }
             .confirmationDialog("Angefangenen Eintrag verwerfen?", isPresented: $confirmClose, titleVisibility: .visible) {
                 Button("Verwerfen", role: .destructive) {
@@ -77,6 +79,11 @@ struct EntryView: View {
             .onChange(of: time) { syncTime() }
             .onAppear(perform: open)
             .task(id: PreviewKey(body: inputs, tick: tick)) { await loadPreview() }
+            // Where the phone is picks the place chip of a meal eaten now, as soon as there are carbs.
+            .task(id: form.kind == .meal && form.carbGrams > 0 && !ownTime) {
+                guard form.kind == .meal, form.carbGrams > 0, !ownTime, form.position == nil else { return }
+                if let fix = await model.locator.current(), !Task.isCancelled { form.position = fix }
+            }
             .task {
                 // New CGM values arrive every minute, so the suggestion follows on its own.
                 while !Task.isCancelled {

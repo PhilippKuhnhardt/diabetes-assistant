@@ -26,6 +26,11 @@ An entry is kept on the device, counted and shown at once, then sent in the back
 server does not confirm it, an alert says so and it stays under "Nicht gespeichert". The app opens with its last state
 (inputs, settings and glucose value, as files protected until the first unlock, deleted on signing out).
 
+For a meal entered for now the app asks for one position (when in use only) and sends it with the preview and the
+save, so the place chip is preselected as on the web page (core places.rs); it is never kept. "Nur eintragen" in the
+meal chat hands the turn to the server, which estimates and saves the meal without insulin; the app asks for the
+outcome until it is known, also after a restart (`fired.json`), and a failed turn comes back into the chat.
+
 Tests run on the Mac without a simulator. With a server they also decode its real answers:
 
 ```bash
@@ -44,5 +49,5 @@ its energy, average and maximum heart rate and the heart rate per minute: the fi
 what Apple Health added or deleted since (an anchored query; the anchor moves only once the server has everything). The
 read API offers them as `/api/v1/workouts` for evaluating the sport model; no calculation uses them.
 
-Not in the app yet (use the web page): the meal chat's "Nur eintragen" and its place in the edit sheet, editing a meal window, a session's own sport effect,
+Not in the app yet (use the web page): the meal chat in the edit sheet, editing a meal window, a session's own sport effect,
 the settings, English texts.

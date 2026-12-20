@@ -13,7 +13,11 @@ struct MealChatView: View {
     @Bindable var chat: MealChat
     let at: Date?
     let place: Int?
+    /// The entry form's surcharge choice, which "Nur eintragen" saves with.
+    let surcharge: String
     let onTake: (Estimate, String) -> Void
+    /// "Nur eintragen" handed the meal to the server: the entry form closes too.
+    let onFired: () -> Void
     @State private var voice = VoiceNote()
     @State private var transcribing = false
     @State private var picking = false
@@ -196,10 +200,16 @@ struct MealChatView: View {
             if voice.recording || transcribing {
                 Text(voice.recording ? "Aufnahme läuft …" : "Wird transkribiert …").font(.footnote).foregroundStyle(.secondary)
             }
-            Button(action: main) { Text(mainTitle).frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent).controlSize(.large)
-                .disabled(chat.job != nil || chat.loading || chat.info?.available != true || voice.recording || transcribing
-                    || (chat.estimate == nil && !chat.ready))
+            HStack {
+                Button(action: main) { Text(mainTitle).frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(busy || (chat.estimate == nil && !chat.ready))
+                // Saves without the form: the server estimates and enters the meal without insulin on its own.
+                Button("Nur eintragen", action: fire)
+                    .buttonStyle(.bordered)
+                    .disabled(busy || (chat.estimate == nil && !chat.ready))
+            }
+            .controlSize(.large)
         }
     }
 
@@ -238,6 +248,20 @@ struct MealChatView: View {
         guard let estimate = chat.estimate else { return "Einschätzen" }
         if chat.ready { return "Nachtrag senden" }
         return "\(model.units.number(Portion(of: estimate, times: chat.portion).carbs, digits: 0)) g übernehmen"
+    }
+
+    private var busy: Bool {
+        chat.job != nil || chat.loading || chat.info?.available != true || voice.recording || transcribing
+    }
+
+    private func fire() {
+        typing = false
+        Task {
+            if await chat.fire(model, at: at, place: place, surcharge: surcharge) {
+                dismiss()
+                onFired()
+            }
+        }
     }
 
     private func main() {

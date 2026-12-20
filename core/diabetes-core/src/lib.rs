@@ -28,6 +28,7 @@ pub mod model;
 pub mod notifications;
 pub mod on_board;
 pub mod open_insulin;
+pub mod places;
 pub mod services;
 pub mod split;
 pub mod stats;

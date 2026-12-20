@@ -30,7 +30,7 @@ def inputs(params: dict | None = None) -> dict:
             "checks": marks.window_checks(),
             "sync": {key: current["today"].get(key) for key in SYNC},
             "earlier": current["earlier"],
-            "place": places.chips({}, None),
+            "places": places.catalogue(),
             "dose": {key: value for key, value in snapshot.items() if key not in OWN},
         }
     )

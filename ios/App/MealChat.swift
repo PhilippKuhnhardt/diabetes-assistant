@@ -107,6 +107,66 @@ final class MealChat {
         }
     }
 
+    /// "Nur eintragen": the server estimates (or takes the estimate shown) and saves the meal without insulin on its
+    /// own, so the chat closes at once (web/ui/agent-chat.tsx `fireAndForget`). true once the server has the turn.
+    func fire(_ model: AppModel, at: Date?, place: Int?, surcharge: String) async -> Bool {
+        guard job == nil else { return false }
+        let saveOnly = !ready
+        guard !saveOnly || (estimate != nil && session != nil) else {
+            error = "Erst beschreiben oder fotografieren"
+            return false
+        }
+        let turn = ChatDraft.Turn(text: text.trimmingCharacters(in: .whitespacesAndNewlines), photos: photos)
+        var options: [String: JSONValue] = ["surcharge_mode": .string(surcharge), "place_id": .optional(place)]
+        if saveOnly {
+            options.merge(["portion": .number(portion), "certainty": .string(certainty.rawValue), "fast": .bool(fast), "late": .bool(late)]) { $1 }
+        }
+        var body: [String: JSONValue] = [
+            "request_id": .string(turn.id), "text": .string(turn.text), "at": .string(Instant.text(at ?? .now)),
+            "place_id": .optional(place), "save_entry": .object(options),
+            "photos": .array(turn.photos.map { .string("data:image/jpeg;base64," + $0.base64EncodedString()) }),
+        ]
+        if let session { body["session_id"] = .string(session) }
+        loading = true
+        defer { loading = false }
+        var state: AgentJob?
+        do {
+            state = try await model.call { try await $0.post("/api/agent/estimate", .object(body), timeout: 60) }
+        } catch let failure as APIError where failure.noAnswer {
+            // It may still have arrived: only a turn the server has may close the chat.
+            state = try? await model.call { try await $0.get("/api/agent/job", ["id": turn.id]) }
+        } catch {
+            self.error = model.message(error)
+            return false
+        }
+        switch state?.status {
+        case "running", "done":
+            model.fired(FiredTurn(turn: turn, session: session))
+            reset()
+            return true
+        case "error":
+            error = state?.error ?? Self.lost
+        default:
+            error = Self.lost
+        }
+        return false
+    }
+
+    /// A turn sent with "Nur eintragen" that failed comes back, unless the chat holds something else by now.
+    func restore(_ fired: FiredTurn, _ model: AppModel) async {
+        await open(model)
+        guard isEmpty else { return }
+        text = fired.turn.text
+        photos = fired.turn.photos
+        if let id = fired.session,
+            let answer: AgentSession = try? await model.call({ try await $0.get("/api/agent/session", ["session_id": id]) }),
+            let earlier = answer.session, earlier.canContinue, let estimate = earlier.estimate
+        {
+            take(session: earlier.sessionId, photos: earlier.photos, estimate, earlier.conversation)
+        }
+        keep()
+    }
+
     private func wait(for turn: ChatDraft.Turn, posted: AgentJob?, _ model: AppModel) {
         waiting?.cancel()
         waiting = Task { await answer(to: turn, posted: posted, model) }
@@ -249,4 +309,10 @@ final class VoiceNote {
         if !discard, let audio { finished?(audio) }
         finished = nil
     }
+}
+
+/// A turn sent with "Nur eintragen", kept until its outcome is known.
+struct FiredTurn: Codable, Sendable {
+    let turn: ChatDraft.Turn
+    let session: String?
 }

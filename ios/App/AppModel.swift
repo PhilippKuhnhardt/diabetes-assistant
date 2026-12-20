@@ -47,6 +47,7 @@ final class AppModel {
     var quickAdd = false
     let chat = MealChat()
     let health = Health()
+    let locator = Locator()
     var editing: EditTarget?
     /// "Nachspritzen" on an entry's card: the form opens once the card is gone.
     var doseAfterEdit = false
@@ -277,6 +278,7 @@ final class AppModel {
         if results.contains(where: { $0 is CancellationError }) { return }
         loadError = results.compactMap { $0 }.first.map(message)
         if loadError == nil { showWorkouts() }
+        checkFired()
     }
 
     private func attempt(_ action: @escaping @MainActor () async throws -> Void) async -> (any Error)? {
@@ -304,6 +306,63 @@ final class AppModel {
         notice = Notice(text: "Sport aus Apple Health eingetragen:\n" + entered.map(\.text).joined(separator: "\n")) { [self] in
             for entry in entered {
                 await undo("/api/treatment/delete", ["id": .string(entry.id), "day": .string(entry.day)])
+            }
+        }
+    }
+
+    // MARK: "Nur eintragen"
+
+    private let firedFile = DeviceFile(URL.applicationSupportDirectory.appending(path: "fired.json"))
+    private var firedChecking: Task<Void, Never>?
+
+    private func firedTurns() -> [FiredTurn] {
+        (try? firedFile.read()).flatMap { try? JSONDecoder().decode([FiredTurn].self, from: $0) } ?? []
+    }
+    private func keepFired(_ turns: [FiredTurn]) {
+        do { try turns.isEmpty ? firedFile.remove() : firedFile.write(JSONEncoder().encode(turns)) } catch {
+            notice = Notice(text: "Der Stand von „Nur eintragen“ konnte nicht auf dem Gerät gesichert werden.")
+        }
+    }
+
+    /// The server saves the meal on its own; the app asks for the outcome until it is known.
+    func fired(_ turn: FiredTurn) {
+        keepFired(firedTurns() + [turn])
+        toast = Notice(text: "Wird eingeschätzt und eingetragen …")
+        checkFired()
+    }
+
+    /// Asks every few seconds while a turn is open, also after a restart of the app.
+    func checkFired() {
+        guard firedChecking == nil, signedIn, !firedTurns().isEmpty else { return }
+        firedChecking = Task {
+            defer { firedChecking = nil }
+            while !Task.isCancelled, signedIn {
+                let open = firedTurns()
+                if open.isEmpty { return }
+                var left: [FiredTurn] = []
+                var saved = false
+                for fired in open {
+                    let state: AgentJob
+                    do { state = try await call { try await $0.get("/api/agent/job", ["id": fired.turn.id]) } } catch {
+                        left.append(fired)
+                        continue
+                    }
+                    switch state.status {
+                    case "running": left.append(fired)
+                    case "done":
+                        saved = true
+                        let carbs = state.saved?.carbs?.value ?? state.result?.estimate.carbsG
+                        toast = Notice(text: carbs.map { "\(units.number($0, digits: 0)) g eingetragen, ohne Insulin" } ?? "Mahlzeit eingetragen")
+                    default:
+                        notice = Notice(text: (state.error ?? "Keine Antwort angekommen") + ". Der Text und die Fotos stehen wieder im Essens-Chat.")
+                        await chat.restore(fired, self)
+                    }
+                }
+                // Turns fired meanwhile stay.
+                keepFired(left + firedTurns().filter { turn in !open.contains { $0.turn.id == turn.turn.id } })
+                if saved { await changed() }
+                if left.isEmpty { continue }
+                do { try await Task.sleep(for: .seconds(4)) } catch { return }
             }
         }
     }

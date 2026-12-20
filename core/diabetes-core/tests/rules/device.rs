@@ -25,7 +25,8 @@ fn device() -> Value {
             "day_types": {},
         },
         "sync": {"connected": true, "sync_error": "keine Antwort"},
-        "place": {"options": [], "status": "none", "place_id": null},
+        "places": {"places": [{"id": 1, "name": "Büro", "quick": true}, {"id": 2, "name": "Auswärts", "fallback": true}],
+                   "spots": [{"id": 1, "place_id": 1, "lat": 49.0, "lon": 8.4}]},
         "dose": {"day_types": {}, "meal_points": []},
     })
 }
@@ -136,4 +137,28 @@ fn inputs_of_yesterday_are_refused() {
         )
         .is_err()
     );
+}
+
+#[test]
+fn the_phones_position_picks_the_place_chip() {
+    let place = |position: Value| {
+        let payload = entry("12:00", json!({"carbs": "40", "position": position}));
+        call(
+            "device.preview",
+            json!({"device": device(), "now": NOW, "payload": payload}),
+        )["place"]
+            .clone()
+    };
+    let office = place(json!({"lat": 49.0004, "lon": 8.4, "accuracy_m": 20, "captured_at": NOW}));
+    assert_eq!(
+        (&office["status"], &office["place_id"]),
+        (&json!("matched"), &json!(1))
+    );
+    assert_eq!(office["options"].as_array().unwrap().len(), 2);
+    let away = place(json!({"lat": 49.2, "lon": 8.4, "accuracy_m": 20}));
+    assert_eq!(
+        (&away["status"], &away["place_id"]),
+        (&json!("away"), &json!(2))
+    );
+    assert_eq!(place(Value::Null)["status"], "none");
 }

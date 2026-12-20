@@ -1217,6 +1217,25 @@ export interface OpenTiming {
   latest_at: string | null;
 }
 
+/** The entry form's place row: every place, the one the position suggests, and why. (places.rs) */
+export type PlaceChips = PlaceSuggestion & {
+  options: PlaceOption[];
+};
+
+/** places.rs */
+export interface PlaceOption {
+  id: number;
+  name: string;
+  quick: boolean;
+}
+
+/** places.rs */
+export interface PlaceSuggestion {
+  status: string;
+  place_id: number | null;
+  hint: string;
+}
+
 /** The basal drift in the dose help: its rate, the glucose change over `minutes` and that in IE at the KF of now. (services.rs) */
 export interface BasalDriftHelp {
   rate_mgdl_per_hour: string;

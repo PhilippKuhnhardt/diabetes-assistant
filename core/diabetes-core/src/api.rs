@@ -884,6 +884,13 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
             &a.get::<Vec<serde_json::Map<String, Value>>>("records")?,
         )),
         "entry.dose_variants" => out(crate::entry::DOSE_VARIANTS),
+        "places.max_accuracy_m" => out(crate::places::MAX_ACCURACY_M),
+        "places.chips" => out(crate::places::chips(
+            &a.get("catalogue")?,
+            &a.raw("position"),
+            a.opt("at")?,
+            a.get("now")?,
+        )),
         "limits.basal_units" => out(crate::limits::basal_units(&a.raw("units"))?),
         "limits.sport_effect_minutes" => {
             out(crate::limits::sport_effect_minutes(&a.raw("minutes"))?)
