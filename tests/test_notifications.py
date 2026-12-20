@@ -98,8 +98,8 @@ class CheckTests(unittest.TestCase):
             self.assertEqual(send.call_count, 2)
             self.assertEqual(notifications.check(now + timedelta(minutes=5)), [])
             self.assertEqual(send.call_count, 2)
-            # Nothing injected: open insulin comes once more after 30 minutes, the basal reminder does not.
-            again = notifications.check(now + timedelta(minutes=30))
+            # Nothing injected: open insulin comes again after 90 minutes, the basal reminder does not.
+            again = notifications.check(now + timedelta(minutes=90))
             self.assertEqual([item["title"] for item in again], ["4,5 IE offen"])
             self.assertEqual(again[0]["message"], "Essen um 12:30, geplant 4,5 IE")
         view = notifications.view()

@@ -133,11 +133,11 @@ fn open_insulin_is_reminded_of_with_or_without_a_split() {
 }
 
 #[test]
-fn an_ignored_reminder_comes_once_more_after_30_minutes_then_every_90() {
+fn an_ignored_reminder_comes_again_every_90_minutes() {
     let food = || json!([snack("12:00", 60, "0")]);
     let count = |now: &str, sent: &[&str]| reminders(food(), 220, now, sent).len();
-    assert_eq!(count("13:55", &["13:30"]), 0);
-    assert_eq!(count("14:00", &["13:30"]), 1);
-    assert_eq!(count("15:25", &["13:30", "14:00"]), 0);
-    assert_eq!(count("15:30", &["13:30", "14:00"]), 1);
+    assert_eq!(count("14:00", &["13:30"]), 0);
+    assert_eq!(count("14:55", &["13:30"]), 0);
+    assert_eq!(count("15:00", &["13:30"]), 1);
+    assert_eq!(count("16:25", &["13:30", "15:00"]), 0);
 }

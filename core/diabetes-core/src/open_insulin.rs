@@ -13,13 +13,13 @@
 //! TO_MINUTES. With a split it is due at the planned time, early or waiting as split.rs `timing` says. Without
 //! one it is due FROM_MINUTES after the meal and waits while glucose is low or falling (the same bounds).
 //! A dose moves it to AFTER_DOSE_MINUTES later, so what is still missing then comes again. A dose for other
-//! carbs that left the rest open does not move a planned time still ahead. Not reacted to, it comes once more
-//! after AGAIN_MINUTES, then every REPEAT_MINUTES.
+//! carbs that left the rest open does not move a planned time still ahead. Not reacted to, it comes again
+//! every REPEAT_MINUTES (user decision 2026-12-20: no second one after 30 min).
 //!
-//! Replayed over 28 days up to 2026-12-19 with the doses as injected: 4.8 reminders a day (at most 12) against
-//! 2.3 of the two old kinds, 3.6 without the second one after AGAIN_MINUTES; none came below 110 mg/dL. From
-//! 1.5 IE it would be 4.0 a day, from 2 IE 3.3. Of the 28 first reminders (from 1 IE) followed by neither
-//! insulin nor carbs for 2.5 h, 13 were above 160 mg/dL then, 8 below 120 and none below 70.
+//! Replayed over 28 days up to 2026-12-19 with the doses as injected: 3.6 reminders a day (at most 7) against
+//! 2.3 of the two old kinds; none came below 110 mg/dL. With a second one after 30 min it would be 4.8 a day.
+//! Of the 28 first reminders followed by neither insulin nor carbs for 2.5 h, 13 were above 160 mg/dL then,
+//! 8 below 120 and none below 70.
 
 use crate::dosing::half_units;
 use crate::glucose::current_status;
@@ -38,8 +38,7 @@ pub const FROM_MINUTES: i64 = 90;
 pub const TO_MINUTES: i64 = 450;
 /// After a dose the rest is judged again this much later.
 pub const AFTER_DOSE_MINUTES: i64 = 90;
-/// The second reminder of the same open insulin, and the pause between the later ones.
-pub const AGAIN_MINUTES: i64 = 30;
+/// The pause before open insulin that was not reacted to is reminded of again.
 pub const REPEAT_MINUTES: i64 = 90;
 
 /// When open insulin is due: the meal it belongs to and whether it fits now (early, due, wait or later).
@@ -148,14 +147,8 @@ pub fn may_remind(
         .map(|item| item.at)
         .max()
         .map_or(timing.meal_at, |at| at.max(timing.meal_at));
-    let sent: Vec<Instant> = sent.iter().copied().filter(|at| *at > since).collect();
-    let Some(last) = sent.iter().max() else {
-        return true;
-    };
-    let pause = if sent.len() == 1 {
-        AGAIN_MINUTES
-    } else {
-        REPEAT_MINUTES
-    };
-    now - *last >= Duration::minutes(pause)
+    sent.iter()
+        .filter(|at| **at > since)
+        .max()
+        .is_none_or(|last| now - *last >= Duration::minutes(REPEAT_MINUTES))
 }
