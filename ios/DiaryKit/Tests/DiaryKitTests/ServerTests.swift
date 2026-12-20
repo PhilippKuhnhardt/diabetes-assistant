@@ -5,6 +5,10 @@ import Testing
 /// Against tests/e2e/server.py (synthetic data); skipped unless DIARY_TEST_SERVER names it.
 private let server = ProcessInfo.processInfo.environment["DIARY_TEST_SERVER"].flatMap(URL.init)
 
+/// All tests that write to the one server, one after the other: an entry of one would count in another's forecast.
+@Suite(.serialized) enum OnServer {}
+
+extension OnServer {
 @Suite(.enabled(if: server != nil), .serialized) struct ServerTests {
     let api = API(base: server!)
 
@@ -50,6 +54,7 @@ private let server = ProcessInfo.processInfo.environment["DIARY_TEST_SERVER"].fl
             if case APIError.server(let message, _) = $0 { !message.isEmpty } else { false }
         }
     }
+}
 }
 
 /// Against a local test server started with an APP_PASSWORD.

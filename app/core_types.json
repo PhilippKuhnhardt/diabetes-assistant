@@ -790,6 +790,9 @@
   "$.surcharges[].at": [
    "datetime"
   ],
+  "$.surcharges[].delay": [
+   "Decimal"
+  ],
   "$.surcharges[].mgdl": [
    "Decimal"
   ],

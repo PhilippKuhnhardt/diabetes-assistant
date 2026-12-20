@@ -250,7 +250,7 @@ type ChatDraft = Draft & {
   text?: string;
   photos?: string[];
   job?: SentTurn | null;
-  picks?: { session: string; portion: number; level: number; fast: boolean } | null;
+  picks?: { session: string; portion: number; level: number; fast: boolean; late?: boolean } | null;
 };
 
 /** What a fired turn saves besides the estimate: the form's surcharge choice and its place (agent.fired_entry). */
@@ -298,6 +298,7 @@ export interface ChatResult {
   certainty: Certainty;
   fat_protein: boolean;
   fast: boolean;
+  late: boolean;
 }
 
 function Bubbles({
@@ -407,6 +408,7 @@ export function MealChat({
   const [level, setLevel] = useState(1);
   const [fat, setFat] = useState(false);
   const [fast, setFast] = useState(false);
+  const [late, setLate] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const mounted = useRef(true);
@@ -435,6 +437,7 @@ export function MealChat({
     setLevel(Math.max(0, CERTAINTY_LEVELS.indexOf(result.certainty)));
     setFat(Boolean(result.fat_protein));
     setFast(Boolean(result.fast));
+    setLate(Boolean(result.late));
   };
   const takeTurn = (data: Pick<EstimateResult, "session_id" | "photos" | "estimate" | "conversation">) => {
     setSession(data.session_id);
@@ -522,6 +525,7 @@ export function MealChat({
           setPortion(draft.picks.portion);
           setLevel(draft.picks.level);
           setFast(draft.picks.fast);
+          setLate(Boolean(draft.picks.late));
         }
       }
       setLoading(false);
@@ -560,11 +564,11 @@ export function MealChat({
         text,
         photos,
         job,
-        picks: session && portion != null ? { session, portion, level, fast } : null,
+        picks: session && portion != null ? { session, portion, level, fast, late } : null,
       } satisfies ChatDraft);
     }, 300);
     return () => clearTimeout(timer);
-  }, [loading, text, photos, job, session, portion, level, fast]);
+  }, [loading, text, photos, job, session, portion, level, fast, late]);
 
   // What closing without taking over would lose: words or photos not sent, a message on its way, or an
   // answer newer than the one the chat opened with.
@@ -703,7 +707,7 @@ export function MealChat({
           place_id: placeId,
           save_entry: {
             ...fire.options(),
-            ...(saveOnly ? { portion, certainty: CERTAINTY_LEVELS[level], fast } : {}),
+            ...(saveOnly ? { portion, certainty: CERTAINTY_LEVELS[level], fast, late } : {}),
           },
         }),
       });
@@ -782,6 +786,7 @@ export function MealChat({
       certainty: CERTAINTY_LEVELS[level],
       fat_protein: fat,
       fast,
+      late,
     });
   }
 
@@ -828,7 +833,7 @@ export function MealChat({
           <div class={css.chatPick}>
             <PortionPick estimate={estimate} portion={portion} previous={previousCarbs} onChange={setPortion}>
               <span class="entry-chips">
-                <FactorChips fast={fast} onFast={setFast} />
+                <FactorChips fast={fast} onFast={setFast} late={late} onLate={setLate} />
               </span>
             </PortionPick>
             <CertaintySlider level={level} onChange={setLevel} />

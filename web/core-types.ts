@@ -349,6 +349,7 @@ export interface Quality {
   fat_protein: boolean;
   alcohol: boolean;
   fast: boolean;
+  late: boolean;
 }
 
 /** day.rs */
@@ -424,6 +425,7 @@ export type TimelineRow = SportSession & SportShares & {
   fat_protein: boolean;
   alcohol: boolean;
   fast: boolean;
+  late: boolean;
   place: Named | null;
   dish: Named | null;
   event_id: string | null;
@@ -836,6 +838,7 @@ export interface MealPoint {
   carbs_isf: string | null;
   carbs_g: string | null;
   fat: boolean;
+  late: boolean;
   surcharge_mgdl: string | null;
   place_id: number | null;
   own_place: boolean;
@@ -1084,6 +1087,7 @@ export interface Treatment {
   fat_protein: boolean;
   alcohol: boolean;
   fast: boolean;
+  late: boolean;
   split: SplitPlan | null;
   surcharge: SurchargePlan | null;
   finger_mgdl: string | null;
@@ -1201,6 +1205,7 @@ export interface SurchargeRow {
   fat: boolean;
   minutes: string;
   mgdl: string;
+  delay?: string;
 }
 
 /** When open insulin is due: the meal it belongs to and whether it fits now (early, due, wait or later). (open_insulin.rs) */

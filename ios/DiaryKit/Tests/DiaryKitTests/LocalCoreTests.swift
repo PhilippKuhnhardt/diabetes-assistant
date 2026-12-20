@@ -18,6 +18,7 @@ import Testing
 /// Against tests/e2e/server.py, see ServerTests.
 private let server = ProcessInfo.processInfo.environment["DIARY_TEST_SERVER"].flatMap(URL.init)
 
+extension OnServer {
 @Suite(.enabled(if: server != nil), .serialized) struct LocalCoreServerTests {
     let api = API(base: server!)
     private func day() -> String {
@@ -37,17 +38,17 @@ private let server = ProcessInfo.processInfo.environment["DIARY_TEST_SERVER"].fl
         let entry = Pending(path: form.savePath, payload: form.saveBody(day: day(), now: .now))
         let before = try core.today(), kept = try core.save(entry)
         #expect(kept.counted == [form.eventID])
-        #expect(kept.day?.timeline.count == before.day.timeline.count + 1)
+        #expect(!before.day.timeline.contains { $0.eventId == form.eventID })
         #expect(kept.day?.timeline.contains { $0.pending && $0.eventId == form.eventID } == true)
 
         let saved: EntrySaved = try await api.post(entry.path, .object(entry.payload))
         #expect((saved.kind, saved.insulin) == (kept.saved?.kind, kept.saved?.insulin ?? 0))
         let after = try await api.device().today(pending: [entry])
-        #expect(after.day.timeline.count == kept.day?.timeline.count)
+        #expect(after.day.timeline.filter { $0.eventId == form.eventID }.count == 1)
         #expect(abs((after.onBoard?.insulinUnits.value ?? 0) - (kept.onBoard?.insulinUnits.value ?? 9)) < 0.1)
         let id = try #require(saved.id)
         let without = try await api.device().today(pending: [Pending(path: "/api/treatment/delete", payload: ["id": .string(id)])])
-        #expect(without.day.timeline.count == before.day.timeline.count)
+        #expect(!without.day.timeline.contains { $0.eventId == form.eventID })
         try await api.send("/api/treatment/delete", ["id": .string(id), "day": .string(saved.day)])
     }
 
@@ -67,4 +68,5 @@ private let server = ProcessInfo.processInfo.environment["DIARY_TEST_SERVER"].fl
         print("inputs \(core.inputs.count / 1024) KB, preview \(time)")
         #expect(time < .milliseconds(200))
     }
+}
 }

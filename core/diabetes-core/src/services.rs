@@ -764,6 +764,19 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
     let added_share = forecast::surcharge_share(before + carbs) - forecast::surcharge_share(before);
     let added_size = forecast::size_surcharge_added(before, carbs);
     let fat = payload.get("fat_protein").and_then(Value::as_bool) == Some(true);
+    // "Spätanstieg": the late rise, once per meal (a late entry shortly before already carries it).
+    let late = payload.get("late").and_then(Value::as_bool) == Some(true)
+        && !treatments.iter().any(|item| {
+            item.late
+                && item.carbs > Decimal::ZERO
+                && item.at <= now
+                && (now - item.at).num_minutes() < forecast::LATE_SURCHARGE_ONCE_MINUTES
+        });
+    let late_mgdl = if late {
+        forecast::LATE_SURCHARGE_MGDL
+    } else {
+        Decimal::ZERO
+    };
     let mut meal_surcharge = meal_surcharge_mgdl(settings, fat);
     let calculated = if surcharge && meal_surcharge.is_some() {
         fpe::estimate(payload, settings)
@@ -787,8 +800,9 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
             None
         },
         surcharge_share: Some(added_share),
+        // The size surcharge and the late rise act late: with a split both go into the second part.
         size_surcharge_mgdl: if surcharge && meal_surcharge.is_some() {
-            added_size * place_scale
+            (added_size + late_mgdl) * place_scale
         } else {
             Decimal::ZERO
         },

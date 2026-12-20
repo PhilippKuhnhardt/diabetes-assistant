@@ -158,6 +158,9 @@ pub struct Treatment {
     pub alcohol: bool,
     #[serde(default, deserialize_with = "truthy")]
     pub fast: bool,
+    /// "Spätanstieg": the meal raises glucose late (on_board::LATE_SURCHARGE_MGDL).
+    #[serde(default, deserialize_with = "truthy")]
+    pub late: bool,
     #[serde(default)]
     pub split: Option<SplitPlan>,
     #[serde(default)]

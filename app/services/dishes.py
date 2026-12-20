@@ -62,7 +62,10 @@ def _rows(days: int) -> tuple[list[dict], list[dict]]:
                     "excluded": meal["id"] in excluded,
                     "blocked_reason": None if result.get("factor_units_per_ke") else result.get("reason"),
                     "place": (meal.get("place") or {}).get("name"),
-                    **{key: (meal.get("quality") or {}).get(key) for key in ("carbs_certainty", "fat_protein", "fast")},
+                    **{
+                        key: (meal.get("quality") or {}).get(key)
+                        for key in ("carbs_certainty", "fat_protein", "fast", "late")
+                    },
                 }
             )
         for item in payload.get("timeline", []):
@@ -87,6 +90,7 @@ def _rows(days: int) -> tuple[list[dict], list[dict]]:
                     "carbs_certainty": item.get("carbs_certainty"),
                     "fat_protein": item.get("fat_protein"),
                     "fast": item.get("fast"),
+                    "late": item.get("late"),
                 }
             )
         day += timedelta(days=1)

@@ -112,7 +112,14 @@ class DeviceTests(ServerTestCase):
         self.request("/api/entry", method="POST", body=self.form(carbs="30", insulin="2"))
         device = self.device()
         Clock.moment = self.now
-        for values in ({}, {"carbs": "60"}, {"carbs": "90", "split": True}, {"insulin": "2"}, {"finger_mgdl": 90}):
+        for values in (
+            {},
+            {"carbs": "60"},
+            {"carbs": "90", "split": True},
+            {"carbs": "60", "late": True},
+            {"insulin": "2"},
+            {"finger_mgdl": 90},
+        ):
             payload = self.form(**values)
             with patch("app.services.entry.datetime", Clock):
                 server = self.request("/api/entry/preview", method="POST", body=payload)
@@ -126,6 +133,9 @@ class DeviceTests(ServerTestCase):
         self.assertEqual((meal["saved"]["kind"], meal["saved"]["insulin"]), ("meal", "5"))
         self.assertEqual(meal["counted"], [meal["saved"]["event_id"]])
         self.assertGreater(float(meal["on_board"]["insulin_units"]), 4)
+        # "Spätanstieg" raises glucose later; the mark must reach the stored entry from both sides.
+        late = self.check(self.form(carbs="40", insulin="3", late=True))
+        self.assertIn(True, [row["late"] for row in late["day"]["timeline"]])
         snack = self.check(self.form(carbs="12"))
         self.assertEqual(snack["saved"]["kind"], "snack")
         # Insulin right after a food entry without any completes it.

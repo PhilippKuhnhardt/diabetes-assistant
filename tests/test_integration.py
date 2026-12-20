@@ -1527,6 +1527,7 @@ class IntegrationTests(ServerTestCase):
                 "fat_protein": True,
                 "alcohol": True,
                 "fast": True,
+                "late": True,
             },
         )
         notes = FakeNightscout.treatments[0]["notes"]
@@ -1534,15 +1535,18 @@ class IntegrationTests(ServerTestCase):
         self.assertIn("[DAQ:fat]", notes)
         self.assertIn("[DAQ:alcohol]", notes)
         self.assertIn("[DAQ:fast]", notes)
+        self.assertIn("[DAQ:late]", notes)
         day = self.request("/api/day?date=2026-09-23")
         self.assertEqual(
-            day["meals"][0]["quality"], {"carbs_certainty": "known", "fat_protein": True, "alcohol": True, "fast": True}
+            day["meals"][0]["quality"],
+            {"carbs_certainty": "known", "fat_protein": True, "alcohol": True, "fast": True, "late": True},
         )
         entry = next(item for item in day["timeline"] if item["kind"] == "meal")
         self.assertEqual(entry["notes"], "Pizza")
         self.assertEqual(entry["carbs_certainty"], "known")
         self.assertTrue(entry["alcohol"])
         self.assertTrue(entry["fast"])
+        self.assertTrue(entry["late"])
         self.request(
             "/api/treatment",
             method="POST",
@@ -1561,7 +1565,8 @@ class IntegrationTests(ServerTestCase):
         self.assertNotIn("[DAQ:known]", FakeNightscout.treatments[0]["notes"])
         meal = self.request("/api/day?date=2026-09-23")["meals"][0]
         self.assertEqual(
-            meal["quality"], {"carbs_certainty": None, "fat_protein": True, "alcohol": False, "fast": False}
+            meal["quality"],
+            {"carbs_certainty": None, "fat_protein": True, "alcohol": False, "fast": False, "late": False},
         )
         row = self.request("/api/v1/meals?from=2026-09-23&to=2026-09-23")["rows"][0]
         self.assertEqual(

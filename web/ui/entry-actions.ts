@@ -343,13 +343,14 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
   }
 
   // The agent only fills the form; the dose help calculates as always.
-  function applyAgent({ session, estimate, carbs, portion, fat_g, protein_g, certainty, fast }: ChatResult) {
+  function applyAgent({ session, estimate, carbs, portion, fat_g, protein_g, certainty, fast, late }: ChatResult) {
     const index = CERTAINTY_LEVELS.indexOf(certainty);
     set({
       carbs: String(carbs),
       certainty: index < 0 ? 1 : index,
       certaintyUnset: certainty !== undefined && index < 0,
       fast: Boolean(fast),
+      late: Boolean(late),
       agent: {
         session_id: session,
         dish_name: estimate.dish?.name || "",
