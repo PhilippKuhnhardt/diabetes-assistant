@@ -15,7 +15,7 @@ Eine private Web-App für Typ-1-Diabetes mit Pen. Sie liest CGM-Werte (FreeStyle
 - **Analyse.** Faktoren je Mahlzeit und Tagesart sowie ein Rückblick über 90 Tage, wie die Einstellungen gewirkt hätten.
 - **Sport.** Joggen, Gym, leichtes Cardio und Rennsport sind eingebaut; eigene Sportarten mit eigener BZ-Wirkung und Wirkdauer kommen unter Mehr → Profil & Modell → Sport dazu.
 - **Einheiten.** BZ in mg/dL oder mmol/L, der Faktor als IE je KE (10 g), IE je BE (12 g) oder g KH je IE, unter Mehr → Profil & Modell. Auch die Grenzen für tief und hoch (Warnungen, Kurven) sind Einstellungen.
-- **Erinnerungen.** Optional per Pushover: Basal vergessen, 2. Split-Teil fällig, Frühwarnung vor Tief oder Hoch.
+- **Erinnerungen.** Optional per Pushover: Basal vergessen, offenes Insulin, Frühwarnung vor Tief oder Hoch.
 - **Agenten und Skripte.** Eine Lese-API (`/api/v1`) und ein MCP-Server (`/mcp`), über den ein Assistent wie Claude BZ abfragen, eine Empfehlung holen und eintragen kann.
 
 Der Faktor je Hauptmahlzeit ist `IE/KE = 10 × (ΔG + Sport-Senkung + Σ[IE × KF]) / Σ[KH in g × KF]` über das Auswertungsfenster (Standard 3 h). Formeln, Annahmen und Grenzen stehen in [docs/rechenwege.md](docs/rechenwege.md).
@@ -95,7 +95,7 @@ Mit `MCP_API_KEY` bietet `POST /mcp` einen MCP-Server: Ein Agent kann den BZ pr�
 Mit `PUSHOVER_APP_TOKEN` und `PUSHOVER_USER_KEY` schickt der Hintergrund-Abgleich Erinnerungen per [Pushover](https://pushover.net), jede nur einmal:
 
 - **Basal vergessen:** ab Frühstücksende ist heute noch kein Basal erfasst.
-- **2. Split-Teil fällig:** mit der Menge aus der aktuellen Prognose; bei schnellem Anstieg früher, bei niedrigem oder fallendem BZ später.
+- **Insulin offen:** wenn nach dem Essen laut Dosishilfe noch mindestens 1 IE fehlt, mit oder ohne Split; bei schnellem Anstieg früher, bei niedrigem oder fallendem BZ später.
 - **Frühwarnung:** ein Tief oder Hoch ist in der nächsten Stunde wahrscheinlich.
 
 Unter Mehr → Benachrichtigungen lassen sie sich einzeln abschalten und testen. Meldungen gehen mit hoher Priorität; ob sie auf dem iPhone auch im Stumm-Modus klingeln, stellt man in der Pushover-App ein.

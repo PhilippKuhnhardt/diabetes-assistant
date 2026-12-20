@@ -6,7 +6,6 @@ mod common;
 
 mod calculation;
 
-mod correction_check;
 mod correction_scale;
 mod day;
 mod dosing;
@@ -18,6 +17,7 @@ mod glucose;
 mod glucose_alerts;
 mod interface;
 mod on_board;
+mod open_insulin;
 mod services;
 mod split;
 mod stats;

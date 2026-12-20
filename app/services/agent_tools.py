@@ -54,7 +54,7 @@ DOSE_KEYS = (
     "surcharge_choice",
     "day_type",
     "day_type_source",
-    "split_plan",
+    "open_insulin",
     "slider",
 )
 
@@ -724,7 +724,7 @@ TOOLS: list[dict[str, Any]] = [
         "title": tr("Wie läuft der Blutzucker?"),
         "description": tr(
             "Aktueller CGM-Wert mit Trend, was noch wirkt (Insulin, KH, Aufschlag; erwarteter Wert "
-            "wenn alles gewirkt hat), offener zweiter Split-Teil, Korrekturvorschlag ohne Essen, "
+            "wenn alles gewirkt hat), offenes Insulin, Korrekturvorschlag ohne Essen, "
             "Basal heute und alle Einträge und Mahlzeitfaktoren von heute."
         ),
         "annotations": {"readOnlyHint": True, "openWorldHint": False},
@@ -743,8 +743,8 @@ TOOLS: list[dict[str, Any]] = [
             "(10/25/50/75/90 %, Abweichung vom erwarteten BG expected_mgdl der Normal-Dosis; je IE mehr isf_mgdl_per_unit tiefer); "
             "ohne KH nach einer Mahlzeit zusätzlich fast (wenig Bedarf, x0,6) / slow (viel, x1,4), suggested = Tendenz aus dem Anstieg; "
             "bei Split units = jetzt und "
-            "later_units/later_at = zweiter Teil; ohne KH ggf. Option split = geplanter 2. Teil; mit KH bei offenem "
-            "split_plan nur die KH (der Anstieg bleibt beim 2. Teil). "
+            "later_units/later_at = zweiter Teil; open_insulin = jetzt noch fehlendes Insulin, mit KH "
+            "food_units = Dosis nur für das Essen, total_units = mit offenem Rest, with_rest = was die Optionen zeigen. "
             "Speichert nichts."
         ),
         "annotations": {"readOnlyHint": True, "openWorldHint": False},

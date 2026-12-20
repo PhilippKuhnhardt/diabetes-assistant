@@ -28,20 +28,6 @@
    "Decimal"
   ]
  },
- "correction_check.due": {
-  "$.end_mgdl": [
-   "Decimal"
-  ],
-  "$.glucose_mgdl": [
-   "Decimal"
-  ],
-  "$.meal_at": [
-   "datetime"
-  ],
-  "$.rise_mgdl": [
-   "Decimal"
-  ]
- },
  "correction_scale.dose_range": {},
  "correction_scale.situation": {},
  "day.compute_day": {
@@ -707,9 +693,7 @@
    "Decimal"
   ]
  },
- "notifications.correction_reminder": {},
  "notifications.due": {},
- "notifications.due_reminders": {},
  "notifications.warning_reminders": {},
  "on_board.attach_stomach": {
   "$[].absorbed[]": [

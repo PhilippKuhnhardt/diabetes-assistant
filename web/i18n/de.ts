@@ -472,9 +472,7 @@ export default {
     noInsulin: "Kein Insulin",
     noInsulinShort: "kein Insulin",
     noInsulinTitle: "Kein Insulin (0 {unit})",
-    notNeeded: "laut Prognose nicht nötig",
     onBoard: "Wirkt noch {value} · eingerechnet",
-    openPart: "Nur für diese KH · 2. Teil bleibt offen (geplant {units} {unit} um {time}, Menge dann aus der Prognose)",
     optionTitle: "{label}: {units} {unit} direkt in Nightscout speichern",
     planned: "geplant {units} {unit} um {time}",
     recommendation: "Empfehlung",
@@ -489,7 +487,6 @@ export default {
       normal: "Normal",
       split: "2. Teil",
     },
-    withPart: "Mit 2. Teil · die Korrektur aus der Prognose deckt ihn ab (geplant {units} {unit} um {time})",
   },
   entry: {
     addTitle: "Eintrag hinzufügen",
@@ -547,9 +544,6 @@ export default {
     saveSport: "Sport in Nightscout speichern",
     saveThis: "{what} speichern",
     saved: "{what} gespeichert",
-    secondPartOff: "2. Teil später",
-    secondPartOn: "2. Teil jetzt mit (geplant {units} {unit})",
-    secondPartTitle: "Offenen 2. Split-Teil mit dieser Dosis spritzen oder später",
     snackAlone: "Snack ohne Mahlzeit",
     snackOf: "Snack zu {meal} {time}",
     splitNoted: "2. Teil {units} {unit} vorgemerkt",
@@ -682,7 +676,7 @@ export default {
       breakfastEnd: "Frühstück endet um",
       basalDrift: "Basal-Drift einrechnen",
       basalDriftHint:
-        "Rechnet den Median des nächtlichen BZ-Drifts der letzten 3 Nächte (Analyse → Werte → Basal) in Faktoren, Automatik, „Wirkt noch“, Dosis, Frühwarnungen und „BZ prüfen“ ein. Aus = ohne Hintergrundtrend wie bisher.",
+        "Rechnet den Median des nächtlichen BZ-Drifts der letzten 3 Nächte (Analyse → Werte → Basal) in Faktoren, Automatik, „Wirkt noch“, Dosis, Frühwarnungen und „Insulin offen“ ein. Aus = ohne Hintergrundtrend wie bisher.",
       dayTypes: "Frühstück nach Arbeit und frei trennen",
       dayTypesHint:
         "Eigener Frühstücksfaktor für Arbeitstage und freie Tage (Mo–Fr Arbeit, Urlaub frei, je Tag änderbar).",
@@ -734,10 +728,9 @@ export default {
       basalHint: "Wenn bis {time} (Frühstücksende) heute noch kein Basal erfasst ist.",
       kinds: {
         basal: "Basal vergessen",
-        check: "BZ prüfen",
         high: "Hoch droht",
         low: "Tief droht",
-        split: "2. Split-Teil fällig",
+        open: "Insulin offen",
       },
       level: "Stufe: {label}",
       levelFor: "Stufe für {label}",
@@ -845,10 +838,15 @@ export default {
       weekdays: "Mo–Fr zählt als Arbeitstag.",
     },
   },
-  split: {
-    due: "jetzt fällig",
-    early: "jetzt: BZ steigt schnell",
-    wait: "BZ tief oder fallend: lieber warten",
+  open: {
+    all: "Mit offenem Rest {units} {unit}",
+    early: "{units} {unit} offen{planned} · jetzt, BZ steigt schnell",
+    food: "Nur Essen {units} {unit}",
+    later: "{units} {unit} offen{planned} · Erinnerung um {time}",
+    now: "{units} {unit} offen{planned} · jetzt spritzen",
+    planned: " (geplant {units} {unit})",
+    title: "Offenes Insulin: {units} {unit}",
+    wait: "{units} {unit} offen{planned} · warten, BZ niedrig oder fallend",
   },
   sport: {
     between: "dazwischen {value}",
@@ -924,8 +922,6 @@ export default {
     recentLabel: "Einträge der letzten 3 Stunden",
     recentNone: "Letzte 3 h: keine Einträge",
     span: "Zeitraum des Verlaufs",
-    splitPlanned:
-      "2. Teil geplant: {units} {unit} um {time}, in der Prognose noch nicht enthalten{state}. Die Menge kommt aus der Prognose.",
     sportNoMeal: "wirkt in keiner Mahlzeit",
     surchargeLine: "Fett/Eiweiß +{mgdl}",
     until: "bis {time}",

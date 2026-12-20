@@ -1,10 +1,10 @@
-"""Push reminders over Pushover: a forgotten basal and a due second split part;
-since 2026-10-11 also early warnings of a low or high within the next hour (core glucose_alerts.rs), and since
-2026-11-14 a reminder to look at glucose and maybe correct after a meal (core correction_check.rs).
+"""Push reminders over Pushover: a forgotten basal, insulin still open after a meal (core open_insulin.rs, since
+2026-12-20 in place of the due second split part and "BZ prüfen") and, since 2026-10-11, early warnings of a low
+or high within the next hour (core glucose_alerts.rs).
 
 The background job checks them after each sync round; each reminder is sent once (its key is stored)
 and only after a successful Nightscout sync, so a dose already given but not yet mirrored cannot
-trigger a false reminder. A low or high warning repeats at most once an hour, "BZ prüfen" every 90 min.
+trigger a false reminder. A low or high warning repeats at most once an hour, open insulin as the core says.
 Each kind has its own Pushover priority.
 
 Which reminders are due and what they say is decided in the Rust core (notifications.due,
@@ -15,7 +15,6 @@ snapshot, today's basal and the stored switches, pauses and send times, and send
 from __future__ import annotations
 
 from datetime import UTC, datetime, time, timedelta
-from decimal import Decimal
 
 from app import core
 from app.common import local_zone
@@ -25,16 +24,17 @@ from app.services import dose_help
 from app.store import basal_doses, config
 from app.store import notifications as store
 
-KINDS = {"basal": True, "split": True, "low": True, "high": True, "check": True}
+KINDS = {"basal": True, "open": True, "low": True, "high": True}
 LABELS = {
     "basal": tr("Basal vergessen"),
-    "split": tr("2. Split-Teil fällig"),
+    "open": tr("Insulin offen"),
     "low": tr("Tief droht"),
     "high": tr("Hoch droht"),
-    "check": tr("BZ prüfen"),
 }
-# Kinds that may repeat (each after its own pause, notifications.rs repeat_minutes) rather than once per key.
-REPEATING = ("low", "high", "check")
+# Warnings that may repeat (after their own pause, notifications.rs repeat_minutes) rather than once per key.
+REPEATING = ("low", "high")
+# How far back the core needs the open-insulin reminders already sent (a meal counts for 7.5 h).
+OPEN_SENT_HOURS = 8
 # Pushover priorities (https://pushover.net/api#priority); default 1 skips the quiet hours as before.
 PRIORITY_LABELS = {
     -2: tr("Ganz leise (nur in der Pushover-App)"),
@@ -53,44 +53,11 @@ def _reminders(rows: list[dict]) -> list[dict]:
     return [{"key": row["key"], "kind": row["kind"], "title": row["title"], "message": row["message"]} for row in rows]
 
 
-def due_reminders(
-    now: datetime,
-    settings: dict,
-    treatments: list[dict],
-    basal_today: list[dict],
-    enabled: dict[str, bool],
-    entries: list[dict] | None = None,
-    second_part: Decimal | None = None,
-) -> list[dict]:
-    """Basal and split reminders due now, before checking which were already sent. second_part is the
-    second split part's IE from the current forecast (None without a fresh glucose value)."""
-    return _reminders(
-        core.call(
-            "notifications.due_reminders",
-            now=now,
-            settings=settings,
-            treatments=treatments,
-            basal_today=bool(basal_today),
-            enabled=enabled,
-            entries=entries or [],
-            second_part=second_part,
-        )
-    )
-
-
 def warning_reminders(now: datetime, settings: dict, warnings: list[dict], enabled: dict[str, bool]) -> list[dict]:
     """The push texts of low and high warnings (glucose_alerts.warnings), switched-on kinds only."""
     return _reminders(
         core.call("notifications.warning_reminders", now=now, settings=settings, warnings=warnings, enabled=enabled)
     )
-
-
-def correction_reminder(now: datetime, settings: dict, hit: dict, correction: dict | None) -> dict:
-    """The "BZ prüfen" text for a due check (correction_check.due) with the dose help's correction:
-    normal and cautious IE."""
-    return _reminders(
-        [core.call("notifications.correction_reminder", now=now, settings=settings, hit=hit, correction=correction)]
-    )[0]
 
 
 def _inputs(now: datetime, enabled: dict[str, bool]) -> dict:
@@ -104,6 +71,7 @@ def _inputs(now: datetime, enabled: dict[str, bool]) -> dict:
         "basal_today": bool(basal_doses.basal_doses_between(start, start + timedelta(days=1))),
         "pauses": store.pauses(PAUSES),
         "last_sent": {kind: store.last_sent(kind) for kind in REPEATING},
+        "open_sent": store.sent_since("open", now - timedelta(hours=OPEN_SENT_HOURS)),
     }
 
 

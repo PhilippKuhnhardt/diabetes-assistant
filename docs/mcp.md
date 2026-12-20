@@ -13,7 +13,7 @@ Goal: the user talks to an agent (the Claude app, also by voice, or Claude Code)
 
 | Tool | Purpose | Writes? |
 | --- | --- | --- |
-| `get_status` | Current CGM value with trend, "Wirkt noch" (insulin, carbs, surcharge, expected value), open second split part, correction suggestion without food, basal today, all of today's entries and meal factors | no |
+| `get_status` | Current CGM value with trend, "Wirkt noch" (insulin, carbs, surcharge, expected value), insulin still open, correction suggestion without food, basal today, all of today's entries and meal factors | no |
 | `preview_entry` | What the form shows for these carbs: snack or main meal, basal missing, day type, split, options normal / cautious / carbs only with factor, with split the part now + the second part with its time | no |
 | `save_entry` | Save a meal, snack, correction or sport, with carb certainty (`weighed`/`known`/`unsure`), fat/protein-rich, the chosen option, split and basal, for carbs optionally a dish (`dish`) and description (`description`); sport with type, duration and optionally its own effect (`sport_change_mgdl`, else the sport type's default) | yes |
 | `save_basal` | Basal injection of any amount | yes |
@@ -27,7 +27,7 @@ A conversation goes like this:
 1. "How is it going?" → `get_status`: "132, rising slightly, 1.5 IE still acting, about 110 expected at 21:40."
 2. "I'm eating 45 g now." → `preview_entry(carbs_g=45)`: options and factor; hints when the app classifies it as a snack or basal is missing. Sport that still acts is automatically part of `on_board` and the dose.
 3. "I'm injecting 5 units, fairly sure of the estimate, fat-rich." → `save_entry(carbs_g=45, insulin_units=5, carbs_certainty="known", fat_protein=true, dose_variant="normal")`.
-4. From 80 g the app suggests a split: a part now, the rest after 120 min. The part injected now is saved; the rest of the chosen option is noted as a planned second part as in the UI and later appears in `get_status` and as option `split` in `preview_entry` without carbs; its amount comes from the current forecast (`planned_units` = planned, `state` = early/due/wait/later).
+4. From 80 g the app suggests a split: a part now, the rest after 120 min. The part injected now is saved; the rest of the chosen option is noted as a planned second part as in the UI and insulin still missing appears as `open_insulin` in `get_status` and `preview_entry`, with or without a split; its amount comes from the current forecast (`planned_units` = planned, `state` = early/due/wait/later), and with carbs `food_units`/`total_units` are the doses without and with it.
 
 Difference from the UI: the check "tapped suggestion still current" (`dose_check`) is skipped. In conversation the user names the amount they actually injected; that is recorded even if the suggestion has changed slightly in the meantime.
 

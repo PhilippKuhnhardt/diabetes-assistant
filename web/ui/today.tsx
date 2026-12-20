@@ -10,22 +10,17 @@ import type { Num } from "../types.ts";
 import { DayChart, glucosePoints, type View } from "./charts.tsx";
 import { dayBounds, entryLabel, type MealBlock, mealBlocks } from "./day.tsx";
 import { t } from "./i18n.ts";
-import {
-  FactorIcons,
-  factorNum,
-  factorOf,
-  gl,
-  glNum,
-  MINUTE,
-  names,
-  num,
-  SPLIT_TIMING,
-  sportNames,
-  timeOnly,
-  UNIT,
-} from "./lib.tsx";
+import { FactorIcons, factorNum, factorOf, gl, glNum, MINUTE, names, num, sportNames, timeOnly, UNIT } from "./lib.tsx";
 import { sportSummary } from "./sport.tsx";
 import css from "./today.module.css";
+
+/** Open insulin by when it fits (core open_insulin.rs). */
+const OPEN_TEXT: Record<string, string> = {
+  later: "open.later",
+  early: "open.early",
+  due: "open.now",
+  wait: "open.wait",
+};
 
 export type OverviewHours = 3 | 6 | 24;
 const HOURS: [OverviewHours, string][] = [
@@ -62,7 +57,7 @@ export function ActiveCard({ active, id = "day-overview-active" }: { active: OnB
       ))}
     </div>
   );
-  const split = active.split_plan;
+  const open = active.open_insulin;
   return (
     <div id={id} class={css.activeCard} role="group" aria-label={t("today.activeLabel")} aria-live="polite">
       <Item
@@ -113,20 +108,16 @@ export function ActiveCard({ active, id = "day-overview-active" }: { active: OnB
         }
       />
       {nothing && <p class="hint">{t("today.nothingActs")}</p>}
-      {split && (
+      {open && (
         <p class="hint">
-          {t("today.splitPlanned", {
-            units: num(split.units, 1),
+          {t(OPEN_TEXT[open.state], {
+            units: num(open.units, 1),
             unit: UNIT.insulin,
-            time: timeOnly(split.due_at),
-            state:
-              split.state === "later"
+            time: timeOnly(open.due_at),
+            planned:
+              open.planned_units == null
                 ? ""
-                : " (" +
-                  (split.state === "wait"
-                    ? t("today.waitUntil", { wait: SPLIT_TIMING.wait, time: timeOnly(split.latest_at) })
-                    : SPLIT_TIMING[split.state]) +
-                  ")",
+                : t("open.planned", { units: num(open.planned_units, 1), unit: UNIT.insulin }),
           })}
         </p>
       )}

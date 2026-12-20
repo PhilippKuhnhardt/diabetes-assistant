@@ -98,9 +98,9 @@
    "insulin_units": "6.5754182236960156580201192696",
    "lowering_mgdl": "250.72813095971674690972323729",
    "lowering_until": "2026-10-07T14:35:00+00:00",
+   "open_insulin": null,
    "raising_mgdl": "308.26440497848759923106325371",
    "raising_until": "2026-10-07T14:40:00+00:00",
-   "split_plan": null,
    "sport_mgdl": "21.333333333333333333333333332",
    "sports": [
     {
@@ -113,6 +113,7 @@
    ],
    "surcharge_mgdl": "0"
   },
+  "open_insulin": null,
   "place_factor": null,
   "recent_rapid_doses": [
    {
@@ -121,7 +122,6 @@
    }
   ],
   "ski_factor": null,
-  "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": false,
   "target_mgdl": "120",
@@ -188,18 +188,18 @@
    "insulin_units": "0",
    "lowering_mgdl": "0",
    "lowering_until": null,
+   "open_insulin": null,
    "raising_mgdl": "0",
    "raising_until": null,
-   "split_plan": null,
    "sport_mgdl": "0",
    "sports": [],
    "surcharge_mgdl": "0"
   },
+  "open_insulin": null,
   "place_factor": null,
   "reason": "Kein aktueller CGM-Wert innerhalb von 15 Minuten. Ein blutig gemessener Wert kann ihn ersetzen.",
   "recent_rapid_doses": [],
   "ski_factor": null,
-  "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": true,
   "target_mgdl": "120",
@@ -309,9 +309,9 @@
    "insulin_units": "6.5754182236960156580201192696",
    "lowering_mgdl": "250.72813095971674690972323729",
    "lowering_until": "2026-10-07T14:35:00+00:00",
+   "open_insulin": null,
    "raising_mgdl": "308.26440497848759923106325371",
    "raising_until": "2026-10-07T14:40:00+00:00",
-   "split_plan": null,
    "sport_mgdl": "21.333333333333333333333333332",
    "sports": [
     {
@@ -324,6 +324,7 @@
    ],
    "surcharge_mgdl": "0"
   },
+  "open_insulin": null,
   "place_factor": null,
   "recent_rapid_doses": [
    {
@@ -332,7 +333,6 @@
    }
   ],
   "ski_factor": null,
-  "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": false,
   "target_mgdl": "120",
@@ -437,9 +437,9 @@
    "insulin_units": "6.5754182236960156580201192696",
    "lowering_mgdl": "250.72813095971674690972323729",
    "lowering_until": "2026-10-07T14:35:00+00:00",
+   "open_insulin": null,
    "raising_mgdl": "308.26440497848759923106325371",
    "raising_until": "2026-10-07T14:40:00+00:00",
-   "split_plan": null,
    "sport_mgdl": "21.333333333333333333333333332",
    "sports": [
     {
@@ -452,6 +452,7 @@
    ],
    "surcharge_mgdl": "0"
   },
+  "open_insulin": null,
   "place_factor": null,
   "recent_rapid_doses": [
    {
@@ -460,7 +461,6 @@
    }
   ],
   "ski_factor": null,
-  "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": false,
   "target_mgdl": "120",
@@ -567,9 +567,19 @@
    "insulin_units": "6.5754182236960156580201192696",
    "lowering_mgdl": "250.72813095971674690972323729",
    "lowering_until": "2026-10-07T14:35:00+00:00",
+   "open_insulin": {
+    "due_at": "2026-10-07T11:35:00+00:00",
+    "food_units": "7.5",
+    "latest_at": null,
+    "meal_at": "2026-10-07T10:05:00+00:00",
+    "planned_units": null,
+    "state": "later",
+    "total_units": "9.5",
+    "units": "2",
+    "with_rest": true
+   },
    "raising_mgdl": "396.07808283533430497306885461",
    "raising_until": "2026-10-07T15:55:00+00:00",
-   "split_plan": null,
    "sport_mgdl": "21.333333333333333333333333332",
    "sports": [
     {
@@ -582,6 +592,17 @@
    ],
    "surcharge_mgdl": "146.96923333333333333333333334"
   },
+  "open_insulin": {
+   "due_at": "2026-10-07T11:35:00+00:00",
+   "food_units": "7.5",
+   "latest_at": null,
+   "meal_at": "2026-10-07T10:05:00+00:00",
+   "planned_units": null,
+   "state": "later",
+   "total_units": "9.5",
+   "units": "2",
+   "with_rest": true
+  },
   "place_factor": null,
   "recent_rapid_doses": [
    {
@@ -590,7 +611,6 @@
    }
   ],
   "ski_factor": null,
-  "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": true,
   "target_mgdl": "120",
@@ -697,9 +717,19 @@
    "insulin_units": "6.5754182236960156580201192696",
    "lowering_mgdl": "250.72813095971674690972323729",
    "lowering_until": "2026-10-07T14:35:00+00:00",
+   "open_insulin": {
+    "due_at": "2026-10-07T11:35:00+00:00",
+    "food_units": "2.5",
+    "latest_at": null,
+    "meal_at": "2026-10-07T10:05:00+00:00",
+    "planned_units": null,
+    "state": "later",
+    "total_units": "4",
+    "units": "2",
+    "with_rest": true
+   },
    "raising_mgdl": "396.07808283533430497306885461",
    "raising_until": "2026-10-07T15:55:00+00:00",
-   "split_plan": null,
    "sport_mgdl": "21.333333333333333333333333332",
    "sports": [
     {
@@ -712,6 +742,17 @@
    ],
    "surcharge_mgdl": "146.96923333333333333333333334"
   },
+  "open_insulin": {
+   "due_at": "2026-10-07T11:35:00+00:00",
+   "food_units": "2.5",
+   "latest_at": null,
+   "meal_at": "2026-10-07T10:05:00+00:00",
+   "planned_units": null,
+   "state": "later",
+   "total_units": "4",
+   "units": "2",
+   "with_rest": true
+  },
   "place_factor": null,
   "recent_rapid_doses": [
    {
@@ -720,7 +761,6 @@
    }
   ],
   "ski_factor": null,
-  "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": true,
   "target_mgdl": "120",
@@ -787,18 +827,18 @@
    "insulin_units": "0",
    "lowering_mgdl": "0",
    "lowering_until": null,
+   "open_insulin": null,
    "raising_mgdl": "0",
    "raising_until": null,
-   "split_plan": null,
    "sport_mgdl": "0",
    "sports": [],
    "surcharge_mgdl": "0"
   },
+  "open_insulin": null,
   "place_factor": null,
   "reason": "Kein aktueller CGM-Wert innerhalb von 15 Minuten. Ein blutig gemessener Wert kann ihn ersetzen.",
   "recent_rapid_doses": [],
   "ski_factor": null,
-  "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": true,
   "target_mgdl": "120",
@@ -902,9 +942,9 @@
    "insulin_units": "6.5754182236960156580201192696",
    "lowering_mgdl": "250.72813095971674690972323729",
    "lowering_until": "2026-10-07T14:35:00+00:00",
+   "open_insulin": null,
    "raising_mgdl": "308.26440497848759923106325371",
    "raising_until": "2026-10-07T14:40:00+00:00",
-   "split_plan": null,
    "sport_mgdl": "21.333333333333333333333333332",
    "sports": [
     {
@@ -917,6 +957,7 @@
    ],
    "surcharge_mgdl": "0"
   },
+  "open_insulin": null,
   "place_factor": null,
   "recent_rapid_doses": [
    {
@@ -925,7 +966,6 @@
    }
   ],
   "ski_factor": null,
-  "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": false,
   "target_mgdl": "120",

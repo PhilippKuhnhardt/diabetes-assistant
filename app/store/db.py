@@ -415,6 +415,23 @@ def _health_workouts(db: sqlite3.Connection) -> None:
     db.execute("CREATE INDEX IF NOT EXISTS health_workouts_start ON health_workouts(start_at)")
 
 
+def _open_insulin_reminder(db: sqlite3.Connection) -> None:
+    """One reminder "Insulin offen" in place of the second split part and "BZ prüfen": on while either was
+    (both default to on), with the louder of their priorities."""
+    rows = {
+        row["kind"]: row
+        for row in db.execute("SELECT kind,enabled,priority FROM notification_settings WHERE kind IN ('split','check')")
+    }
+    if rows:
+        enabled = any(kind not in rows or rows[kind]["enabled"] for kind in ("split", "check"))
+        stored = [row["priority"] for row in rows.values() if row["priority"] is not None]
+        db.execute(
+            "INSERT OR REPLACE INTO notification_settings(kind,enabled,priority) VALUES('open',?,?)",
+            (int(enabled), max(stored, default=None)),
+        )
+        db.execute("DELETE FROM notification_settings WHERE kind IN ('split','check')")
+
+
 def _vacation_kind(db: sqlite3.Connection) -> None:
     # A ski vacation carries the ski factor (core services.rs ski_scale); earlier vacations are normal.
     if "kind" not in {row["name"] for row in db.execute("PRAGMA table_info(vacation_periods)")}:
@@ -445,6 +462,7 @@ MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _entry_checks,
     _drop_entry_checks,
     _health_workouts,
+    _open_insulin_reminder,
     _vacation_kind,
 ]
 

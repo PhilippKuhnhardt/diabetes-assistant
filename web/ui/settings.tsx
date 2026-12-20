@@ -412,7 +412,7 @@ const NOTIFY_PAUSES: Record<string, string> = {
   low: t("settings.notify.pauseLow"),
   high: t("settings.notify.pauseHigh"),
 };
-const NOTIFY_KINDS = ["basal", "split", "low", "high", "check"].map(kind => [kind, t(`settings.notify.kinds.${kind}`)]);
+const NOTIFY_KINDS = ["basal", "open", "low", "high"].map(kind => [kind, t(`settings.notify.kinds.${kind}`)]);
 
 function Notifications({ page }: { page: Page }) {
   const [data, setData] = useState<NotificationsView | null>(null);

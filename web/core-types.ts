@@ -126,14 +126,6 @@ export interface Window {
   next_main_meal_at: string | null;
 }
 
-/** correction_check.rs */
-export interface Check {
-  meal_at: string;
-  glucose_mgdl: string;
-  rise_mgdl: string;
-  end_mgdl: string;
-}
-
 /** correction_scale.rs */
 export interface DoseRange {
   min_units: string;
@@ -713,9 +705,6 @@ export type SavePlan = {
 export interface SecondPart {
   due_at: string;
   planned_units: string;
-  state: string;
-  latest_at: string;
-  from_forecast: boolean;
 }
 
 /** The dose slider around the normal dose (correction_scale.dose_range): ends, recommendation, where glucose likely ends and, for a split meal, how a total is divided. (entry.rs) */
@@ -1199,6 +1188,15 @@ export interface SurchargeRow {
   mgdl: string;
 }
 
+/** When open insulin is due: the meal it belongs to and whether it fits now (early, due, wait or later). (open_insulin.rs) */
+export interface OpenTiming {
+  meal_at: string;
+  planned_units: string | null;
+  due_at: string;
+  state: string;
+  latest_at: string | null;
+}
+
 /** The basal drift in the dose help: its rate, the glucose change over `minutes` and that in IE at the KF of now. (services.rs) */
 export interface BasalDriftHelp {
   rate_mgdl_per_hour: string;
@@ -1214,11 +1212,11 @@ export interface CarbRest {
   remaining_grams: string;
 }
 
-/** The dose help for one entry: the dose suggestion with the factor it used and where that came from, the correction scale (without carbs), the open split plan and "Wirkt noch". (services.rs) */
+/** The dose help for one entry: the dose suggestion with the factor it used and where that came from, the correction scale (without carbs), the open insulin and "Wirkt noch". (services.rs) */
 export type DoseHelp = DoseSuggestion & {
   basal_drift: BasalDriftHelp | null;
   correction_situation?: Situation;
-  split_plan: SplitPlanView | null;
+  open_insulin: OpenInsulinView | null;
   on_board: OnBoardView | null;
   auto_meal: MealKind;
   auto_factor_count: number;
@@ -1274,9 +1272,22 @@ export interface OnBoardView {
   expected_high_mgdl: string | null;
   expected_at: string | null;
   fresh_meal_at: string | null;
-  split_plan: SplitPlanView | null;
+  open_insulin: OpenInsulinView | null;
   doses: DoseRest[];
   carbs: CarbRest[];
+}
+
+/** Insulin still missing now (open_insulin.rs) and, for an entry with carbs, the dose with and without it. (services.rs) */
+export interface OpenInsulinView {
+  units: string;
+  meal_at: string;
+  planned_units: string | null;
+  due_at: string;
+  state: string;
+  latest_at: string | null;
+  with_rest: boolean;
+  food_units: string | null;
+  total_units: string | null;
 }
 
 /** services.rs */
@@ -1293,16 +1304,6 @@ export interface SkiScale {
   scale: string;
   day: number | null;
   after: boolean;
-}
-
-/** The second part of an open split plan and whether it fits now (split::timing). (services.rs) */
-export interface SplitPlanView {
-  meal_at: string;
-  units: string;
-  due_at: string;
-  state: string;
-  latest_at: string;
-  with_part: boolean;
 }
 
 /** services.rs */

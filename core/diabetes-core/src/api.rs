@@ -9,8 +9,8 @@ use crate::calculation::{self, Episode, ManualWindow, ScheduleKey};
 use crate::model::{Instant, IsfRow, Reading, Settings, Treatment, decimal_of};
 use crate::{CoreError, Res};
 use crate::{
-    context, correction_check, correction_scale, dosing, episodes, forecast, fpe, glucose,
-    glucose_alerts, on_board, split, stats,
+    context, correction_scale, dosing, episodes, forecast, fpe, glucose, glucose_alerts, on_board,
+    open_insulin, split, stats,
 };
 use chrono::{DateTime, Duration, NaiveDate, Utc};
 use rust_decimal::Decimal;
@@ -666,10 +666,10 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
                 &limits,
             ))
         }
-        "correction_check.due" => out(correction_check::due(
-            &a.get::<Vec<Reading>>("entries")?,
-            &a.get("found")?,
+        "open_insulin.timing" => out(open_insulin::timing(
             &a.get::<Vec<Treatment>>("treatments")?,
+            &a.get::<Vec<Reading>>("entries")?,
+            &a.get::<Settings>("settings")?,
             a.get("now")?,
         )),
 
@@ -814,18 +814,6 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
             &serde_json::from_value(args.clone())
                 .map_err(|error| CoreError::Value(format!("inputs: {error}")))?,
         )?),
-        "notifications.due_reminders" => {
-            let second = a.dec("second_part");
-            out(crate::notifications::due_reminders(
-                a.get("now")?,
-                &a.get("settings")?,
-                &a.get::<Vec<Treatment>>("treatments")?,
-                a.get::<Option<bool>>("basal_today")?.unwrap_or(false),
-                &a.get("enabled")?,
-                &a.opt::<Vec<Reading>>("entries")?.unwrap_or_default(),
-                &mut || second,
-            ))
-        }
         "notifications.warning_reminders" => out(crate::notifications::warning_reminders(
             a.get("now")?,
             &a.get("settings")?,
@@ -834,13 +822,6 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
                 .map(Into::into)
                 .collect::<Vec<_>>(),
             &a.get("enabled")?,
-        )),
-        "notifications.correction_reminder" => out(crate::notifications::correction_reminder(
-            a.get("now")?,
-            &a.get("settings")?,
-            &a.get("hit")?,
-            a.opt::<crate::notifications::Correction>("correction")?
-                .as_ref(),
         )),
         "factors.place_scales" => out(crate::services::place_scales(
             &serde_json::from_value(args.clone())

@@ -3261,13 +3261,12 @@ class IntegrationTests(ServerTestCase):
         ]
         with fake_days(return_value=current_day):
             dose = self.request("/api/entry/preview", method="POST", body={**entry, "carbs": "0"})["dose"]
-        self.assertEqual(dose["options"][0]["variant"], "split")
-        # The second part's amount is the current forecast's correction; the plan stays as orientation.
-        normal = next(option for option in dose["options"] if option["variant"] == "normal")
-        self.assertEqual(Decimal(dose["options"][0]["units"]), Decimal(normal["units"]))
-        self.assertEqual(Decimal(dose["options"][0]["planned_units"]), later)
-        self.assertEqual(dose["split_plan"]["state"], "later")
-        self.assertEqual(dose["split_plan"]["due_at"], (meal_at + timedelta(minutes=120)).isoformat())
+        # What is open is the current correction, i.e. the normal option; the plan stays as orientation.
+        self.assertEqual([option["variant"] for option in dose["options"]], ["normal"])
+        self.assertEqual(Decimal(dose["open_insulin"]["units"]), Decimal(dose["options"][0]["units"]))
+        self.assertEqual(Decimal(dose["open_insulin"]["planned_units"]), later)
+        self.assertEqual(dose["open_insulin"]["state"], "later")
+        self.assertEqual(dose["open_insulin"]["due_at"], (meal_at + timedelta(minutes=120)).isoformat())
         # A dessert while the second part is open, its dose chosen for its carbs only: never the forecast's
         # rise the second part is planned for.
         with fake_days(return_value=current_day):
@@ -3275,17 +3274,17 @@ class IntegrationTests(ServerTestCase):
                 "/api/entry/preview", method="POST", body={**entry, "carbs": "30", "second_part": False}
             )["dose"]
         self.assertGreater(Decimal(dessert["forecast_mgdl"]), Decimal(dessert["target_mgdl"]))
-        self.assertFalse(dessert["split_plan"]["with_part"])
+        self.assertFalse(dessert["open_insulin"]["with_rest"])
         dessert_normal = next(option for option in dessert["options"] if option["variant"] == "normal")
         dessert_carbs = next(option for option in dessert["options"] if option["variant"] == "carbs")
         self.assertEqual(Decimal(dessert_normal["units"]), Decimal(dessert_carbs["units"]))
         self.assertNotIn("split", [option["variant"] for option in dessert["options"]])
-        self.assertEqual(dessert["split_plan"]["state"], "later")
+        self.assertEqual(dessert["open_insulin"]["state"], "later")
         # More than an hour after the meal the dose takes the second part along by default, and saving it
         # marks the entry so the plan closes.
         with fake_days(return_value=current_day):
             along = self.request("/api/entry/preview", method="POST", body={**entry, "carbs": "30"})["dose"]
-        self.assertTrue(along["split_plan"]["with_part"])
+        self.assertTrue(along["open_insulin"]["with_rest"])
         along_normal = next(option for option in along["options"] if option["variant"] == "normal")
         self.assertGreater(Decimal(along_normal["units"]), Decimal(dessert_normal["units"]))
         FakeNightscout.treatments.clear()

@@ -8,7 +8,6 @@
 pub mod api;
 pub mod calculation;
 pub mod context;
-pub mod correction_check;
 pub mod correction_scale;
 pub mod day;
 pub mod diary;
@@ -27,6 +26,7 @@ pub mod limits;
 pub mod model;
 pub mod notifications;
 pub mod on_board;
+pub mod open_insulin;
 pub mod services;
 pub mod split;
 pub mod stats;
