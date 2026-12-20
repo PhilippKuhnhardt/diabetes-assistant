@@ -262,3 +262,15 @@ private func session(_ kind: String, from start: Double, minutes: Int, notes: St
     #expect(last["deleted"] == .array([.string(gone.uuidString.lowercased())]))
     #expect(WorkoutUpload.bodies([], deleted: []).isEmpty)
 }
+
+@Test func aSplitDividedByHandKeepsItsTotal() throws {
+    var form = try form(preview(percent: "60"))
+    #expect(form.insulin == "2.5")
+    form.divide(later: 3)
+    #expect(form.insulin == "1")
+    #expect(form.saveBody(day: "2026-12-19", now: now)["dose_total_units"] == .number(4))
+    form.slide(to: 5)
+    #expect(form.insulin == "2")
+    form.useRecommendation()
+    #expect(form.insulin == "2.5")
+}

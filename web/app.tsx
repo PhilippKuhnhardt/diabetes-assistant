@@ -10,6 +10,7 @@ import type {
   CurrentGlucose,
   DayPayload,
   EntrySaved,
+  OpenDay,
   PendingReview,
   Settings,
   SettingsView as SettingsData,
@@ -19,7 +20,7 @@ import type {
 import type { Num } from "./types.ts";
 import { type AnalysisTab, AnalysisView } from "./ui/analysis.tsx";
 import { glucosePoints } from "./ui/charts.tsx";
-import { DayReview, entryLabel } from "./ui/day.tsx";
+import { DayReview, entryLabel, stillRuns } from "./ui/day.tsx";
 import { CHAT_ENTRY, loadDraft } from "./ui/drafts.ts";
 import { deleteBasal, type EntryControl, EntryForm, type PreviewView } from "./ui/entry.tsx";
 import type { CardSave } from "./ui/entry-card.tsx";
@@ -540,6 +541,7 @@ function renderReview() {
       onEdit={editEntry}
       onAnalysisChanged={refreshAnalysis}
       onDay={historyDay}
+      openDays={reviewPending}
     />,
     $(".review-panel"),
   );
@@ -584,14 +586,15 @@ async function loadDay() {
 
 // The red dot on "Verlauf": finished days (from the server's start date up to
 // yesterday) with an entry not yet checked, oldest first; a tap on "Verlauf" opens the first of them.
-let reviewPending: string[] = [];
+let reviewPending: OpenDay[] = [];
 
 async function loadReviewPending() {
   try {
-    reviewPending = (await api<PendingReview>("/api/review/pending")).days || [];
+    reviewPending = (await api<PendingReview>("/api/review/pending")).open || [];
   } catch (_) {
     return;
   }
+  renderReview();
   const link = find('.appnav-item[data-nav="history"]');
   if (!link) return;
   const count = reviewPending.length;
@@ -742,7 +745,9 @@ function editEntry(id: string) {
     onSave: values => saveEditedEntry(item, values),
     // Insulin on top of a meal of today ("Jetzt spritzen" / "Nachspritzen", user request 2026-11-30): the
     // manual entry at now, whose dose help already counts this meal's carbs and insulin as still acting.
-    onDose: state.day === todayDay() ? () => chooseEntry("manual", { focus: false }) : null,
+    // Only while its meal runs (user request 2026-12-20: not on breakfast any more once lunch has begun).
+    onDose:
+      state.day === todayDay() && stillRuns(item, state.dayData) ? () => chooseEntry("manual", { focus: false }) : null,
     onDelete: () => deleteEditedEntry(item),
     onClosed: () => {
       state.editing = null;
@@ -912,7 +917,8 @@ function navigate(target: string | undefined) {
   if (target === "today" || target === "history") {
     view("diary");
     if (target === "today" && state.day !== todayDay()) changeDay(todayDay());
-    if (target === "history" && reviewPending.length && !reviewPending.includes(state.day)) changeDay(reviewPending[0]);
+    if (target === "history" && reviewPending.length && !reviewPending.some(row => row.day === state.day))
+      changeDay(reviewPending[0].day);
     state.modeDay = state.day;
     state.diaryMode = target === "today" ? "now" : "review";
     applyDiaryMode();

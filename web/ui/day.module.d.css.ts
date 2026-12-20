@@ -39,6 +39,8 @@ declare const styles: {
   readonly mealNote: string;
   readonly mealType: string;
   readonly needsCheck: string;
+  readonly openDay: string;
+  readonly openDays: string;
   readonly readoutLabel: string;
   readonly readoutTrend: string;
   readonly readoutValue: string;

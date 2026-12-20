@@ -260,9 +260,7 @@ struct EntryView: View {
                     }
                 }
                 if let split = preview.split {
-                    toggleChip(
-                        "Split \(units.number(split.firstPercent.value, digits: 0))/\(units.number(100 - split.firstPercent.value, digits: 0))",
-                        "arrow.triangle.branch", on: split.active) { form.split = !split.active }
+                    toggleChip("Split", "arrow.triangle.branch", on: split.active) { form.split = !split.active }
                 }
                 if form.basalOffer > 0 {
                     toggleChip("Basal \(units.number(form.basalOffer)) IE", "plus", on: form.withBasal) { form.withBasal.toggle() }
@@ -463,7 +461,7 @@ struct DoseHelpView: View {
         let zero = form.slider?.zero == true
         let typed = form.slider?.follow == false
         let chosen = typed ? form.insulinUnits : slider.units(form.slider)
-        let split = zero ? nil : slider.firstPart(chosen)
+        let split = zero ? nil : slider.firstPart(chosen, later: form.slider?.later)
         // Typed units with a split are the part given now; where the whole lands is then unknown.
         let land = form.insulin.isEmpty || (typed && split != nil) ? nil : slider.landing(chosen)
         HStack(alignment: .top) {
@@ -474,10 +472,6 @@ struct DoseHelpView: View {
                     Text("IE").font(.title2).foregroundStyle(.secondary)
                 }
                 if typed { Text("eigene Eingabe").font(.footnote).foregroundStyle(.secondary) }
-                else if let split {
-                    Text("jetzt \(units.number(split)) IE · \(units.number(chosen - split)) IE \(slider.laterAt.map { "um \(Day.clock($0))" } ?? "später")")
-                        .font(.subheadline.bold())
-                }
             }
             Spacer()
             if let land {
@@ -508,6 +502,7 @@ struct DoseHelpView: View {
             }
             .sensoryFeedback(.selection, trigger: chosen)
         }
+        if !typed, chosen > 0, let split { SplitBar(first: split, later: chosen - split, at: slider.laterAt) { form.divide(later: $0) } }
         FlowLayout {
             Button("Empfohlen \(units.number(slider.recommendedUnits.value)) IE") { form.useRecommendation() }
                 .chip(on: !typed && chosen == slider.recommendedUnits.value)
@@ -610,6 +605,38 @@ struct DoseHelpView: View {
             }
         }
         return lines
+    }
+}
+
+/// Divides a split between now and later; the total stays.
+struct SplitBar: View {
+    @Environment(AppModel.self) private var model
+    /// When a saved entry was injected; the form's first part is now.
+    var from: Date?
+    let first: Double
+    let later: Double
+    let at: Date?
+    let change: (Double) -> Void
+
+    var body: some View {
+        let total = first + later
+        VStack(spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                part(from.map { "Um \(Day.clock($0))" } ?? "Jetzt", first)
+                Spacer()
+                part(at.map { "Um \(Day.clock($0))" } ?? "Später", later)
+            }
+            Slider(value: Binding(get: { first }, set: { change(total - $0) }), in: 0...total, step: 0.5) { Text("Aufteilung des Splits") }
+                .accessibilityValue("jetzt \(model.units.number(first, digits: 2)) IE, später \(model.units.number(later, digits: 2)) IE")
+        }
+        .sensoryFeedback(.selection, trigger: first)
+    }
+
+    private func part(_ title: String, _ units: Double) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(title).foregroundStyle(.secondary)
+            Text("\(model.units.number(units, digits: 2)) IE").font(.headline).monospacedDigit()
+        }.font(.subheadline)
     }
 }
 

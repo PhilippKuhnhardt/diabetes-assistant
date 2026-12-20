@@ -58,6 +58,13 @@ describe("the dose slider", () => {
     expect(firstPart(slider({ later_units: "1.5" }), 5)).toBe(3.5);
     expect(firstPart(slider(), 5)).toBeNull();
   });
+
+  it("keeps a later part chosen by hand while the total moves", () => {
+    const split = slider({ first_percent: 60, later_units: "2" });
+    expect(firstPart(split, 5, 3)).toBe(2);
+    expect(firstPart(split, 2, 3)).toBe(0);
+    expect(firstPart(slider(), 5, 3)).toBeNull();
+  });
 });
 
 describe("the insulin field follows the dose help", () => {

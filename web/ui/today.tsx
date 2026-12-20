@@ -121,7 +121,6 @@ export function ActiveCard({ active, id = "day-overview-active" }: { active: OnB
           })}
         </p>
       )}
-      {active.fresh_meal_at && <p class="hint">{t("today.freshMeal", { time: timeOnly(active.fresh_meal_at) })}</p>}
     </div>
   );
 }

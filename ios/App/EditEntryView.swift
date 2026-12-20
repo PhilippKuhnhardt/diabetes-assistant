@@ -9,6 +9,8 @@ struct EditEntryView: View {
     @State private var at = Date.now
     @State private var carbs = ""
     @State private var insulin = ""
+    /// The planned second part of a split.
+    @State private var later = ""
     @State private var units = ""
     @State private var duration = ""
     @State private var certainty: Certainty?
@@ -31,6 +33,10 @@ struct EditEntryView: View {
     private var item: TimelineItem { target.item }
     private var food: Bool { !["exercise", "basal", "finger"].contains(item.kind) }
     private var eats: Bool { food && (EntryForm.number(carbs) ?? 0) > 0 }
+    /// More insulin only while its meal runs, or within 3 hours for an entry on its own.
+    private var runs: Bool {
+        target.day.meals.first { $0.id == item.mealId }.map { $0.window.end > .now } ?? (item.at > .now.addingTimeInterval(-3 * 3600))
+    }
     private var valid: Bool {
         switch item.kind {
         case "basal": (EntryForm.number(units) ?? 0) > 0
@@ -51,7 +57,7 @@ struct EditEntryView: View {
                 }
                 if let error { Text(error).foregroundStyle(.red) }
                 // Changes are saved first, so the dose help counts the carbs as they are on the server.
-                if food && target.day.day == model.todayDay && !changed {
+                if food && target.day.day == model.todayDay && !changed && runs {
                     Section {
                         Button((item.insulin?.value ?? 0) > 0 ? "Nachspritzen" : "Jetzt spritzen", systemImage: "syringe") {
                             model.doseAfterEdit = true
@@ -87,6 +93,15 @@ struct EditEntryView: View {
             if food {
                 number("Kohlenhydrate", $carbs, "g")
                 number("Insulin", $insulin, "IE")
+                if eats, let split = item.split {
+                    let first = EntryForm.number(insulin) ?? 0, rest = EntryForm.number(later) ?? 0
+                    if first + rest > 0 {
+                        SplitBar(from: at, first: first, later: rest, at: at.addingTimeInterval(Double(split.delayMinutes) * 60)) {
+                            insulin = typed(first + rest - $0)
+                            later = typed($0)
+                        }
+                    }
+                }
                 if let factor = target.day.meals.first(where: { $0.sourceId == item.id })?.calculation.factorUnitsPerKe {
                     LabeledContent("Faktor", value: "\(model.units.factor(factor.value)) \(model.units.factorUnit)")
                 }
@@ -135,11 +150,16 @@ struct EditEntryView: View {
         }
     }
 
+    private func typed(_ value: Double) -> String {
+        value > 0 ? EntryForm.plain(value).replacing(".", with: Locale.current.decimalSeparator ?? ",") : ""
+    }
+
     private func fill() {
-        func plain(_ value: Num?) -> String { value.flatMap { $0.value > 0 ? EntryForm.plain($0.value).replacing(".", with: Locale.current.decimalSeparator ?? ",") : nil } ?? "" }
+        func plain(_ value: Num?) -> String { value.map { typed($0.value) } ?? "" }
         at = item.at
         carbs = plain(item.carbs)
         insulin = plain(item.insulin)
+        later = plain(item.split?.units)
         units = plain(item.basalUnits)
         duration = plain(item.durationMinutes)
         certainty = item.carbsCertainty
@@ -182,6 +202,10 @@ struct EditEntryView: View {
             body["surcharge_mode"] = .null
             body["fpe_level"] = fatLevel == item.fpeLevel ? .null : .optional(fatLevel?.rawValue)
             body["agent_session"] = .null
+            if let split = item.split, EntryForm.number(later) ?? 0 != split.units.value {
+                body["split_units"] = value(later)
+                body["split_delay_minutes"] = .number(Double(split.delayMinutes))
+            }
         }
         return .object(body)
     }

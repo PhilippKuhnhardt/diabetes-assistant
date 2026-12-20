@@ -7,6 +7,8 @@ public struct SliderChoice: Equatable, Sendable {
     public var units: Double?
     public var follow = true
     public var zero = false
+    /// A split divided by hand: the part for later, kept while the total moves.
+    public var later: Double?
 }
 
 extension DoseSlider {
@@ -18,7 +20,8 @@ extension DoseSlider {
     }
 
     /// With a split the part given now; nil without one.
-    public func firstPart(_ units: Double) -> Double? {
+    public func firstPart(_ units: Double, later chosen: Double? = nil) -> Double? {
+        if let chosen, firstPercent != nil { return max(0, units - chosen) }
         if let later = laterUnits { return max(0, units - later.value) }
         return firstPercent.map { (units * $0.value / 100 * 2 + 0.5).rounded(.down) / 2 }
     }
@@ -152,7 +155,14 @@ public struct EntryForm: Sendable {
     }
 
     public mutating func slide(to units: Double) {
-        slider = SliderChoice(units: units)
+        slider = SliderChoice(units: units, later: slider?.later)
+        doseChoice = nil
+        settle()
+    }
+
+    /// Moves a split's parts against each other; the total stays.
+    public mutating func divide(later: Double) {
+        slider = SliderChoice(units: slider?.units, later: later)
         doseChoice = nil
         settle()
     }
@@ -193,7 +203,7 @@ public struct EntryForm: Sendable {
         guard let dose else { return }
         if let help = dose.slider, slider?.follow != false {
             let units = help.units(slider)
-            insulin = Self.plain(help.firstPart(units) ?? units)
+            insulin = Self.plain(help.firstPart(units, later: slider?.later) ?? units)
         }
         guard let choice = doseChoice else { return }
         if let option = dose.options?.first(where: { $0.variant == choice && $0.savable }) {

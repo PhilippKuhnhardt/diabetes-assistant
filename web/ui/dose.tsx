@@ -38,6 +38,8 @@ export interface SliderChoice {
   units?: number | null;
   follow?: boolean;
   zero?: boolean;
+  /** A split divided by hand: the part for later, kept while the total moves. */
+  later?: number | null;
 }
 
 /** Where glucose likely ends for `units`: the corridor's five marks with the expected value in the middle. */
@@ -73,7 +75,8 @@ export function sliderUnits(slider: Slider, chosen: SliderChoice | null | undefi
 }
 
 // With a split the first part is given now: the share of the total, in half units.
-export function firstPart(slider: Slider, units: number): number | null {
+export function firstPart(slider: Slider, units: number, later?: number | null): number | null {
+  if (later != null && slider.first_percent != null) return Math.max(0, units - later);
   // Calculated fat/protein surcharge: the surcharge comes later, the rest now.
   if (slider.later_units != null) return Math.max(0, units - Number(slider.later_units));
   return slider.first_percent != null ? halfUnits((units * Number(slider.first_percent)) / 100) : null;
@@ -88,16 +91,56 @@ function splitOptionNote(option: Option): string {
   });
 }
 
+/** Divides a split's total between now and later (user request 2026-12-20: in the form and on the saved entry). */
+export function SplitSlider({
+  from,
+  first,
+  later,
+  time,
+  onLater,
+}: {
+  /** When a saved entry was injected; the form's first part is now. */
+  from?: string;
+  first: number;
+  later: number;
+  time: string;
+  onLater: (later: number) => void;
+}) {
+  const total = first + later;
+  return (
+    <label class={css.splitBar}>
+      <span>
+        {from ? t("dose.splitLater", { time: from }) : t("dose.splitFirst")} <b>{num(first, 2)}</b> {UNIT.insulin}
+      </span>
+      <span>
+        {t("dose.splitLater", { time })} <b>{num(later, 2)}</b> {UNIT.insulin}
+      </span>
+      <input
+        type="range"
+        min="0"
+        max={total}
+        step="0.5"
+        value={first}
+        aria-label={t("dose.splitShare")}
+        aria-valuetext={t("dose.splitNow", { first: num(first, 2), rest: num(later, 2), time })}
+        onInput={event => onLater(total - Number(event.currentTarget.value))}
+      />
+    </label>
+  );
+}
+
 function DoseSlider({
   slider,
   chosen,
   onSlide,
   onZero,
+  onLater,
 }: {
   slider: Slider;
   chosen: SliderChoice | null | undefined;
   onSlide: (units: number) => void;
   onZero: () => void;
+  onLater: (later: number) => void;
 }) {
   const lo = Number(slider.min_units),
     hi = Number(slider.max_units),
@@ -106,7 +149,7 @@ function DoseSlider({
   const units = sliderUnits(slider, chosen, false);
   const ends = [lo, hi].map(value => sliderLanding(slider, value));
   const land = sliderLanding(slider, units);
-  const first = firstPart(slider, units);
+  const first = firstPart(slider, units, chosen?.later);
   const zero = Boolean(chosen?.zero);
   let track: string | null = null;
   if (ends[0]) {
@@ -125,17 +168,7 @@ function DoseSlider({
             {num(units, 1)}
             <small>{UNIT.insulin}</small>
           </strong>
-          <span class={css.dsSplit}>
-            {zero
-              ? t("dose.noInsulinShort")
-              : first != null
-                ? t("dose.splitNow", {
-                    first: num(first, 1),
-                    rest: num(units - first, 1),
-                    time: timeOnly(slider.later_at ?? ""),
-                  })
-                : ""}
-          </span>
+          <span class={css.dsSplit}>{zero ? t("dose.noInsulinShort") : ""}</span>
         </div>
         {land && (
           <div class={css.dsLand}>
@@ -205,6 +238,9 @@ function DoseSlider({
           {ends[1] ? ` · ${glNum(ends[1][2])}` : ""}
         </span>
       </div>
+      {!zero && chosen?.follow !== false && first != null && units > 0 && (
+        <SplitSlider first={first} later={units - first} time={timeOnly(slider.later_at ?? "")} onLater={onLater} />
+      )}
     </div>
   );
 }
@@ -297,6 +333,7 @@ export function DoseHelp({
   onChoose,
   onSlide,
   onZero,
+  onLater,
 }: {
   help: DoseView | null | undefined;
   note?: ComponentChildren;
@@ -306,6 +343,7 @@ export function DoseHelp({
   onChoose: (variant: Option["variant"]) => void;
   onSlide: (units: number) => void;
   onZero: () => void;
+  onLater: (later: number) => void;
 }) {
   if (!help) return note || null;
   const withCarbs = Number(help.carbs_g) > 0;
@@ -346,7 +384,9 @@ export function DoseHelp({
           ))}
         </div>
       )}
-      {help.slider && <DoseSlider slider={help.slider} chosen={chosen} onSlide={onSlide} onZero={onZero} />}
+      {help.slider && (
+        <DoseSlider slider={help.slider} chosen={chosen} onSlide={onSlide} onZero={onZero} onLater={onLater} />
+      )}
       {factor && <p class={css.doseFactor}>{factor}</p>}
       {help.ski_factor && (
         <p class={css.doseFactor}>

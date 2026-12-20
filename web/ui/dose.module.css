@@ -94,6 +94,25 @@
   font-size: 12px;
   font-weight: 650;
 }
+.split-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  margin: 14px 0 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.split-bar b {
+  color: var(--ink);
+  font-size: 17px;
+}
+.split-bar input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--green);
+}
 .ds-land {
   text-align: right;
 }

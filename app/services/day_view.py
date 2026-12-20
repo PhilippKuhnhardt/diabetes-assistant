@@ -293,6 +293,7 @@ def week_view(params: dict) -> dict:
                     "meals": review["meals"],
                     "checked": review["checked"],
                     "tasks": review["tasks"],
+                    "unchecked": review["unchecked"],
                     "done": review["done"],
                 }
             )
@@ -308,15 +309,17 @@ def _checked_day(day: str) -> dict:
 
 def pending_review(params: dict | None = None) -> dict:
     """The red dot on "Verlauf": finished days (before today) since REVIEW_SINCE
-    with something not yet checked, oldest first, so a tap can open the first of them."""
+    with something not yet checked, oldest first, so a tap can open the first of them.
+    `open` adds how many meals of each wait for a look and how many of those have a task (no factor)."""
     _, settings = config.get_settings()
     today = datetime.now(UTC).astimezone(local_zone(settings["timezone"])).date()
-    current, days = date.fromisoformat(REVIEW_SINCE), []
+    current, rows = date.fromisoformat(REVIEW_SINCE), []
     while current < today:
-        if _checked_day(current.isoformat())["unchecked"]:
-            days.append(current.isoformat())
+        review = _checked_day(current.isoformat())
+        if review["unchecked"]:
+            rows.append({"day": current.isoformat(), "unchecked": review["unchecked"], "tasks": review["tasks"]})
         current += timedelta(days=1)
-    return {"since": REVIEW_SINCE, "days": days}
+    return {"since": REVIEW_SINCE, "days": [row["day"] for row in rows], "open": rows}
 
 
 def meal_review(meal: dict) -> dict:

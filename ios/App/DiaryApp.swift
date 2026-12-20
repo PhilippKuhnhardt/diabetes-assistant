@@ -33,7 +33,7 @@ struct MainView: View {
         TabView(selection: $model.tab) {
             Tab("Heute", systemImage: "drop.fill", value: AppTab.today) { TodayView() }
             Tab("Verlauf", systemImage: "calendar", value: AppTab.history) { HistoryView() }
-                .badge(model.pendingDays.count)
+                .badge(model.openDays.count)
             Tab("Analyse", systemImage: "chart.xyaxis.line", value: AppTab.analysis) { AnalysisView() }
             Tab("Mehr", systemImage: "ellipsis", value: AppTab.more) { MoreView() }
         }

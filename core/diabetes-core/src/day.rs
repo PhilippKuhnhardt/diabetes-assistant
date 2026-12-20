@@ -13,7 +13,8 @@ use crate::episodes;
 use crate::fpe;
 use crate::glucose;
 use crate::model::{
-    Certainty, DayType, Instant, MealKind, Reading, Settings, SurchargePlan, Treatment, decimal_of,
+    Certainty, DayType, Instant, MealKind, Reading, Settings, SplitPlan, SurchargePlan, Treatment,
+    decimal_of,
 };
 use crate::on_board;
 use crate::services::{self, VacationPeriod};
@@ -763,6 +764,9 @@ pub struct TimelineRow {
     pub dish: Option<Named>,
     pub event_id: Option<String>,
     pub surcharge: Option<Surcharge>,
+    /// The planned second part of a split, which the entry's card can change.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub split: Option<SplitPlan>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fpe_level: Option<&'static str>,
     pub description: String,
@@ -1400,6 +1404,7 @@ fn timeline(
             dish: dish_of(&item),
             event_id: item.event_id.clone(),
             surcharge: item.surcharge.as_ref().map(Surcharge::from),
+            split: item.split.clone(),
             fpe_level: (kind.has_carbs() && surcharge_method).then(|| {
                 fpe::level_of(
                     item.surcharge.as_ref().map(|plan| plan.minutes),

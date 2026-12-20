@@ -307,7 +307,7 @@ export function settleDose(s: FormState, day: string): FormState {
     }
     if (next.slider?.follow !== false) {
       const units = sliderUnits(help.slider, next.slider, false);
-      next.insulin = String(firstPart(help.slider, units) ?? units);
+      next.insulin = String(firstPart(help.slider, units, next.slider?.later) ?? units);
     }
   }
   const option = help?.options.find(item => item.variant === next.doseChoice);

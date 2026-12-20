@@ -255,6 +255,8 @@ pub fn record(inputs: &Inputs) -> Res<DiaryRecord> {
                 .and_then(|d| d.trunc().to_i64())
                 .unwrap_or(-1);
             match later {
+                // The card took the planned second part back.
+                Some(later) if later.is_zero() => {}
                 Some(later)
                     if Decimal::ZERO < later
                         && later <= dec!(100)

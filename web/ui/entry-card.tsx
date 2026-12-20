@@ -10,10 +10,11 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { AgentSession, AgentView, FpeView, Named, TimelineItem } from "../api.ts";
 import type { Num } from "../types.ts";
 import type { ChatResult } from "./agent-chat.tsx";
+import { SplitSlider } from "./dose.tsx";
 import { chatForEvent } from "./drafts.ts";
 import css from "./entry-card.module.css";
 import { t } from "./i18n.ts";
-import { api, errorText, factorNum, num, sportOptions, toast, UNIT } from "./lib.tsx";
+import { api, errorText, factorNum, MINUTE, num, sportOptions, timeOnly, toast, UNIT } from "./lib.tsx";
 import { mealChat } from "./main.tsx";
 import {
   CERTAINTY_LEVELS,
@@ -94,6 +95,8 @@ interface CardValues {
   duration: string;
   sportFx: SportFields;
   units: string;
+  /** The planned second part of a split in IE, null without one. */
+  later: string | null;
 }
 
 /** What the card saves (POST /api/entry/edit without the ids app.tsx adds). */
@@ -120,6 +123,7 @@ function initial(item: CardItem): CardValues {
     sportKind: item.sport_kind || "jogging",
     duration: item.duration_minutes ? String(Number(item.duration_minutes)) : "",
     sportFx: sportFields(sport ? item : null),
+    later: item.split ? fmt(item.split.units) : null,
     units: item.kind === "basal" ? fmt(item.basal_units ?? 0) : "",
   };
 }
@@ -271,6 +275,9 @@ export function EntryCard({
                 // A changed level rewrites the saved surcharge; an untouched one keeps it.
                 fpe_level: !fpe && v.fpeLevel && v.fpeLevel !== item.fpe_level ? v.fpeLevel : null,
                 agent_session: v.session,
+                ...(item.split && v.later !== initial(item).later
+                  ? { split_units: parse(v.later ?? "") || 0, split_delay_minutes: item.split.delay_minutes }
+                  : {}),
                 ...(v.portion != null ? { portion: v.portion } : {}),
               }),
       });
@@ -374,6 +381,20 @@ export function EntryCard({
                 </div>
               )}
             </div>
+            {eats && item.split && parse(v.insulin) + (parse(v.later ?? "") || 0) > 0 && (
+              <SplitSlider
+                from={v.at}
+                first={parse(v.insulin) || 0}
+                later={parse(v.later ?? "") || 0}
+                time={timeOnly(new Date(new Date(item.at).getTime() + item.split.delay_minutes * MINUTE).toISOString())}
+                onLater={later =>
+                  set({
+                    insulin: fmt((parse(v.insulin) || 0) + (parse(v.later ?? "") || 0) - later),
+                    later: fmt(later),
+                  })
+                }
+              />
+            )}
             {onDose && (
               <div class={css.cardDose}>
                 <button type="button" class="chip" disabled={busy} onClick={dose}>

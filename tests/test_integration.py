@@ -1192,7 +1192,9 @@ class IntegrationTests(ServerTestCase):
                     return datetime(2026, 9, 24, 12, tzinfo=UTC).astimezone(tz)
 
             with patch("app.services.day_view.datetime", Today):
-                self.assertEqual(self.request("/api/review/pending")["days"], ["2026-09-23"])
+                pending = self.request("/api/review/pending")
+                self.assertEqual(pending["days"], ["2026-09-23"])
+                self.assertEqual([(row["day"], row["unchecked"]) for row in pending["open"]], [("2026-09-23", 1)])
                 result = self.request("/api/review/day", method="POST", body={"day": "2026-09-23", "checked": True})
                 self.assertTrue(result["review"]["done"])
                 self.assertEqual(self.request("/api/review/pending")["days"], [])
@@ -3244,6 +3246,23 @@ class IntegrationTests(ServerTestCase):
         self.assertEqual(Decimal(saved["split_units"]), later)
         note = FakeNightscout.treatments[-1]["notes"]
         self.assertIn(episodes.split_tag(unit_text(later), 120), note)
+        # The saved entry's card divides it again, and 0 takes the second part back.
+        record_id = FakeNightscout.treatments[-1]["_id"]
+        edit = {
+            "id": record_id,
+            "original_day": saved["day"],
+            "original_kind": "meal",
+            "at": FakeNightscout.treatments[-1]["created_at"],
+            "carbs": 100,
+            "insulin": str(first + 1),
+            "split_units": str(later - 1),
+            "split_delay_minutes": 120,
+        }
+        rows = self.request("/api/entry/edit", method="POST", body=edit)["day_view"]["timeline"]
+        row = next(item for item in rows if item["id"] == record_id)
+        self.assertEqual((Decimal(row["split"]["units"]), row["split"]["delay_minutes"]), (later - 1, 120))
+        rows = self.request("/api/entry/edit", method="POST", body={**edit, "split_units": 0})["day_view"]["timeline"]
+        self.assertNotIn("split", next(item for item in rows if item["id"] == record_id))
 
         # A first part below the meal's need at any clock time: the test profile's I:C changes at noon and
         # midnight, so the first part dosed "now" could exceed a meal of last evening just after midnight.

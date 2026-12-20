@@ -24,6 +24,7 @@ struct TodayView: View {
                 unsent
                 if let day = model.today {
                     if let board = model.onBoard { OnBoardSection(board: board) }
+                    recent(day)
                     Section {
                         Picker("Zeitraum", selection: $hours) {
                             Text("3 h").tag(3)
@@ -40,6 +41,35 @@ struct TodayView: View {
             .navigationTitle("Heute")
             .refreshable { await model.refresh() }
         }
+    }
+
+    /// What happened in the last three hours, newest first: the context for the next decision.
+    private func recent(_ day: DayPayload) -> some View {
+        let items = day.timeline.filter { $0.at <= .now && $0.at > .now.addingTimeInterval(-3 * 3600) }.sorted { $0.at > $1.at }
+        return Section("Letzte 3 Stunden") {
+            if items.isEmpty { Text("Nichts eingetragen").foregroundStyle(.secondary) }
+            else {
+                VStack(spacing: 10) {
+                    ForEach(items) { item in
+                        Button { model.editing = EditTarget(item: item, day: day) } label: {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(Day.clock(item.at)).monospacedDigit().foregroundStyle(.secondary)
+                                Text(item.kind == "basal" || item.kind == "exercise" || item.kind == "finger"
+                                    ? "\(item.title(in: day, model: model)) \(item.amounts(model.units))" : item.amounts(model.units)).font(.headline)
+                                if let dish = item.dish?.name { Text(dish).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+                                Spacer(minLength: 4)
+                                Text(ago(item.at)).font(.footnote).monospacedDigit().foregroundStyle(.secondary).layoutPriority(1)
+                            }.contentShape(.rect)
+                        }.buttonStyle(.plain).disabled(item.kind == "other")
+                    }
+                }
+            }
+        }
+    }
+
+    private func ago(_ date: Date) -> String {
+        let minutes = max(0, Int(Date.now.timeIntervalSince(date) / 60))
+        return minutes < 60 ? "vor \(minutes) min" : "vor \(minutes / 60):\(String(format: "%02d", minutes % 60)) h"
     }
 
     /// Meals with everything the server counts to them, and between them what stands alone.
@@ -108,7 +138,7 @@ struct TodayView: View {
     }
 }
 
-/// One meal of today: its sums, and unfolded its entries and "Nachspritzen". The running one starts unfolded.
+/// One meal of today: its sums, and unfolded its entries. The running one starts unfolded and offers "Nachspritzen".
 struct MealRow: View {
     @Environment(AppModel.self) private var model
     let meal: DayMeal
@@ -126,7 +156,9 @@ struct MealRow: View {
         let carbs = items.reduce(0) { $0 + ($1.carbs?.value ?? 0) }, insulin = items.reduce(0) { $0 + ($1.insulin?.value ?? 0) }
         DisclosureGroup(isExpanded: $open) {
             ForEach(items.sorted { $0.at < $1.at }) { EntryRow(item: $0, day: day) }
-            Button(insulin > 0 ? "Nachspritzen" : "Jetzt spritzen", systemImage: "syringe") { model.enter(.meal, start: .dose) }
+            if meal.window.end > .now {
+                Button(insulin > 0 ? "Nachspritzen" : "Jetzt spritzen", systemImage: "syringe") { model.enter(.meal, start: .dose) }
+            }
         } label: {
             HStack(alignment: .firstTextBaseline) {
                 Text(Day.clock(meal.at)).monospacedDigit().foregroundStyle(.secondary)
@@ -190,9 +222,6 @@ struct OnBoardSection: View {
                     Spacer()
                     Button("Spritzen") { model.enter(.meal, start: .dose) }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
                 }
-            }
-            if board.freshMealAt != nil {
-                Label("Frische Mahlzeit, Prognose noch unsicher", systemImage: "clock").labelIconToTitleSpacing(6).labelReservedIconWidth(16).font(.footnote).foregroundStyle(.secondary)
             }
         }
     }

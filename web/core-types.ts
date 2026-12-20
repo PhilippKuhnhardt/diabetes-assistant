@@ -415,6 +415,7 @@ export type TimelineRow = SportSession & SportShares & {
   dish: Named | null;
   event_id: string | null;
   surcharge: Surcharge | null;
+  split?: SplitPlan;
   fpe_level?: "none" | "normal" | "fat";
   description: string;
   glucose_mgdl: string | null;

@@ -36,5 +36,6 @@ declare const styles: {
   readonly isLow: string;
   readonly isOk: string;
   readonly isZero: string;
+  readonly splitBar: string;
 };
 export default styles;

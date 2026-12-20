@@ -480,7 +480,10 @@ export default {
     secondPart: "2. Teil: {note}",
     skiAfter: "Tag nach dem Skiurlaub: Faktor ×{scale}, KF ÷{scale}",
     skiDay: "Skiurlaub Tag {day}: Faktor ×{scale}, KF ÷{scale}",
+    splitFirst: "Jetzt",
+    splitLater: "Um {time}",
     splitNow: "jetzt {first} + {rest} um {time}",
+    splitShare: "Aufteilung des Splits",
     variants: {
       carbs: "Nur KH",
       cautious: "Vorsichtig",
@@ -548,7 +551,7 @@ export default {
     snackOf: "Snack zu {meal} {time}",
     splitNoted: "2. Teil {units} {unit} vorgemerkt",
     splitOff: "Ohne Split",
-    splitOn: "Split {first}/{rest} · 2. Teil {time}",
+    splitOn: "Split · 2. Teil {time}",
     splitTitle: "Split-Bolus ein- oder ausschalten",
     sportKind: "Sportart",
     time: "Zeitpunkt (24 h)",
@@ -906,7 +909,6 @@ export default {
     carbsLine: "KH {grams} g +{mgdl}",
     chart: "Verlauf",
     expected: "Erwartet",
-    freshMeal: "Mahlzeit um {time}: Die KH steigen noch, die Prognose ist hier am unsichersten.",
     insulinLine: "Insulin {units} {unit}",
     likely: "wahrscheinlich {low}–{high} mg/dL",
     lowering: "Senkt noch",
@@ -957,6 +959,7 @@ export default {
   week: {
     next: "Woche vor",
     number: "KW {week}",
+    openDays: "Noch zu prüfen",
     pickDay: "Tag wählen",
     previous: "Woche zurück",
     states: {
@@ -964,6 +967,7 @@ export default {
       open: "Aufgabe offen",
       todo: "noch zu prüfen",
     },
+    unchecked: { one: "{count} Mahlzeit offen", other: "{count} Mahlzeiten offen" },
     workShort: "Arb",
   },
   window: {

@@ -247,7 +247,13 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
 
   function slide(units: number) {
     clearCarbsHint();
-    set(s => settle({ ...s, slider: { units, follow: true }, doseChoice: null }));
+    set(s => settle({ ...s, slider: { units, follow: true, later: s.slider?.later }, doseChoice: null }));
+  }
+
+  /** Moves a split's parts against each other; the total stays. */
+  function divide(later: number) {
+    clearCarbsHint();
+    set(s => settle({ ...s, slider: { units: s.slider?.units, follow: true, later }, doseChoice: null }));
   }
 
   // "0" beside the slider: no insulin until the slider moves or IE are typed; a second tap goes back
@@ -576,6 +582,7 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
     chooseDose,
     slide,
     zeroDose,
+    divide,
     typeInsulin,
     chooseDayType,
     openAgent,

@@ -485,7 +485,10 @@ export default {
     secondPart: "2nd part: {note}",
     skiAfter: "Day after the ski vacation: factor ×{scale}, ISF ÷{scale}",
     skiDay: "Ski vacation day {day}: factor ×{scale}, ISF ÷{scale}",
+    splitFirst: "Now",
+    splitLater: "At {time}",
     splitNow: "now {first} + {rest} at {time}",
+    splitShare: "Division of the split",
     variants: {
       carbs: "Carbs only",
       cautious: "Cautious",
@@ -553,7 +556,7 @@ export default {
     snackOf: "Snack with {meal} {time}",
     splitNoted: "2nd part {units} {unit} noted",
     splitOff: "No split",
-    splitOn: "Split {first}/{rest} · 2nd part {time}",
+    splitOn: "Split · 2nd part {time}",
     splitTitle: "Switch split bolus on or off",
     sportKind: "Kind of exercise",
     time: "Time (24 h)",
@@ -910,7 +913,6 @@ export default {
     carbsLine: "Carbs {grams} g +{mgdl}",
     chart: "Trend",
     expected: "Expected",
-    freshMeal: "Meal at {time}: the carbs are still rising, the forecast is least certain here.",
     insulinLine: "Insulin {units} {unit}",
     likely: "likely {low}–{high} mg/dL",
     lowering: "Still lowering",
@@ -960,6 +962,7 @@ export default {
   week: {
     next: "Next week",
     number: "Week {week}",
+    openDays: "To review",
     pickDay: "Pick a day",
     previous: "Previous week",
     states: {
@@ -967,6 +970,7 @@ export default {
       open: "task open",
       todo: "still to check",
     },
+    unchecked: { one: "{count} meal open", other: "{count} meals open" },
     workShort: "Work",
   },
   window: {

@@ -35,7 +35,7 @@ final class AppModel {
     private(set) var onBoard: OnBoard?
     private(set) var offline = false
     private(set) var loadError: String?
-    private(set) var pendingDays: [String] = []
+    private(set) var openDays: [OpenDay] = []
     private(set) var unsent: [UnsentEntry] = []
     /// Counts saved changes: a screen that shows another day reloads with it.
     private(set) var revision = 0
@@ -178,7 +178,7 @@ final class AppModel {
             async let glucose: CurrentGlucose = call { try await $0.get("/api/glucose/current") }
             async let payload: DayPayload = call { try await $0.get("/api/day", ["date": day]) }
             async let pending: PendingReview = call { try await $0.get("/api/review/pending") }
-            (self.glucose, today, pendingDays) = try await (glucose, payload, pending.days)
+            (self.glucose, today, openDays) = try await (glucose, payload, pending.open ?? [])
             let body = EntryForm().previewBody(day: day, now: .now)
             let preview: EntryPreview = try await call { try await $0.post("/api/entry/preview", .object(body)) }
             onBoard = preview.onBoard

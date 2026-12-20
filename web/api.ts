@@ -275,6 +275,8 @@ export interface WeekDay {
   day_type?: "work" | "free" | null;
   meals?: number;
   checked?: number;
+  /** Meals still waiting for a look. */
+  unchecked?: number;
   tasks?: number;
   done?: boolean;
 }
@@ -283,6 +285,14 @@ export interface WeekDay {
 export interface PendingReview {
   since: string;
   days: string[];
+  open: OpenDay[];
+}
+
+/** A past day with meals to check; `tasks` of them have no factor. */
+export interface OpenDay {
+  day: string;
+  unchecked: number;
+  tasks: number;
 }
 
 /** A CGM reading at one minute of the window editor (core window.rs EditorReading). */

@@ -12,6 +12,7 @@ import type {
   DayPayload,
   EditorReading,
   MealCalculation,
+  OpenDay,
   SportEvent,
   TimelineItem,
   WeekDay,
@@ -596,8 +597,38 @@ function HistoryDayType({ data, day, reload }: { data: DayPayload; day: string; 
   );
 }
 
-// Monday to Sunday of the shown day (GET /api/days/week): a dot per day (green: every meal checked,
-// amber: a task open, grey: still to check) and its day type. Arrows move a week.
+/** Whether more insulin for this entry makes sense: its meal still runs, or it stands alone in the last 3 hours. */
+export function stillRuns(item: TimelineItem, data: DayPayload | null, now = Date.now()): boolean {
+  const meal = data?.meals.find(row => row.id === item.meal_id);
+  return meal ? new Date(meal.window.end).getTime() > now : now - new Date(item.at).getTime() < 180 * MINUTE;
+}
+
+/** Every past day with something left to check, one tap away (user request 2026-12-20). */
+function OpenDays({ rows, day, onDay }: { rows: OpenDay[]; day: string; onDay: (day: string) => void }) {
+  if (!rows.length) return null;
+  return (
+    <div id="open-days" class={css.openDays} role="group" aria-label={t("week.openDays")}>
+      <span>{t("week.openDays")}</span>
+      {rows.map(row => (
+        <button
+          type="button"
+          key={row.day}
+          class={css.openDay}
+          data-task={row.tasks > 0}
+          aria-current={row.day === day ? "date" : undefined}
+          aria-label={`${dayDate(row.day, { weekday: "long", day: "numeric", month: "long" })}, ${t("week.unchecked", { count: row.unchecked })}`}
+          onClick={() => onDay(row.day)}
+        >
+          {dayDate(row.day, { weekday: "short", day: "numeric", month: "numeric" })}
+          <b>{row.unchecked}</b>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Monday to Sunday of the shown day (GET /api/days/week): a mark per day (green: every meal checked,
+// amber: how many wait for a look, filled when one has a task) and its day type. Arrows move a week.
 const plusDays = (date: string, days: number): string =>
   new Date(new Date(`${date}T12:00:00`).getTime() + days * 24 * 60 * MINUTE).toLocaleDateString("sv-SE");
 // Monday of a date's week, the key of a week in the strip.
@@ -633,7 +664,9 @@ function WeekDays({ rows, day, onDay }: { rows: WeekDay[] | undefined; day: stri
           >
             <span>{dayDate(row.day, { weekday: "short" }).replace(".", "")}</span>
             <b>{Number(row.day.slice(8))}</b>
-            <i class={css.weekDot} aria-hidden="true" />
+            <i class={css.weekDot} aria-hidden="true">
+              {state === "done" ? "✓" : state === "none" ? "" : row.unchecked}
+            </i>
             <em>
               {row.future || !row.day_type ? "" : row.day_type === "free" ? t("dayType.free") : t("week.workShort")}
             </em>
@@ -1127,6 +1160,7 @@ export function DayReview({
   onEdit,
   onAnalysisChanged,
   onDay,
+  openDays = [],
 }: {
   data: DayPayload | null;
   day: string;
@@ -1136,6 +1170,7 @@ export function DayReview({
   onEdit: (id: string) => void;
   onAnalysisChanged: () => void;
   onDay: (day: string) => void;
+  openDays?: OpenDay[];
 }) {
   const [editor, setEditor] = useState<{ meal: DayMeal; readings: Map<number, EditorReading> } | null>(null);
   const head = (
@@ -1143,6 +1178,7 @@ export function DayReview({
       <div class={`section-head ${css.historyHead}`}>
         <h2>{t("nav.history")}</h2>
       </div>
+      <OpenDays rows={openDays} day={day} onDay={onDay} />
       <WeekStrip day={day} today={today} data={data} onDay={onDay} />
     </>
   );

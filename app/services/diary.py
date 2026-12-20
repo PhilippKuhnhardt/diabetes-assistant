@@ -216,6 +216,12 @@ def edit_entry(payload: dict) -> dict:
             **({"surcharge_mode": payload["surcharge_mode"]} if carbs > 0 and payload.get("surcharge_mode") else {}),
             # Without an agent estimate the card can change the fat/protein level (2026-11-26).
             **({"fpe_level": payload["fpe_level"]} if carbs > 0 and payload.get("fpe_level") in fpe.LEVELS else {}),
+            # The card can divide a split again: the planned second part, 0 takes it back.
+            **(
+                {"split_units": payload["split_units"], "split_delay_minutes": payload.get("split_delay_minutes")}
+                if carbs > 0 and payload.get("split_units") is not None
+                else {}
+            ),
             **(
                 {"agent_session": payload["agent_session"], "portion": payload.get("portion")}
                 if payload.get("agent_session")

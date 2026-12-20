@@ -15,6 +15,7 @@ struct HistoryView: View {
         NavigationStack {
             // Above the list, not a bar over it: iOS 26 blurs the list's edge over a bar that scrolls itself.
             VStack(spacing: 0) {
+                if !model.openDays.isEmpty { openDays }
                 weekStrip
                 List {
                     if let error { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
@@ -38,7 +39,7 @@ struct HistoryView: View {
                 day = min(Day.shift(new, by: Day.weekday(day)), model.todayDay)
             }
             .onAppear {
-                if let wanted = model.historyDay { day = wanted } else if day.isEmpty { day = model.pendingDays.first ?? model.todayDay }
+                if let wanted = model.historyDay { day = wanted } else if day.isEmpty { day = model.openDays.first?.day ?? model.todayDay }
                 model.historyDay = nil
             }
             .onChange(of: model.historyDay) { _, wanted in
@@ -46,6 +47,27 @@ struct HistoryView: View {
             }
             .task(id: "\(day)#\(model.revision)") { await load() }
         }
+    }
+
+    /// Every past day with something left to check, one tap away.
+    private var openDays: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                Text("Offen").font(.subheadline).foregroundStyle(.secondary)
+                ForEach(model.openDays) { row in
+                    Button { day = row.day } label: {
+                        HStack(spacing: 6) {
+                            Text("\(Day.short(row.day)) \(Int(row.day.suffix(2)) ?? 0).\(Int(row.day.dropFirst(5).prefix(2)) ?? 0).")
+                            CountBadge(count: row.unchecked, filled: row.tasks > 0)
+                        }
+                    }
+                    .chip(on: row.day == day)
+                    .accessibilityLabel("\(Day.title(row.day)), \(row.unchecked) zu prüfen")
+                    .accessibilityAddTraits(row.day == day ? .isSelected : [])
+                }
+            }.padding(.horizontal).padding(.vertical, 4)
+        }
+        .scrollIndicators(.hidden).scrollEdgeEffectHidden(true, for: .all)
     }
 
     private var mondays: [String] {
@@ -64,7 +86,7 @@ struct HistoryView: View {
         .defaultScrollAnchor(.trailing)
         // Its own edge blur would cover the days below the navigation bar.
         .scrollEdgeEffectHidden(true, for: .all)
-        .frame(height: 76)
+        .frame(height: 84)
     }
 
     private var dayPicker: some View {
@@ -172,7 +194,7 @@ struct HistoryView: View {
     }
 }
 
-/// One week of the strip; the dots come with the server's answer.
+/// One week of the strip; the marks come with the server's answer.
 struct WeekPage: View {
     @Environment(AppModel.self) private var model
     let monday: String
@@ -189,26 +211,47 @@ struct WeekPage: View {
                         Text(Day.short(date)).font(.caption2).foregroundStyle(.secondary)
                         Text(String(Int(date.suffix(2)) ?? 0)).font(.headline)
                             .foregroundStyle(date == model.todayDay ? Color.accentColor : .primary)
-                        Circle().fill(item.map(dot) ?? .clear).frame(width: 6, height: 6)
+                        ZStack { if let item { mark(item) } }.frame(height: 18)
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 6)
                     .background(date == day ? Color.accentColor.opacity(0.2) : .clear, in: .rect(cornerRadius: 12))
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain).disabled(date > model.todayDay).opacity(date > model.todayDay ? 0.3 : 1)
-                .accessibilityLabel("\(Day.title(date))\(item?.done == true ? ", geprüft" : (item?.tasks ?? 0) > 0 ? ", Aufgabe offen" : "")")
+                .accessibilityLabel("\(Day.title(date))\(item?.done == true ? ", geprüft" : (item?.unchecked ?? 0) > 0 ? ", \(item?.unchecked ?? 0) zu prüfen" : "")")
                 .accessibilityAddTraits(date == day ? .isSelected : [])
             }
         }
         .padding(.horizontal)
         .task(id: model.revision) {
-            // Without it only the dots are missing; the day below reports what went wrong.
+            // Without it only the marks are missing; the day below reports what went wrong.
             if let loaded: WeekView = try? await model.call({ try await $0.get("/api/days/week", ["date": monday]) }) { week = loaded }
         }
     }
 
-    private func dot(_ item: WeekDay) -> Color {
-        if item.future || (item.meals ?? 0) == 0 { return .clear }
-        return item.done == true ? .green : (item.tasks ?? 0) > 0 ? .orange : .gray
+    /// A check for a finished day, else how many meals wait for a look; today's are still grey.
+    @ViewBuilder private func mark(_ item: WeekDay) -> some View {
+        if !item.future, (item.meals ?? 0) > 0 {
+            if item.done == true {
+                Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.green)
+            } else {
+                CountBadge(count: item.unchecked ?? 0, filled: (item.tasks ?? 0) > 0, color: item.day == model.todayDay ? .secondary : .orange)
+            }
+        }
+    }
+}
+
+/// How many meals wait for a look; filled when one of them has no factor.
+struct CountBadge: View {
+    let count: Int
+    let filled: Bool
+    var color = Color.orange
+
+    var body: some View {
+        Text("\(count)").font(.caption2.bold()).monospacedDigit()
+            .foregroundStyle(filled ? AnyShapeStyle(.black) : AnyShapeStyle(color))
+            .frame(minWidth: 18, minHeight: 18)
+            .background(filled ? color : .clear, in: .capsule)
+            .overlay(Capsule().strokeBorder(color, lineWidth: 1.5))
     }
 }

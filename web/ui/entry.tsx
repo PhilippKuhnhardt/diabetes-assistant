@@ -267,8 +267,6 @@ function EntryChips({ form, s, refs, timeOpen }: Part & { timeOpen: boolean }) {
         >
           {split.active
             ? t("entry.splitOn", {
-                first: split.first_percent,
-                rest: 100 - split.first_percent,
                 time: timeOnly(split.due_at),
               })
             : t("entry.splitOff")}
@@ -608,6 +606,7 @@ function DoseCard({ form, s, refs, hidden, fingerOpen }: Part & { hidden: boolea
           onChoose={form.chooseDose}
           onSlide={form.slide}
           onZero={form.zeroDose}
+          onLater={form.divide}
         />
       </div>
       <label id="entry-insulin-field">

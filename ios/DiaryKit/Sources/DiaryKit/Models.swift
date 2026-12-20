@@ -146,6 +146,7 @@ public struct TimelineItem: Codable, Sendable, Identifiable {
     public let dish: Named?
     public let eventId: String?
     public let fpeLevel: FatLevel?
+    public let split: SplitPlan?
     public let description: String
     public let glucoseMgdl: Num?
     public let mealId: String?
@@ -169,12 +170,29 @@ public struct WeekDay: Codable, Sendable, Identifiable {
     public let day: String
     public let future: Bool
     public let meals: Int?
+    public let unchecked: Int?
     public let tasks: Int?
     public let done: Bool?
     public var id: String { day }
 }
 
-public struct PendingReview: Codable, Sendable { public let days: [String] }
+/// Past days with something unchecked; `tasks` of a day's meals have no factor.
+public struct PendingReview: Codable, Sendable {
+    public let open: [OpenDay]?
+}
+
+public struct OpenDay: Codable, Sendable, Identifiable {
+    public let day: String
+    public let unchecked: Int
+    public let tasks: Int
+    public var id: String { day }
+}
+
+/// The planned second part of a split, as the entry's note holds it.
+public struct SplitPlan: Codable, Sendable {
+    public let units: Num
+    public let delayMinutes: Int
+}
 
 // MARK: The entry form
 

@@ -251,6 +251,43 @@
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
+.open-days {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.open-days span {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.open-days button.open-day {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid light-dark(#e0c27a, #5c4608);
+  border-radius: 999px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 13px;
+}
+.open-days button.open-day[data-task="true"] {
+  background: var(--amber-light);
+}
+.open-days button.open-day[aria-current="date"] {
+  border-color: var(--green);
+  background: var(--green-light);
+}
+.open-day b {
+  color: var(--amber);
+}
 .week-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -293,20 +330,30 @@
   min-height: 12px;
 }
 .week-dot {
-  width: 7px;
-  height: 7px;
-  margin: 2px 0 1px;
-  border-radius: 50%;
-  background: transparent;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  margin: 1px 0;
   border: 1.5px solid light-dark(#b9c6bf, #444f49);
+  border-radius: 9px;
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
 }
 .week-day[data-state="done"] .week-dot {
-  background: var(--green);
-  border-color: var(--green);
+  border-color: transparent;
+  color: var(--green);
+}
+.week-day[data-state="todo"] .week-dot {
+  border-color: light-dark(#d9a441, #79560b);
+  color: var(--amber);
 }
 .week-day[data-state="open"] .week-dot {
-  background: light-dark(#d9a441, #79560b);
   border-color: light-dark(#d9a441, #79560b);
+  background: light-dark(#d9a441, #79560b);
+  color: light-dark(#2b1d00, #fff);
 }
 .week-day[data-state="none"] .week-dot {
   border-color: transparent;
