@@ -246,6 +246,9 @@ default_fns! {
     auto_lookback: i64 = 30;
     auto_surcharge: Decimal = d(40);
     auto_fat_surcharge: Decimal = d(120);
+    ski_first_day: Decimal = Decimal::new(16, 1);
+    ski_days: Decimal = Decimal::new(15, 1);
+    ski_after: Decimal = Decimal::new(15, 1);
 }
 
 /// The calculation settings (app/store/config.py) the core reads, with the reference's defaults.
@@ -304,6 +307,14 @@ pub struct Settings {
     pub auto_surcharge_mgdl: Decimal,
     #[serde(default = "auto_fat_surcharge", deserialize_with = "amount")]
     pub auto_fat_surcharge_mgdl: Decimal,
+    /// The ski vacation's insulin factor (services.rs `ski_scale`): its first day, every later day and the
+    /// day after it ends. 1 leaves that day as it is.
+    #[serde(default = "ski_first_day", deserialize_with = "amount")]
+    pub ski_factor_first_day: Decimal,
+    #[serde(default = "ski_days", deserialize_with = "amount")]
+    pub ski_factor: Decimal,
+    #[serde(default = "ski_after", deserialize_with = "amount")]
+    pub ski_factor_after: Decimal,
     /// Count the basal drift of the last nights as a background trend (drift.rs).
     #[serde(default, deserialize_with = "truthy")]
     pub basal_drift: bool,

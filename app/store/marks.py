@@ -45,11 +45,14 @@ def set_analysis_day_type(day: str, day_type: str) -> None:
         )
 
 
+VACATION_KINDS = ("normal", "ski")
+
+
 def vacation_periods() -> list[dict]:
-    """Local vacation periods; end_day is None while a vacation is switched on."""
+    """Local vacation periods; end_day is None while a vacation is switched on. `kind` is "normal" or "ski"."""
     with connect() as db:
-        rows = db.execute("SELECT start_day,end_day FROM vacation_periods ORDER BY start_day").fetchall()
-    return [{"start_day": row["start_day"], "end_day": row["end_day"]} for row in rows]
+        rows = db.execute("SELECT start_day,end_day,kind FROM vacation_periods ORDER BY start_day").fetchall()
+    return [{"start_day": row["start_day"], "end_day": row["end_day"], "kind": row["kind"]} for row in rows]
 
 
 def in_vacation(day: str, periods: list[dict]) -> bool:
@@ -59,14 +62,19 @@ def in_vacation(day: str, periods: list[dict]) -> bool:
     )
 
 
-def set_vacation(active: bool, today: str) -> None:
+def set_vacation(active: bool, today: str, kind: str | None = None) -> None:
     """Switching on opens a period from `today`; switching off closes it before `today`
-    (the first day back). Callers may pass an earlier day for a switch made late."""
+    (the first day back). Callers may pass an earlier day for a switch made late. `kind` sets the kind of a new
+    period ("normal" without one) or changes that of the open one."""
     yesterday = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
     with connect() as db:
         open_row = db.execute("SELECT id,start_day FROM vacation_periods WHERE end_day IS NULL").fetchone()
+        if active and open_row and kind:
+            db.execute("UPDATE vacation_periods SET kind=? WHERE id=?", (kind, open_row["id"]))
         if active and not open_row:
-            db.execute("INSERT INTO vacation_periods(start_day,end_day) VALUES(?,NULL)", (today,))
+            db.execute(
+                "INSERT INTO vacation_periods(start_day,end_day,kind) VALUES(?,NULL,?)", (today, kind or "normal")
+            )
         elif not active and open_row:
             if open_row["start_day"] >= today:
                 db.execute("DELETE FROM vacation_periods WHERE id=?", (open_row["id"],))

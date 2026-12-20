@@ -432,6 +432,12 @@ def _open_insulin_reminder(db: sqlite3.Connection) -> None:
         db.execute("DELETE FROM notification_settings WHERE kind IN ('split','check')")
 
 
+def _vacation_kind(db: sqlite3.Connection) -> None:
+    # A ski vacation carries the ski factor (core services.rs ski_scale); earlier vacations are normal.
+    if "kind" not in {row["name"] for row in db.execute("PRAGMA table_info(vacation_periods)")}:
+        db.execute("ALTER TABLE vacation_periods ADD COLUMN kind TEXT NOT NULL DEFAULT 'normal'")
+
+
 MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _base_schema,
     _day_results,
@@ -457,6 +463,7 @@ MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _drop_entry_checks,
     _health_workouts,
     _open_insulin_reminder,
+    _vacation_kind,
 ]
 
 

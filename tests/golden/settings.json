@@ -44,6 +44,18 @@
    "maximum": 90.0,
    "minimum": 54.0
   },
+  "ski_factor": {
+   "maximum": 3.0,
+   "minimum": 1.0
+  },
+  "ski_factor_after": {
+   "maximum": 3.0,
+   "minimum": 1.0
+  },
+  "ski_factor_first_day": {
+   "maximum": 3.0,
+   "minimum": 1.0
+  },
   "split_delay_minutes": {
    "maximum": 300,
    "minimum": 30
@@ -123,6 +135,9 @@
    "start_at": "2026-01-01T00:00:00Z",
    "timezone": "Europe/Berlin"
   },
+  "ski_factor": "1.5",
+  "ski_factor_after": "1.5",
+  "ski_factor_first_day": "1.6",
   "split_delay_minutes": 120,
   "split_first_percent": 60,
   "split_min_grams": 80,
@@ -163,9 +178,11 @@
  "vacation": {
   "active": false,
   "backdate_days": 14,
+  "kind": null,
   "periods": [
    {
     "end_day": "2026-10-02",
+    "kind": "normal",
     "start_day": "2026-10-01"
    }
   ],
