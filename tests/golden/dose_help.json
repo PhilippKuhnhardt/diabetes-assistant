@@ -120,6 +120,7 @@
     "units": "7"
    }
   ],
+  "ski_factor": null,
   "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": false,
@@ -197,6 +198,7 @@
   "place_factor": null,
   "reason": "Kein aktueller CGM-Wert innerhalb von 15 Minuten. Ein blutig gemessener Wert kann ihn ersetzen.",
   "recent_rapid_doses": [],
+  "ski_factor": null,
   "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": true,
@@ -329,6 +331,7 @@
     "units": "7"
    }
   ],
+  "ski_factor": null,
   "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": false,
@@ -456,6 +459,7 @@
     "units": "7"
    }
   ],
+  "ski_factor": null,
   "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": false,
@@ -585,6 +589,7 @@
     "units": "7"
    }
   ],
+  "ski_factor": null,
   "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": true,
@@ -714,6 +719,7 @@
     "units": "7"
    }
   ],
+  "ski_factor": null,
   "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": true,
@@ -791,6 +797,7 @@
   "place_factor": null,
   "reason": "Kein aktueller CGM-Wert innerhalb von 15 Minuten. Ein blutig gemessener Wert kann ihn ersetzen.",
   "recent_rapid_doses": [],
+  "ski_factor": null,
   "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": true,
@@ -917,6 +924,7 @@
     "units": "7"
    }
   ],
+  "ski_factor": null,
   "split_plan": null,
   "surcharge_choice": null,
   "surcharge_levels": false,

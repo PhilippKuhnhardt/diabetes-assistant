@@ -403,6 +403,12 @@ def _drop_entry_checks(db: sqlite3.Connection) -> None:
     db.execute("DROP TABLE IF EXISTS entry_checks")
 
 
+def _vacation_kind(db: sqlite3.Connection) -> None:
+    # A ski vacation carries the ski factor (core services.rs ski_scale); earlier vacations are normal.
+    if "kind" not in {row["name"] for row in db.execute("PRAGMA table_info(vacation_periods)")}:
+        db.execute("ALTER TABLE vacation_periods ADD COLUMN kind TEXT NOT NULL DEFAULT 'normal'")
+
+
 MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _base_schema,
     _day_results,
@@ -426,6 +432,7 @@ MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _drop_day_effects,
     _entry_checks,
     _drop_entry_checks,
+    _vacation_kind,
 ]
 
 

@@ -36,6 +36,85 @@ pub struct VacationPeriod {
     pub start_day: NaiveDate,
     #[serde(default)]
     pub end_day: Option<NaiveDate>,
+    /// "normal" or "ski" (`SKI`); older rows have none and are normal.
+    #[serde(default)]
+    pub kind: Option<String>,
+}
+
+impl VacationPeriod {
+    pub fn is_ski(&self) -> bool {
+        self.kind.as_deref() == Some(SKI)
+    }
+
+    fn contains(&self, day: NaiveDate) -> bool {
+        self.start_day <= day && self.end_day.is_none_or(|end| day <= end)
+    }
+}
+
+/// The vacation kind whose days carry the ski factor.
+pub const SKI: &str = "ski";
+
+/// The ski factor of one day (`ski_scale`): the scale, the vacation day it falls on (1 = first) or the day after.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct SkiScale {
+    pub scale: Decimal,
+    /// 1 for the first day of the ski vacation; None on the day after it.
+    pub day: Option<i64>,
+    pub after: bool,
+}
+
+/// The insulin factor of a ski vacation on `day`: `ski_factor_first_day` on its first day, `ski_factor` on every
+/// later day, `ski_factor_after` on the day after it ends; None outside one or where the factor is 1.
+///
+/// Why (analysen/skiurlaub-2026-12-15 in the project files, user decision 2026-12-20): on a 4-day ski trip at
+/// about 2000 m the meals needed 1.2 to 3.2 times the Automatik factor (median about 2.4), from the first
+/// breakfast on and at night too, not only while skiing (altitude: Larsen 1997; unaccustomed eccentric work:
+/// Asp 1996, about 48 h). A fixed factor from the first day beat one learned from the trip's meals, which came
+/// late and copied the highest days. Of the fixed factors, 1.6 on day 1 and 1.5 after kept every simulated meal
+/// end at 82 mg/dL or above with the most of them in range (5 of 12 instead of 0); 1.8 or more from day 2 on
+/// ended three or more below 70, set by a breakfast on day 2 that needed only 1.2. The day after coming home
+/// still needed about 1.5 (lowest simulated end 116).
+///
+/// The factor scales insulin, not carbs: the dose help multiplies the meal factor by it and divides the KF by
+/// it, and "Wirkt noch" divides the KF of every dose given on such a day, so carbs and surcharges keep their
+/// mg/dL and the dose and the forecast after saving agree.
+pub fn ski_scale(
+    day: NaiveDate,
+    periods: &[VacationPeriod],
+    settings: &Settings,
+) -> Option<SkiScale> {
+    let during = periods
+        .iter()
+        .filter(|p| p.is_ski() && p.contains(day))
+        .max_by_key(|p| p.start_day);
+    let result = match during {
+        Some(period) => {
+            let index = (day - period.start_day).num_days() + 1;
+            SkiScale {
+                scale: if index == 1 {
+                    settings.ski_factor_first_day
+                } else {
+                    settings.ski_factor
+                },
+                day: Some(index),
+                after: false,
+            }
+        }
+        None => {
+            let ended_yesterday = periods
+                .iter()
+                .any(|p| p.is_ski() && p.end_day.is_some_and(|end| end + Duration::days(1) == day));
+            if !ended_yesterday || in_vacation(day, periods) {
+                return None;
+            }
+            SkiScale {
+                scale: settings.ski_factor_after,
+                day: None,
+                after: true,
+            }
+        }
+    };
+    (result.scale > Decimal::ZERO && result.scale != Decimal::ONE).then_some(result)
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -88,9 +167,7 @@ impl Snapshot {
 }
 
 pub fn in_vacation(day: NaiveDate, periods: &[VacationPeriod]) -> bool {
-    periods
-        .iter()
-        .any(|p| p.start_day <= day && p.end_day.is_none_or(|end| day <= end))
+    periods.iter().any(|p| p.contains(day))
 }
 
 /// (day type, source): a manual choice wins, then vacation, then Mon–Fri work; (None, "off") while off.
@@ -121,7 +198,9 @@ pub fn day_type_for(
 /// (calendar day, day as the Automatik counts it) from today back over days_back days, newest
 /// first: outside a vacation, "separate" and "vacation_only" skip vacation days and move the days
 /// before them up; during one, "vacation_only" counts only the days of the current vacation, so an
-/// earlier trip (a summer holiday before a ski trip) does not set the factors of this one.
+/// earlier trip (a summer holiday before a ski trip) does not set the factors of this one. During a ski
+/// vacation every mode counts as outside one: the ski factor (`ski_scale`) lies on the factors of the days at
+/// home, and the trip's own meals, which already carry the higher need, would count it twice.
 pub fn counted_days(
     today: NaiveDate,
     days_back: i64,
@@ -131,10 +210,11 @@ pub fn counted_days(
     let calendar: Vec<NaiveDate> = (0..=days_back)
         .map(|offset| today - Duration::days(offset))
         .collect();
-    if !matches!(mode, "separate" | "vacation_only") || periods.is_empty() {
+    let ski = periods.iter().any(|p| p.is_ski() && p.contains(today));
+    if !ski && !matches!(mode, "separate" | "vacation_only") || periods.is_empty() {
         return calendar.into_iter().map(|day| (day, day)).collect();
     }
-    if in_vacation(today, periods) {
+    if !ski && in_vacation(today, periods) {
         let current: Vec<VacationPeriod> = periods
             .iter()
             .filter(|p| in_vacation(today, std::slice::from_ref(*p)))
@@ -203,7 +283,7 @@ impl Snapshot {
             self.mode(),
         );
         let mut values = Vec::new();
-        for (real, _) in days.into_iter().skip(1) {
+        for (real, _) in days.into_iter().filter(|(real, _)| *real != today) {
             if let Some(wanted) = day_type
                 && day_type_for(real, self.day_types.as_ref(), &self.vacation_periods).0
                     != Some(wanted)
@@ -247,6 +327,8 @@ pub(crate) struct Factors<'a> {
     points: Vec<MealPoint>,
     predictions: RefCell<HashMap<MealKey, forecast::Prediction>>,
     pub scales: HashMap<i64, (String, PlaceScale)>,
+    /// Today's ski factor (`ski_scale`).
+    pub ski: Option<SkiScale>,
 }
 
 impl<'a> Factors<'a> {
@@ -265,8 +347,10 @@ impl<'a> Factors<'a> {
             settings.auto_lookback_days,
         );
         let points = snapshot.points(today, lookback);
+        let ski = ski_scale(today, &snapshot.vacation_periods, settings);
+        // The place factor rests on the meals at home too; on a ski day the ski factor stands in for it.
         let chosen: Vec<&Place> = snapshot.places.iter().filter(|p| p.adjust).collect();
-        let scales = if chosen.is_empty() {
+        let scales = if chosen.is_empty() || ski.is_some_and(|s| !s.after) {
             HashMap::new()
         } else {
             let place_points = snapshot.points(today, lookback + forecast::PLACE_LOOKBACK_DAYS);
@@ -300,7 +384,17 @@ impl<'a> Factors<'a> {
             points,
             predictions: RefCell::new(HashMap::new()),
             scales,
+            ski,
         }
+    }
+
+    /// How much less a dose given at `at` lowers glucose: the ski factor of its local day, else 1.
+    pub fn insulin_scale(&self, at: Instant) -> Decimal {
+        let settings = &self.snapshot.settings;
+        let day = local_zone(&settings.timezone).local(&at).date();
+        ski_scale(day, &self.snapshot.vacation_periods, settings)
+            .map(|s| s.scale)
+            .unwrap_or(Decimal::ONE)
     }
 
     /// The Automatik suggestion of one meal key today.
@@ -376,7 +470,10 @@ impl<'a> Factors<'a> {
         let carb_factor = |at: Instant| self.carb_factor(at);
         let with_surcharge = |at: Instant| self.with_surcharge(at);
         let entry_scale = |item: &Treatment| self.entry_scale(item);
+        let insulin_scale = |at: Instant| self.insulin_scale(at);
+        let ski = snapshot.vacation_periods.iter().any(VacationPeriod::is_ski);
         let options = SourceOptions {
+            insulin_scale: if ski { Some(&insulin_scale) } else { None },
             carb_factor: &carb_factor,
             surcharge_mgdl: settings
                 .surcharge_method()
@@ -544,6 +641,8 @@ pub struct DoseHelp {
     pub surcharge_levels: bool,
     pub surcharge_choice: Option<SurchargeOffer>,
     pub place_factor: Option<PlaceFactorView>,
+    /// Today's ski factor, which the factors and the KF of the options carry (`ski_scale`).
+    pub ski_factor: Option<SkiScale>,
     pub auto_factor_min_meals: usize,
     pub auto_percentile: Decimal,
     pub auto_half_life_days: Decimal,
@@ -693,6 +792,7 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
             .map(|a| (a.effects.lowering_mgdl, a.effects.raising_mgdl)),
         finger,
         hold_rise: plan.is_some() && !with_part && carbs > Decimal::ZERO,
+        insulin_scale: factors.ski.map(|s| s.scale),
     };
     let suggestion = dosing::suggest(carbs, settings, &snapshot.entries, treatments, now, &dose)?;
     let correction_situation = carbs
@@ -762,6 +862,7 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
             days: s.days,
             scale: s.scale,
         }),
+        ski_factor: factors.ski,
         auto_factor_min_meals: forecast::MIN_MEALS,
         auto_percentile: percentile,
         auto_half_life_days: half_life,

@@ -1040,6 +1040,9 @@ export interface Settings {
   auto_lookback_days: number;
   auto_surcharge_mgdl: string;
   auto_fat_surcharge_mgdl: string;
+  ski_factor_first_day: string;
+  ski_factor: string;
+  ski_factor_after: string;
   basal_drift: boolean;
 }
 
@@ -1224,6 +1227,7 @@ export type DoseHelp = DoseSuggestion & {
   surcharge_levels: boolean;
   surcharge_choice: SurchargeOffer | null;
   place_factor: PlaceFactorView | null;
+  ski_factor: SkiScale | null;
   auto_factor_min_meals: number;
   auto_percentile: string;
   auto_half_life_days: string;
@@ -1282,6 +1286,13 @@ export interface PlaceFactorView {
   min_meals: number;
   days: number;
   scale: string | null;
+}
+
+/** The ski factor of one day (`ski_scale`): the scale, the vacation day it falls on (1 = first) or the day after. (services.rs) */
+export interface SkiScale {
+  scale: string;
+  day: number | null;
+  after: boolean;
 }
 
 /** The second part of an open split plan and whether it fits now (split::timing). (services.rs) */

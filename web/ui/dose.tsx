@@ -355,6 +355,13 @@ export function DoseHelp({
       )}
       {help.slider && <DoseSlider slider={help.slider} chosen={chosen} onSlide={onSlide} onZero={onZero} />}
       {factor && <p class={css.doseFactor}>{factor}</p>}
+      {help.ski_factor && (
+        <p class={css.doseFactor}>
+          {help.ski_factor.after
+            ? t("dose.skiAfter", { scale: num(help.ski_factor.scale, 1) })
+            : t("dose.skiDay", { scale: num(help.ski_factor.scale, 1), day: help.ski_factor.day ?? 1 })}
+        </p>
+      )}
       {help.slider && splitPart && (
         <p class={css.doseFactor}>{t("dose.secondPart", { note: splitOptionNote(splitPart) })}</p>
       )}

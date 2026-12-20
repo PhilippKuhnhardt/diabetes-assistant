@@ -1,9 +1,11 @@
 {
  "active": false,
  "backdate_days": 14,
+ "kind": null,
  "periods": [
   {
    "end_day": "2026-10-02",
+   "kind": "normal",
    "start_day": "2026-10-01"
   }
  ],

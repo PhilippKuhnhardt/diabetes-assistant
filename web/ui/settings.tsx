@@ -322,18 +322,39 @@ function Vacation({
   onVacation: (state: VacationState) => Promise<unknown>;
 }) {
   const [day, setDay] = useState(today);
+  const [kind, setKind] = useState<"normal" | "ski">(vacation?.kind ?? "normal");
   const [saving, setSaving] = useState(false);
   const dateText = (value: string) => new Date(`${value}T12:00`).toLocaleDateString(locale);
   const earliest = new Date(`${today}T12:00`);
   earliest.setDate(earliest.getDate() - (vacation?.backdate_days ?? 14));
   const past = (vacation?.periods || []).flatMap(period =>
-    period.end_day ? [`${dateText(period.start_day)}–${dateText(period.end_day)}`] : [],
+    period.end_day
+      ? [
+          `${dateText(period.start_day)}–${dateText(period.end_day)}` +
+            (period.kind === "ski" ? ` (${t("settings.vacation.skiShort")})` : ""),
+        ]
+      : [],
   );
+  async function changeKind(event: TargetedEvent<HTMLSelectElement>) {
+    const next = event.currentTarget.value === "ski" ? "ski" : "normal";
+    setKind(next);
+    if (!vacation?.active) return;
+    setSaving(true);
+    try {
+      const data = await post<VacationState>("/api/vacation", { active: true, kind: next });
+      toast(t("settings.vacation.kindSaved"));
+      await onVacation(data);
+    } catch (error) {
+      toast(errorText(error), true);
+    } finally {
+      setSaving(false);
+    }
+  }
   async function toggle(event: TargetedEvent<HTMLInputElement>) {
     const active = event.currentTarget.checked;
     setSaving(true);
     try {
-      const data = await post<VacationState>("/api/vacation", { active, day: day || null });
+      const data = await post<VacationState>("/api/vacation", { active, day: day || null, kind });
       toast(data.active ? t("settings.vacation.started") : t("settings.vacation.ended"));
       setDay(today);
       await onVacation(data);
@@ -358,6 +379,13 @@ function Vacation({
           onInput={event => setDay(event.currentTarget.value)}
         />
       </label>
+      <label>
+        <span>{t("settings.vacation.kind")}</span>
+        <select id="vacation-kind" value={kind} disabled={saving} onChange={changeKind}>
+          <option value="normal">{t("settings.vacation.kinds.normal")}</option>
+          <option value="ski">{t("settings.vacation.kinds.ski")}</option>
+        </select>
+      </label>
       <label class={css.checkLabel}>
         <input
           type="checkbox"
@@ -374,6 +402,7 @@ function Vacation({
           : t("settings.vacation.weekdays")) +
           (past.length ? ` ${t("settings.vacation.past", { list: past.join(", ") })}` : "")}
       </p>
+      {kind === "ski" && <p class="hint">{t("settings.vacation.skiHint")}</p>}
     </Panel>
   );
 }
@@ -1121,6 +1150,9 @@ function ModelForm({ page, data, onReload }: { page: Page; data: SettingsData; o
         auto_fat_surcharge_mgdl: glucoseValue(input("auto_fat_surcharge_mgdl")),
         fpe_surcharge_mgdl: glucoseValue(input("fpe_surcharge_mgdl")),
         auto_vacation: value("auto_vacation"),
+        ski_factor_first_day: value("ski_factor_first_day"),
+        ski_factor: value("ski_factor"),
+        ski_factor_after: value("ski_factor_after"),
         day_types: input("day_types").checked,
         basal_drift: input("basal_drift").checked,
         basal_default_units: value("basal_default_units"),
@@ -1273,6 +1305,17 @@ function ModelForm({ page, data, onReload }: { page: Page; data: SettingsData; o
               ])}
             />
           </Field>
+          {(
+            [
+              ["ski_factor_first_day", "skiFirstDay"],
+              ["ski_factor", "skiFactor"],
+              ["ski_factor_after", "skiAfter"],
+            ] as const
+          ).map(([name, label]) => (
+            <Field key={name} label={t(`settings.model.${label}`)} unit="×">
+              <NumberInput name={name} {...bounds(name)} step="0.1" defaultValue={s[name]} />
+            </Field>
+          ))}
           <Field label={t("settings.model.basal")} unit={UNIT.insulin}>
             <NumberInput
               name="basal_default_units"

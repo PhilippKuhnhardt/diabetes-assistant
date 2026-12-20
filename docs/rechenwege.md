@@ -98,6 +98,10 @@ wait    from the planned time, BG < 110 or falling more than 5 mg/dL in 15 min
 
 Before the end of the breakfast window, `R` depends on the day type (work day or free day) while work/free days are switched on in settings (`day_types`, off for a new installation since 2026-11-26; off, all breakfasts count together and breakfast is one Automatik factor like lunch and dinner). If the last 28 days before today hold at least three calculated, non-excluded breakfasts of the same day type, `carb part = KH × F / 10` with `F` = median of these breakfast factors in IE/KE; otherwise the Nightscout value remains. By default Monday to Friday are work days and Saturday and Sunday free. If vacation is active in settings, every day from switching it on counts as free; switching it off ends the vacation on the previous day. A manual choice for a day always takes precedence. The day type is stored only locally, not in Nightscout.
 
+### Ski vacation
+
+On a day of a ski vacation (and the day after it) with ski factor `s` (core services.rs `ski_scale`: 1.6 on the first day, 1.5 after, 1.5 on the day after; settings): carb part `= KH × F × s / 10` for every factor `F` (Automatik, breakfast median, Nightscout I:C), `KF' = KF / s` for the correction, the surcharges' IE and the expected glucose, and every dose given on such a day lowers by `units × KF / s` in "Wirkt noch". Carbs still raise by `KH × F × KF / 10`, so the dose for a meal lands where it would at home, only with `s` times the insulin. The Automatik reads only the days at home during the vacation. Example: 60 g, Automatik 0.7 IE/KE, KF 35, glucose on target, day 2: `60 × 0.7 × 1.5 / 10 = 6.3 IE` instead of 4.2; 3 IE still acting lower by `3 × 35 / 1.5 = 70 mg/dL` instead of 105.
+
 ## Automatik factor (suggestion factor)
 
 The calculated factor `A` comes from the calculated, non-excluded factors of the same meal (breakfast only of the same day type) in the last `Z` days before today, from four meals:

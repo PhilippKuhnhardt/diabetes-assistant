@@ -367,6 +367,116 @@ fn counted_days_during_a_vacation_only_count_the_current_one() {
 }
 
 #[test]
+fn ski_scale_first_day_later_days_and_the_day_after() {
+    let periods = json!([{"start_day": "2026-12-11", "end_day": "2026-12-14", "kind": "ski"},
+                         {"start_day": "2026-11-08", "end_day": "2026-12-05", "kind": "normal"}]);
+    let on = |day: &str, changes: Value| {
+        call(
+            "factors.ski_scale",
+            json!({"day": day, "periods": periods, "settings": settings(changes)}),
+        )
+    };
+    let first = on("2026-12-11", json!({}));
+    close(&first["scale"], "1.6");
+    assert_eq!(first["day"], 1);
+    let later = on("2026-12-14", json!({}));
+    close(&later["scale"], "1.5");
+    assert_eq!(later["day"], 4);
+    let after = on("2026-12-15", json!({}));
+    close(&after["scale"], "1.5");
+    assert_eq!(after["after"], true);
+    assert!(on("2026-12-16", json!({})).is_null());
+    assert!(
+        on("2026-11-20", json!({})).is_null(),
+        "a normal vacation has no ski factor"
+    );
+    assert!(on("2026-12-15", json!({"ski_factor_after": 1})).is_null());
+}
+
+#[test]
+fn counted_days_during_a_ski_vacation_skip_it_in_every_mode() {
+    // The ski factor lies on the factors of the days at home, so the trip's meals stay out.
+    for mode in ["separate", "vacation_only", "all"] {
+        let counted = call(
+            "factors.counted_days",
+            json!({"today": "2026-12-13", "days_back": 3, "mode": mode,
+                   "periods": [{"start_day": "2026-12-11", "kind": "ski"}]}),
+        );
+        assert_eq!(
+            counted,
+            json!([
+                ["2026-12-10", "2026-12-13"],
+                ["2026-12-09", "2026-12-12"],
+                ["2026-12-08", "2026-12-11"],
+                ["2026-12-07", "2026-12-10"]
+            ]),
+            "{mode}"
+        );
+    }
+}
+
+#[test]
+fn a_ski_day_scales_factor_and_kf_of_the_dose_and_what_still_acts() {
+    let ski = json!({"vacation_periods": [{"start_day": day(0), "kind": "ski"}],
+                     "payload": {"carbs": 50}});
+    let mut dosed = ski.clone();
+    let dose = treatment(
+        0,
+        "10:00",
+        json!({"eventType": "Correction Bolus", "insulin": 3}),
+    );
+    merge(&mut dosed, json!({"treatments": [dose.clone()]}));
+    let plain = help(snapshot(
+        "11:00",
+        200,
+        json!({"payload": {"carbs": 50}, "treatments": [dose]}),
+    ));
+    let on_ski = help(snapshot("11:00", 200, dosed));
+    close(&on_ski["ski_factor"]["scale"], "1.6");
+    assert_eq!(on_ski["ski_factor"]["day"], 1);
+    // The Automatik reads the meals at home (today moved up past the trip), scaled by 1.6 on the first day.
+    let mut unscaled = ski.clone();
+    merge(
+        &mut unscaled,
+        json!({"settings": settings(json!({"ski_factor_first_day": 1}))}),
+    );
+    let home = help(snapshot("11:00", 200, unscaled));
+    assert!(home["ski_factor"].is_null());
+    close(
+        &on_ski["auto_units_per_ke"],
+        &(num(&home["auto_units_per_ke"]) * dec("1.6")).to_string(),
+    );
+    close(
+        &on_ski["isf_mgdl_per_unit"],
+        &(num(&plain["isf_mgdl_per_unit"]) / dec("1.6")).to_string(),
+    );
+    close(
+        &on_ski["on_board"]["lowering_mgdl"],
+        &(num(&plain["on_board"]["lowering_mgdl"]) / dec("1.6")).to_string(),
+    );
+    assert!(plain["ski_factor"].is_null());
+}
+
+#[test]
+fn the_place_factor_rests_on_a_ski_day() {
+    let mut points = lunches(30);
+    for ago in [2, 5, 9] {
+        let mut canteen = point(ago, json!(["lunch", null]), "1.8");
+        merge(&mut canteen, json!({"place_id": 7, "own_place": true}));
+        points.push(canteen);
+    }
+    let result = help(snapshot(
+        "11:00",
+        100,
+        json!({"payload": {"carbs": 50, "place_id": 7}, "meal_points": points,
+               "places": [{"id": 7, "name": "Kantine", "adjust": true}],
+               "vacation_periods": [{"start_day": day(0), "kind": "ski"}]}),
+    ));
+    assert!(result["place_factor"].is_null());
+    close(&result["ski_factor"]["scale"], "1.6");
+}
+
+#[test]
 fn the_meal_surcharge_with_and_without_fat() {
     let method = settings(
         json!({"auto_method": "surcharge", "auto_surcharge_mgdl": 40, "auto_fat_surcharge_mgdl": 100}),
