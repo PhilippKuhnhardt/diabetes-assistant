@@ -180,12 +180,12 @@ struct OnBoardSection: View {
             }
             .buttonStyle(.plain).accessibilityHint("Zeigt, woraus es sich zusammensetzt")
             if open { ForEach(parts, id: \.0) { LabeledContent($0.0, value: $0.1).font(.subheadline) } }
-            if let plan = board.splitPlan {
+            if let open = board.openInsulin {
                 HStack {
                     VStack(alignment: .leading) {
-                        Text("2. Teil: \(units.number(plan.units.value)) IE um \(Day.clock(plan.dueAt))").font(.headline)
-                        Text("noch nicht in der Prognose" + SplitText.state(plan.state, plan.latestAt)).font(.footnote)
-                            .foregroundStyle(plan.state == "later" ? Color.secondary : .orange)
+                        Text("\(units.number(open.units.value)) IE offen").font(.headline)
+                        Text(open.note + (open.plannedUnits.map { " · geplant \(units.number($0.value)) IE" } ?? "")).font(.footnote)
+                            .foregroundStyle(open.state == "due" || open.state == "early" ? .orange : Color.secondary)
                     }
                     Spacer()
                     Button("Spritzen") { model.enter(.meal, start: .dose) }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
@@ -220,13 +220,14 @@ struct OnBoardSection: View {
     }
 }
 
-enum SplitText {
-    static func state(_ state: String?, _ latest: Date?) -> String {
+extension OpenInsulin {
+    /// When it fits.
+    var note: String {
         switch state {
-        case "early": " (jetzt: BZ steigt schnell)"
-        case "due": " (jetzt fällig)"
-        case "wait": " (BZ tief oder fallend: lieber warten" + (latest.map { " bis \(Day.clock($0))" } ?? "") + ")"
-        default: ""
+        case "early": "jetzt, BZ steigt schnell"
+        case "due": "jetzt spritzen"
+        case "wait": "warten, BZ niedrig oder fallend"
+        default: "Erinnerung um \(Day.clock(dueAt))"
         }
     }
 }

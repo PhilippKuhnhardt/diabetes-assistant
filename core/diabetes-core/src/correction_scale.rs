@@ -24,7 +24,7 @@ pub const CORRECTION_LOW_FACTOR: Decimal = dec!(0.6);
 pub const CORRECTION_HIGH_FACTOR: Decimal = dec!(1.4);
 /// IE
 pub const LOW_MIN_GAP: Decimal = dec!(1);
-/// a meal counts until 7.5 h after its start, as the "BZ prüfen" reminder
+/// a meal counts until 7.5 h after its start, as the former "BZ prüfen" reminder
 pub const TO_MINUTES: i64 = 450;
 
 pub const MEAL_LOW_FACTOR: Decimal = dec!(0.75);

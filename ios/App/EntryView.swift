@@ -264,11 +264,6 @@ struct EntryView: View {
                         "Split \(units.number(split.firstPercent.value, digits: 0))/\(units.number(100 - split.firstPercent.value, digits: 0))",
                         "arrow.triangle.branch", on: split.active) { form.split = !split.active }
                 }
-                if form.carbGrams > 0, let plan = form.dose?.splitPlan {
-                    toggleChip("2. Teil jetzt mit (\(units.number(plan.units.value)) IE)", "plus", on: plan.withPart) {
-                        form.secondPart = !plan.withPart
-                    }
-                }
                 if form.basalOffer > 0 {
                     toggleChip("Basal \(units.number(form.basalOffer)) IE", "plus", on: form.withBasal) { form.withBasal.toggle() }
                 }
@@ -304,6 +299,12 @@ struct EntryView: View {
             }
             if fingerOpen { amount("BZ blutig", $form.finger, model.units.glucoseUnit, .finger) }
             if let choice = form.dose?.surchargeChoice?.choice { surcharge(choice) }
+            if form.carbGrams > 0, let open = form.dose?.openInsulin, let food = open.foodUnits, let total = open.totalUnits {
+                Picker("Offenes Insulin", selection: Binding(get: { open.withRest }, set: { form.secondPart = $0 })) {
+                    Text("Nur Essen \(model.units.number(food.value)) IE").tag(false)
+                    Text("Mit Rest \(model.units.number(total.value)) IE").tag(true)
+                }.pickerStyle(.segmented)
+            }
             if let dose = form.dose { DoseHelpView(form: $form, dose: dose) }
             else if let message = form.preview?.dose.message { Text(message).foregroundStyle(.secondary) }
             else if loading { ProgressView().frame(maxWidth: .infinity) }
@@ -562,9 +563,7 @@ struct DoseHelpView: View {
     }
 
     private func secondPart(_ option: DoseOption) -> String {
-        (option.fromForecast == true && option.units.value <= 0 ? "laut Prognose nicht nötig, " : "")
-            + "geplant \(model.units.number(option.plannedUnits?.value ?? 0)) IE"
-            + (option.dueAt.map { " um \(Day.clock($0))" } ?? "") + SplitText.state(option.state, option.latestAt)
+        "geplant \(model.units.number(option.plannedUnits?.value ?? 0)) IE" + (option.dueAt.map { " um \(Day.clock($0))" } ?? "")
     }
 
     /// What changes how the dose is to be read stays in sight.
@@ -575,11 +574,6 @@ struct DoseHelpView: View {
             lines.append(dose.glucoseAt.map { "BZ von \(Day.clock($0)) ist veraltet und nicht eingerechnet" } ?? "Kein aktueller BZ eingerechnet")
         }
         if dose.slider != nil, let part = dose.options?.first(where: { $0.variant == "split" }) { lines.append("2. Teil: " + secondPart(part)) }
-        if (dose.carbsG?.value ?? 0) > 0, let plan = dose.splitPlan {
-            lines.append(plan.withPart
-                ? "Deckt den 2. Teil mit ab"
-                : "Nur für diese KH, der 2. Teil bleibt offen (\(units.number(plan.units.value)) IE um \(Day.clock(plan.dueAt)))")
-        }
         if let reason = dose.reason { lines.append(reason) }
         return lines
     }

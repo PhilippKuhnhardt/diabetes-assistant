@@ -53,7 +53,6 @@ export const sportOptions = (current?: string | null): [string, string][] =>
     kind,
     sportNames[kind] || kind,
   ]);
-// When the second part of a split dose is due, as the dose help and "Wirkt noch" word it.
 // Units as the page's language writes them: IE/U, the carb unit (KE/CU 10 g, BE 12 g or grams), the factor in
 // the chosen form (IE/KE, IE/BE or g/IE, web/ui/units.ts) and the glucose unit.
 const CARB_UNIT_KEY: Record<string, string> = { ke: "carbUnit", be: "carbUnitBe", g: "carbUnitG" };
@@ -63,12 +62,6 @@ export const UNIT = {
   carbUnit: t(`unit.${CARB_UNIT_KEY[units.carbs]}`),
   factor: t(`unit.${FACTOR_KEY[units.carbs]}`),
   glucose: GLUCOSE_UNIT,
-};
-export const SPLIT_TIMING: Record<string, string> = {
-  early: t("split.early"),
-  due: t("split.due"),
-  wait: t("split.wait"),
-  later: "",
 };
 
 // ---- API ----

@@ -59,8 +59,8 @@ export type DayPayload = Omit<core.DayPayload, "meals" | "review"> & { meals: Da
 /** A dose still acting on the "Wirkt noch" card (core services.rs DoseRest). */
 export type DoseRest = core.DoseRest;
 
-/** The open second part of a split plan (core services.rs SplitPlanView). */
-export type SplitPlanView = core.SplitPlanView;
+/** Insulin still missing now (core services.rs OpenInsulinView). */
+export type OpenInsulinView = core.OpenInsulinView;
 
 /** The calculated against the static fat/protein surcharge (core services.rs SurchargeChoice). */
 export type SurchargeChoice = core.SurchargeChoice;

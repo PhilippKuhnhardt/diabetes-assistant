@@ -65,6 +65,15 @@ def last_sent(kind: str) -> datetime | None:
     return datetime.fromisoformat(row["at"]) if row and row["at"] else None
 
 
+def sent_since(kind: str, since: datetime) -> list[datetime]:
+    with connect() as db:
+        rows = db.execute(
+            "SELECT sent_at FROM notifications_sent WHERE kind=? AND sent_at>=? ORDER BY sent_at",
+            (kind, since.astimezone(UTC).isoformat()),
+        ).fetchall()
+    return [datetime.fromisoformat(row["sent_at"]) for row in rows]
+
+
 def was_sent(key: str) -> bool:
     with connect() as db:
         return db.execute("SELECT 1 FROM notifications_sent WHERE key=?", (key,)).fetchone() is not None

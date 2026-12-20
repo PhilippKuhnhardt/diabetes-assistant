@@ -2,8 +2,8 @@
 //!
 //! Rapid insulin is mostly done after 2 h while a large meal and its fat/protein still raise glucose for
 //! hours, so the full dose up front means too much insulin early and too little late. The plan is stored with
-//! the meal entry in Nightscout (`[DASP:<IE>@<minutes>]`); any later rapid dose without carbs counts as its
-//! second part, which the dose help suggests from the current forecast next to the planned amount. Carbs
+//! the meal entry in Nightscout (`[DASP:<IE>@<minutes>]`). It sets when open insulin is first reminded of
+//! (open_insulin.rs) and what the form preselects; the amount always comes from the current forecast. Carbs
 //! eaten while it is open choose whether their dose takes the second part along (`with_second_part`, user
 //! request 2026-12-06: holding the rise for every later snack left the second part out when a cappuccino in
 //! the afternoon was meant to carry it). The form preselects: in the first hour after the meal
@@ -28,7 +28,7 @@
 
 use crate::dosing::half_units;
 use crate::episodes::merge_re;
-use crate::glucose::current_status;
+use crate::glucose::{Status, current_status};
 use crate::model::{Instant, Reading, Settings, Treatment};
 use chrono::Duration;
 use rust_decimal::Decimal;
@@ -125,15 +125,11 @@ pub fn open_plan(treatments: &[Treatment], now: Instant) -> Option<Plan> {
     if now > due + Duration::hours(OPEN_AFTER_DUE_HOURS) {
         return None;
     }
-    // A dose with carbs covers those carbs only, so the second part stays open, unless it took it along or
-    // was entered without carbs and only completed a food entry.
     let injected = treatments.iter().any(|item| {
         meal.at + Duration::minutes(FIRST_PART_MINUTES) < item.at
             && item.at <= now
             && item.has_rapid_dose()
-            && (item.carbs <= Decimal::ZERO
-                || item.notes.contains(SECOND_PART_MARKER)
-                || merge_re().is_match(&item.notes))
+            && takes_rest(item)
     });
     if injected {
         return None;
@@ -143,6 +139,14 @@ pub fn open_plan(treatments: &[Treatment], now: Instant) -> Option<Plan> {
         units: split.units,
         due_at: due,
     })
+}
+
+/// Whether a dose covers more than its own carbs: entered without carbs (also when it only completed a food
+/// entry), or one that took the rest along.
+pub fn takes_rest(item: &Treatment) -> bool {
+    item.carbs <= Decimal::ZERO
+        || item.notes.contains(SECOND_PART_MARKER)
+        || merge_re().is_match(&item.notes)
 }
 
 /// Whether a dose with carbs takes the open second part along: the form's choice, else from an hour after
@@ -155,6 +159,13 @@ pub fn with_second_part(plan: &Plan, now: Instant, choice: Option<bool>) -> bool
 pub struct Timing {
     pub state: &'static str,
     pub latest_at: Instant,
+}
+
+/// Glucose too low or falling for more insulin right now (false without a fresh value).
+pub fn low_or_falling(status: &Status) -> bool {
+    let value = status.glucose_mgdl.filter(|_| status.fresh);
+    let rise = value.and(status.trend.trend_delta_mgdl);
+    value.is_some_and(|v| v < WAIT_BELOW_MGDL || rise.is_some_and(|r| r < -WAIT_FALL_MGDL))
 }
 
 /// When the second part fits now: early, due, wait (low or falling at the planned time) or later.
@@ -173,8 +184,7 @@ pub fn timing(plan: &Plan, entries: &[Reading], settings: &Settings, now: Instan
             latest_at: latest,
         };
     }
-    let waiting = now < latest
-        && value.is_some_and(|v| v < WAIT_BELOW_MGDL || rise.is_some_and(|r| r < -WAIT_FALL_MGDL));
+    let waiting = now < latest && low_or_falling(&status);
     Timing {
         state: if waiting { "wait" } else { "due" },
         latest_at: latest,

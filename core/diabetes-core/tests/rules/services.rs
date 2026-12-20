@@ -215,7 +215,7 @@ fn a_place_recorded_for_an_entry_scales_what_still_acts() {
 }
 
 #[test]
-fn an_open_split_holds_the_rise_by_choice_preselected_for_the_first_hour() {
+fn open_insulin_is_taken_along_by_choice_and_left_in_a_split_meals_first_hour() {
     let meal = treatment(
         0,
         "10:00",
@@ -227,11 +227,13 @@ fn an_open_split_holds_the_rise_by_choice_preselected_for_the_first_hour() {
         140,
         json!({"treatments": [meal], "payload": {"carbs": 10}}),
     ));
-    let plan = &result["split_plan"];
+    let plan = &result["open_insulin"];
     assert_eq!(plan["due_at"], on_day(0, "12:00"));
     assert_eq!(plan["state"], "due");
-    assert_eq!(plan["with_part"], true);
-    assert_eq!(result["on_board"]["split_plan"]["state"], "due");
+    assert_eq!(plan["with_rest"], true);
+    assert_eq!(result["on_board"]["open_insulin"]["state"], "due");
+    // Both doses are named, the larger one takes what is open along.
+    assert!(num(&plan["total_units"]) > num(&plan["food_units"]));
     // Past the first hour the snack's dose takes the forecast's rise, i.e. the second part, along ...
     assert!(num(&result["correction_units"]) > rust_decimal::Decimal::ZERO);
     // ... unless the form leaves it for later.
@@ -240,7 +242,7 @@ fn an_open_split_holds_the_rise_by_choice_preselected_for_the_first_hour() {
         140,
         json!({"treatments": [meal], "payload": {"carbs": 10, "second_part": false}}),
     ));
-    assert_eq!(later["split_plan"]["with_part"], false);
+    assert_eq!(later["open_insulin"]["with_rest"], false);
     close(&later["correction_units"], "0");
     // In the first hour it is left for later unless the form takes it along.
     let early = help(snapshot(
@@ -248,14 +250,14 @@ fn an_open_split_holds_the_rise_by_choice_preselected_for_the_first_hour() {
         140,
         json!({"treatments": [meal], "payload": {"carbs": 10}}),
     ));
-    assert_eq!(early["split_plan"]["with_part"], false);
+    assert_eq!(early["open_insulin"]["with_rest"], false);
     close(&early["correction_units"], "0");
     let along = help(snapshot(
         "10:45",
         140,
         json!({"treatments": [meal], "payload": {"carbs": 10, "second_part": true}}),
     ));
-    assert_eq!(along["split_plan"]["with_part"], true);
+    assert_eq!(along["open_insulin"]["with_rest"], true);
 }
 
 #[test]
@@ -470,4 +472,36 @@ fn a_large_meal_adds_the_size_surcharge_to_the_dose_and_the_second_part() {
         json!({"carb_units": (carb_units - dec("1")).to_string(), "first_percent": 60}),
     );
     assert_eq!(num(&split["later_units"]), num(&usual) + dec("1"));
+}
+
+#[test]
+fn open_insulin_is_offered_without_a_planned_split_and_the_dose_stays_the_full_one() {
+    let meal = treatment(
+        0,
+        "10:00",
+        json!({"eventType": "Meal Bolus", "role": "meal", "carbs": 100, "insulin": 4}),
+    );
+    let entry = |payload: Value| {
+        help(snapshot(
+            "12:15",
+            200,
+            json!({"treatments": [meal.clone()], "payload": payload}),
+        ))
+    };
+    let usual = entry(json!({"carbs": 20}));
+    let open = &usual["open_insulin"];
+    assert_eq!(open["with_rest"], true);
+    assert!(open["planned_units"].is_null());
+    let dose = |result: &Value| {
+        let key = if result["auto_entry_units"].is_null() {
+            "entry_units"
+        } else {
+            "auto_entry_units"
+        };
+        num(&result[key])
+    };
+    assert_eq!(dose(&usual), num(&open["total_units"]));
+    let food = entry(json!({"carbs": 20, "second_part": false}));
+    assert_eq!(dose(&food), num(&food["open_insulin"]["food_units"]));
+    assert!(dose(&food) < dose(&usual));
 }

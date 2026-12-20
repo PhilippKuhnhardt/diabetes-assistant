@@ -10,7 +10,7 @@ import type { DoseView, DoseOption as Option, Slider } from "../api.ts";
 import type { Num } from "../types.ts";
 import css from "./dose.module.css";
 import { t, tx } from "./i18n.ts";
-import { factorNum, gl, glNum, Icon, num, SPLIT_TIMING, signedChange, timeOnly, UNIT } from "./lib.tsx";
+import { factorNum, gl, glNum, Icon, num, signedChange, timeOnly, UNIT } from "./lib.tsx";
 import { prefs } from "./prefs.ts";
 
 const LAND_AXIS = [40, 280];
@@ -81,18 +81,11 @@ export function firstPart(slider: Slider, units: number): number | null {
 
 // The second split part's amount comes from the forecast; the note names the plan and when it fits.
 function splitOptionNote(option: Option): string {
-  const planned = t("dose.planned", {
+  return t("dose.planned", {
     units: num(option.planned_units ?? 0, 1),
     unit: UNIT.insulin,
     time: timeOnly(option.due_at ?? ""),
   });
-  const when =
-    option.state === "wait"
-      ? t("today.waitUntil", { wait: SPLIT_TIMING.wait, time: timeOnly(option.latest_at ?? "") })
-      : SPLIT_TIMING[option.state ?? ""];
-  return [option.from_forecast && Number(option.units) <= 0 ? t("dose.notNeeded") : "", planned, when]
-    .filter(Boolean)
-    .join(" · ");
 }
 
 function DoseSlider({
@@ -357,15 +350,6 @@ export function DoseHelp({
       {factor && <p class={css.doseFactor}>{factor}</p>}
       {help.slider && splitPart && (
         <p class={css.doseFactor}>{t("dose.secondPart", { note: splitOptionNote(splitPart) })}</p>
-      )}
-      {withCarbs && help.split_plan && (
-        <p class={css.doseFactor}>
-          {t(help.split_plan.with_part ? "dose.withPart" : "dose.openPart", {
-            units: num(help.split_plan.units, 1),
-            unit: UNIT.insulin,
-            time: timeOnly(help.split_plan.due_at),
-          })}
-        </p>
       )}
       {Number(help.activity_change_mgdl) !== 0 && help.activity_units != null && (
         <p class={css.doseFactor}>

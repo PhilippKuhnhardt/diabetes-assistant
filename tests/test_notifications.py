@@ -8,7 +8,6 @@ import urllib.error
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import ClassVar
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
@@ -16,10 +15,8 @@ from app import glucose_alerts
 from app.ingestion import pushover
 from app.services import background, notifications
 from app.store import db
-from tests.rules import correction_check
 
 SETTINGS = {"timezone": "Europe/Berlin", "breakfast_end_minute": 660, "basal_default_units": "17"}
-ON = {"basal": True, "split": True}
 # 2026-10-09 is CEST (UTC+2): 09:00 UTC is 11:00 local, the default breakfast end.
 MEAL_AT = datetime(2026, 10, 9, 10, 30, tzinfo=UTC)
 MEAL = {
@@ -33,69 +30,6 @@ MEAL = {
 
 
 class DueReminderTests(unittest.TestCase):
-    def test_basal_reminder_from_breakfast_end_while_the_day_has_no_basal(self):
-        before = notifications.due_reminders(datetime(2026, 10, 9, 8, 59, tzinfo=UTC), SETTINGS, [], [], ON)
-        self.assertEqual(before, [])
-        due = notifications.due_reminders(datetime(2026, 10, 9, 9, tzinfo=UTC), SETTINGS, [], [], ON)
-        self.assertEqual([item["key"] for item in due], ["basal:2026-10-09"])
-        self.assertEqual("Üblich 17 IE", due[0]["message"])
-        dose = {"at": datetime(2026, 10, 9, 6, tzinfo=UTC), "units": "17"}
-        self.assertEqual(
-            notifications.due_reminders(datetime(2026, 10, 9, 9, tzinfo=UTC), SETTINGS, [], [dose], ON), []
-        )
-        self.assertEqual(
-            notifications.due_reminders(
-                datetime(2026, 10, 9, 9, tzinfo=UTC), SETTINGS, [], [], {"basal": False, "split": True}
-            ),
-            [],
-        )
-
-    def test_split_reminder_once_the_second_part_is_due_and_not_injected(self):
-        now = MEAL_AT + timedelta(minutes=119)
-        self.assertEqual(notifications.due_reminders(now, SETTINGS, [MEAL], [{"units": "17"}], ON), [])
-        due = notifications.due_reminders(MEAL_AT + timedelta(minutes=120), SETTINGS, [MEAL], [{"units": "17"}], ON)
-        self.assertEqual([item["kind"] for item in due], ["split"])
-        self.assertEqual(due[0]["key"], "split:2026-10-09T10:30:00+00:00")
-        self.assertEqual("4,5 IE zur Mahlzeit um 12:30", due[0]["message"])
-        second = {"at": MEAL_AT + timedelta(minutes=121), "insulin": "4", "eventType": "Correction Bolus"}
-        self.assertEqual(
-            notifications.due_reminders(
-                MEAL_AT + timedelta(minutes=125), SETTINGS, [MEAL, second], [{"units": "17"}], ON
-            ),
-            [],
-        )
-
-    def test_split_reminder_follows_the_glucose_course_and_names_the_forecast_amount(self):
-        def cgm(minutes, values):
-            return [
-                {"at": MEAL_AT + timedelta(minutes=minutes - 15 + 5 * step), "sgv": value}
-                for step, value in enumerate(values)
-            ]
-
-        def due(minutes, values, units=None):
-            return notifications.due_reminders(
-                MEAL_AT + timedelta(minutes=minutes),
-                SETTINGS,
-                [MEAL],
-                [{"units": "17"}],
-                ON,
-                cgm(minutes, values),
-                units,
-            )
-
-        # 75 min after the meal: high and rising fast means the second part now.
-        early = due(75, [170, 180, 190, 200], Decimal("5.5"))
-        self.assertEqual([item["title"] for item in early], ["2. Split-Teil jetzt: BZ steigt schnell"])
-        self.assertEqual(early[0]["message"], "5,5 IE laut Prognose (geplant 4,5) zur Mahlzeit um 12:30")
-        self.assertEqual(due(75, [180, 182, 184, 186]), [])
-        self.assertEqual(due(50, [170, 180, 190, 200]), [])
-        # At the planned time: low or falling waits up to an hour, then it is due anyway.
-        self.assertEqual(due(120, [104, 104, 105, 105]), [])
-        self.assertEqual(due(130, [150, 145, 140, 135]), [])
-        late = due(180, [104, 104, 105, 105], Decimal(0))
-        self.assertEqual(late[0]["message"], "Laut Prognose nicht nötig (geplant 4,5) zur Mahlzeit um 12:30")
-        self.assertEqual(len(due(120, [140, 141, 142, 143], Decimal(3))), 1)
-
     def test_glucose_warning_shows_only_the_numbers(self):
         now = datetime(2026, 10, 9, 12, tzinfo=UTC)
         found = [
@@ -160,13 +94,24 @@ class CheckTests(unittest.TestCase):
             notifications.check(now)
         with patch.object(pushover, "send") as send:
             sent = notifications.check(now)
-            self.assertEqual([item["kind"] for item in sent], ["basal", "split"])
+            self.assertEqual([item["kind"] for item in sent], ["basal", "open"])
             self.assertEqual(send.call_count, 2)
             self.assertEqual(notifications.check(now + timedelta(minutes=5)), [])
             self.assertEqual(send.call_count, 2)
+            # Nothing injected: open insulin comes once more after 30 minutes, the basal reminder does not.
+            again = notifications.check(now + timedelta(minutes=30))
+            self.assertEqual([item["title"] for item in again], ["4,5 IE offen"])
+            self.assertEqual(again[0]["message"], "Essen um 12:30, geplant 4,5 IE")
         view = notifications.view()
         self.assertTrue(view["configured"])
-        self.assertEqual([row["kind"] for row in view["recent"]], ["basal", "split"])
+        self.assertEqual(sorted(row["kind"] for row in view["recent"]), ["basal", "open", "open"])
+
+    def test_the_old_split_and_check_settings_become_open_insulin(self):
+        with db.connect() as con:
+            con.execute("INSERT INTO notification_settings(kind,enabled,priority) VALUES('split',0,2),('check',1,0)")
+            db._open_insulin_reminder(con)
+        view = notifications.view()
+        self.assertEqual((view["enabled"]["open"], view["priorities"]["open"]), (True, 2))
 
     def test_warning_pauses_are_stored_per_kind(self):
         self.assertEqual(notifications.view()["pauses"], {"low": 15, "high": 30})
@@ -196,7 +141,7 @@ class CheckTests(unittest.TestCase):
             send.assert_not_called()
         self.assertEqual(
             notifications.view()["enabled"],
-            {"basal": False, "split": False, "low": False, "high": False, "check": False},
+            {"basal": False, "open": False, "low": False, "high": False},
         )
         with self.assertRaises(ValueError):
             notifications.set_enabled({"kind": "other", "enabled": True})
@@ -206,12 +151,12 @@ class CheckTests(unittest.TestCase):
                 notifications.send_test({})
 
     def test_priority_per_kind_is_stored_and_used(self):
-        self.assertEqual(notifications.view()["priorities"], {"basal": 1, "split": 1, "low": 1, "high": 1, "check": 1})
-        notifications.set_enabled({"kind": "split", "priority": 2})
+        self.assertEqual(notifications.view()["priorities"], {"basal": 1, "open": 1, "low": 1, "high": 1})
+        notifications.set_enabled({"kind": "open", "priority": 2})
         notifications.set_enabled({"kind": "basal", "priority": -1})
         view = notifications.view()
-        self.assertEqual(view["priorities"], {"basal": -1, "split": 2, "low": 1, "high": 1, "check": 1})
-        self.assertTrue(view["enabled"]["split"])
+        self.assertEqual(view["priorities"], {"basal": -1, "open": 2, "low": 1, "high": 1})
+        self.assertTrue(view["enabled"]["open"])
         self.assertEqual([option["value"] for option in view["priority_options"]], [-2, -1, 0, 1, 2])
         for wrong in (3, "1", True, None):
             with self.assertRaises(ValueError):
@@ -222,7 +167,7 @@ class CheckTests(unittest.TestCase):
 
     def test_a_glucose_warning_repeats_at_most_once_per_hour(self):
         notifications.set_enabled({"kind": "basal", "enabled": False})
-        notifications.set_enabled({"kind": "split", "enabled": False})
+        notifications.set_enabled({"kind": "open", "enabled": False})
         self.treatments = []
         # Falling faster than the model expects: a low warning every round while it lasts.
         self.cgm = lambda now: [
@@ -358,86 +303,6 @@ class GlucoseAlertTests(unittest.TestCase):
         self.assertEqual(
             self.kinds(self.entries([114, 114, 114, 114, 112, 109, 106]), found, self.NOW + timedelta(minutes=11)), []
         )
-
-
-class CorrectionCheckTests(unittest.TestCase):
-    """'BZ prüfen' after a meal."""
-
-    MEAL = datetime(2026, 11, 14, 11, 0, tzinfo=UTC)
-    MEAL_ROW: ClassVar[dict] = {"at": MEAL, "role": "meal", "carbs": "80", "insulin": "6", "eventType": "Meal Bolus"}
-
-    def entries(self, now, values):
-        return [
-            {"at": now - timedelta(minutes=5 * (len(values) - 1 - index)), "sgv": value}
-            for index, value in enumerate(values)
-        ]
-
-    def found(self, doses=()):
-        return {
-            "doses": [{"at": at, "units": Decimal(units), "mgdl_per_unit": Decimal(35)} for at, units in doses],
-            "carbs": [],
-            "surcharges": [],
-            "fresh_meals": [],
-        }
-
-    def due(self, minutes, values, treatments=None, found=None):
-        now = self.MEAL + timedelta(minutes=minutes)
-        rows = treatments if treatments is not None else [self.MEAL_ROW]
-        return correction_check.due(self.entries(now, values), found or self.found(), rows, now)
-
-    def test_high_and_not_falling_two_hours_after_a_meal(self):
-        hit = self.due(150, [190, 192, 195, 198, 200, 203, 205])
-        self.assertEqual(
-            (hit["glucose_mgdl"], hit["rise_mgdl"], hit["end_mgdl"]), (Decimal(205), Decimal(15), Decimal(205))
-        )
-        self.assertEqual(hit["meal_at"], self.MEAL)
-        self.assertIsNotNone(self.due(150, [200] * 7))  # flat counts
-        self.assertIsNotNone(self.due(150, [215, 212, 210, 208, 206, 204, 200]))  # falling counts from 2 h on
-        self.assertIsNone(self.due(150, [150] * 7))  # below 160
-        self.assertIsNone(self.due(80, [250] * 7))  # too early
-        self.assertIsNone(self.due(460, [250] * 7))  # too late
-
-    def test_before_two_hours_only_from_180_and_rising_or_from_200(self):
-        self.assertIsNone(self.due(100, [195] * 7))
-        self.assertIsNotNone(self.due(100, [200] * 7))
-        self.assertIsNotNone(self.due(100, [266, 259, 249, 240, 238, 236, 234]))  # 15.11.: high, falling slowly
-        self.assertIsNone(self.due(100, [168, 169, 170, 171, 172, 173, 174]))  # below 180
-        self.assertIsNotNone(self.due(100, [180, 183, 186, 189, 192, 195, 198]))
-
-    def test_insulin_still_acting_or_given_recently_or_an_open_split_plan_holds_it(self):
-        dose_at = self.MEAL + timedelta(minutes=100)
-        dosed = [self.MEAL_ROW, {"at": dose_at, "insulin": "3", "eventType": "Correction Bolus"}]
-        self.assertIsNone(self.due(150, [205] * 7, dosed))
-        # Older dose: allowed, but the insulin still acting lowers the forecast end below 160.
-        old = [
-            self.MEAL_ROW,
-            {"at": self.MEAL + timedelta(minutes=50), "insulin": "3", "eventType": "Correction Bolus"},
-        ]
-        self.assertIsNone(self.due(150, [205] * 7, old, self.found([(self.MEAL + timedelta(minutes=50), "3")])))
-        split = [{**self.MEAL_ROW, "split": {"units": "3", "delay_minutes": 120}}]
-        self.assertIsNone(self.due(150, [205] * 7, split))
-
-    def test_message_names_the_dose_helps_correction(self):
-        now = self.MEAL + timedelta(minutes=150)
-        hit = {
-            "meal_at": self.MEAL,
-            "glucose_mgdl": Decimal(205),
-            "rise_mgdl": Decimal(15),
-            "end_mgdl": Decimal("231.4"),
-        }
-        due = notifications.correction_reminder(
-            now, SETTINGS, hit, {"normal": Decimal("2.5"), "cautious": Decimal("1.5")}
-        )
-        self.assertEqual(due["title"], "BZ prüfen")
-        self.assertEqual(due["key"], "check:2026-11-14T13:30:00+00:00")
-        self.assertEqual(
-            due["message"],
-            "BZ 205 (+15 in 30 min), Prognose Ende 231, Mahlzeit um 12:00. Korrektur 2,5 IE (vorsichtig 1,5 IE)",
-        )
-        none = notifications.correction_reminder(now, SETTINGS, hit, {"normal": Decimal(0), "cautious": Decimal(0)})
-        self.assertTrue(none["message"].endswith("Laut Dosishilfe keine Korrektur nötig"))
-        bare = notifications.correction_reminder(now, SETTINGS, hit, None)
-        self.assertTrue(bare["message"].endswith("Mahlzeit um 12:00"))
 
 
 class PushoverTests(unittest.TestCase):

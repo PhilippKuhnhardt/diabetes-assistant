@@ -403,6 +403,23 @@ def _drop_entry_checks(db: sqlite3.Connection) -> None:
     db.execute("DROP TABLE IF EXISTS entry_checks")
 
 
+def _open_insulin_reminder(db: sqlite3.Connection) -> None:
+    """One reminder "Insulin offen" in place of the second split part and "BZ prüfen": on while either was
+    (both default to on), with the louder of their priorities."""
+    rows = {
+        row["kind"]: row
+        for row in db.execute("SELECT kind,enabled,priority FROM notification_settings WHERE kind IN ('split','check')")
+    }
+    if rows:
+        enabled = any(kind not in rows or rows[kind]["enabled"] for kind in ("split", "check"))
+        stored = [row["priority"] for row in rows.values() if row["priority"] is not None]
+        db.execute(
+            "INSERT OR REPLACE INTO notification_settings(kind,enabled,priority) VALUES('open',?,?)",
+            (int(enabled), max(stored, default=None)),
+        )
+        db.execute("DELETE FROM notification_settings WHERE kind IN ('split','check')")
+
+
 MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _base_schema,
     _day_results,
@@ -426,6 +443,7 @@ MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _drop_day_effects,
     _entry_checks,
     _drop_entry_checks,
+    _open_insulin_reminder,
 ]
 
 

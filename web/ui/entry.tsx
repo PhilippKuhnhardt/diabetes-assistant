@@ -199,7 +199,7 @@ function EntryChips({ form, s, refs, timeOpen }: Part & { timeOpen: boolean }) {
   const close = assignment?.close;
   const split = preview?.split;
   const help = s.kind === "meal" && Number(s.carbs) > 0 ? form.help() : null;
-  const secondPart = help?.split_plan;
+  const open = help?.open_insulin;
   const basal = basalOffer(s, form.formDay().day);
   return (
     <div class="entry-chips">
@@ -274,20 +274,29 @@ function EntryChips({ form, s, refs, timeOpen }: Part & { timeOpen: boolean }) {
             : t("entry.splitOff")}
         </button>
       )}
-      {secondPart && (
-        <button
-          type="button"
-          id="entry-second-part-chip"
-          class="chip"
-          title={t("entry.secondPartTitle")}
-          aria-pressed={secondPart.with_part}
-          onClick={() => form.toggle({ secondPart: !secondPart.with_part })}
+      {open && (
+        <span
+          id="entry-open-choice"
+          class="chip-pair"
+          role="group"
+          aria-label={t("open.title", { units: num(open.units, 1), unit: UNIT.insulin })}
         >
-          {t(secondPart.with_part ? "entry.secondPartOn" : "entry.secondPartOff", {
-            units: num(secondPart.units, 1),
-            unit: UNIT.insulin,
-          })}
-        </button>
+          {[false, true].map(rest => (
+            <button
+              key={String(rest)}
+              type="button"
+              class="chip"
+              data-rest={rest}
+              aria-pressed={open.with_rest === rest}
+              onClick={() => form.toggle({ secondPart: rest })}
+            >
+              {t(rest ? "open.all" : "open.food", {
+                units: num((rest ? open.total_units : open.food_units) ?? 0, 1),
+                unit: UNIT.insulin,
+              })}
+            </button>
+          ))}
+        </span>
       )}
       {basal > 0 && (
         <label id="entry-basal-option" class="chip chip-toggle">

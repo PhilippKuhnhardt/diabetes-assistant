@@ -495,9 +495,6 @@ pub struct DoseOption {
 pub struct SecondPart {
     pub due_at: Instant,
     pub planned_units: Decimal,
-    pub state: &'static str,
-    pub latest_at: Instant,
-    pub from_forecast: bool,
 }
 
 impl DoseOption {
@@ -594,7 +591,7 @@ fn dose(
             request[key] = form.payload(key).cloned().unwrap_or(Value::Null);
         }
     }
-    let help = dose_help(snapshot, request)?;
+    let mut help = dose_help(snapshot, request)?;
     // With carbs every option uses the calculated factor; until it has enough meals the breakfast day-type
     // median or Nightscout's I:C stands in (DoseHelp::normal, carbs_only).
     let (normal_units, normal_expected) = help.normal();
@@ -696,28 +693,30 @@ fn dose(
         }
         options.push(option);
     }
-    if let Some(plan) = help.split_plan.as_ref().filter(|_| carbs.is_zero()) {
-        // The second part is what the current forecast asks for; the planned IE only stand in without a fresh
-        // glucose value.
-        let s = &help.suggestion;
-        let forecast_units = s.entry_units;
-        let units = forecast_units.unwrap_or(plan.units);
-        let expected = s
-            .forecast_mgdl
-            .zip(s.isf_mgdl_per_unit)
-            .map(|(forecast, isf)| forecast - units * isf);
+    if let (Some(chip), Some(open)) = (active, help.open_insulin.as_mut()) {
+        // This entry splits too: the choice names what would be injected now.
+        for units in [&mut open.food_units, &mut open.total_units]
+            .into_iter()
+            .flatten()
+        {
+            *units = split::parts(*units, chip.first_percent, chip.later_units).0;
+        }
+    }
+    let planned = help
+        .open_insulin
+        .as_ref()
+        .filter(|_| carbs.is_zero() && help.suggestion.entry_units.is_none());
+    if let Some(open) = planned {
+        // Open insulin is the normal option (the correction); without a fresh glucose value the planned second
+        // part stands in.
         options.insert(
             0,
             DoseOption {
-                savable: Decimal::ZERO < units && units <= MAX_UNITS,
                 second_part: Some(SecondPart {
-                    due_at: plan.due_at,
-                    planned_units: plan.units,
-                    state: plan.state,
-                    latest_at: plan.latest_at,
-                    from_forecast: forecast_units.is_some(),
+                    due_at: open.due_at,
+                    planned_units: open.units,
                 }),
-                ..DoseOption::new(SPLIT_VARIANT, units, expected)
+                ..DoseOption::new(SPLIT_VARIANT, open.units, None)
             },
         );
     }

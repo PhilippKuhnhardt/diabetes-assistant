@@ -477,10 +477,7 @@ export default {
     noInsulin: "No insulin",
     noInsulinShort: "no insulin",
     noInsulinTitle: "No insulin (0 {unit})",
-    notNeeded: "not needed according to the forecast",
     onBoard: "On board {value} · included",
-    openPart:
-      "Only for these carbs · 2nd part stays open (planned {units} {unit} at {time}, amount then from the forecast)",
     optionTitle: "{label}: save {units} {unit} directly to Nightscout",
     planned: "planned {units} {unit} at {time}",
     recommendation: "Recommendation",
@@ -493,7 +490,6 @@ export default {
       normal: "Normal",
       split: "2nd part",
     },
-    withPart: "With the 2nd part · the forecast's correction covers it (planned {units} {unit} at {time})",
   },
   entry: {
     addTitle: "Add entry",
@@ -551,9 +547,6 @@ export default {
     saveSport: "Save exercise to Nightscout",
     saveThis: "Save {what}",
     saved: "{what} saved",
-    secondPartOff: "2nd part later",
-    secondPartOn: "2nd part now (planned {units} {unit})",
-    secondPartTitle: "Inject the open 2nd split part with this dose or later",
     snackAlone: "Snack without a meal",
     snackOf: "Snack with {meal} {time}",
     splitNoted: "2nd part {units} {unit} noted",
@@ -686,7 +679,7 @@ export default {
       breakfastEnd: "Breakfast ends at",
       basalDrift: "Include basal drift",
       basalDriftHint:
-        "Includes the median night glucose drift of the last 3 nights (Analysis → Values → Basal) in factors, Automatik, “On board”, dose, early warnings and “Check BG”. Off = without a background trend, as before.",
+        "Includes the median night glucose drift of the last 3 nights (Analysis → Values → Basal) in factors, Automatik, “On board”, dose, early warnings and “Insulin open”. Off = without a background trend, as before.",
       dayTypes: "Separate breakfast for work and days off",
       dayTypesHint: "Own breakfast factor for work days and days off (Mon–Fri work, vacation off, changeable per day).",
       cautiousTarget: "Cautious target",
@@ -734,10 +727,9 @@ export default {
       basalHint: "If no basal is logged today by {time} (end of breakfast).",
       kinds: {
         basal: "Basal forgotten",
-        check: "Check BG",
         high: "High ahead",
         low: "Low ahead",
-        split: "2nd split part due",
+        open: "Insulin open",
       },
       level: "Level: {label}",
       levelFor: "Level for {label}",
@@ -837,10 +829,15 @@ export default {
       weekdays: "Mon–Fri count as workdays.",
     },
   },
-  split: {
-    due: "due now",
-    early: "now: BG rising fast",
-    wait: "BG low or falling: better wait",
+  open: {
+    all: "With the open rest {units} {unit}",
+    early: "{units} {unit} open{planned} · now, BG rising fast",
+    food: "Food only {units} {unit}",
+    later: "{units} {unit} open{planned} · reminder at {time}",
+    now: "{units} {unit} open{planned} · inject now",
+    planned: " (planned {units} {unit})",
+    title: "Open insulin: {units} {unit}",
+    wait: "{units} {unit} open{planned} · wait, BG low or falling",
   },
   sport: {
     between: "in between {value}",
@@ -916,8 +913,6 @@ export default {
     recentLabel: "Entries of the last 3 hours",
     recentNone: "Last 3 h: no entries",
     span: "Period of the trend chart",
-    splitPlanned:
-      "2nd part planned: {units} {unit} at {time}, not yet in the forecast{state}. The amount comes from the forecast.",
     sportNoMeal: "acts in no meal",
     surchargeLine: "Fat/protein +{mgdl}",
     until: "until {time}",

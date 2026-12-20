@@ -416,17 +416,22 @@ pub fn place_scales(snapshot: &Snapshot) -> HashMap<i64, PlaceScale> {
         .collect()
 }
 
-/// The second part of an open split plan and whether it fits now (split::timing).
+/// Insulin still missing now (open_insulin.rs) and, for an entry with carbs, the dose with and without it.
 #[derive(Clone, Debug, Serialize)]
-pub struct SplitPlanView {
-    pub meal_at: Instant,
+pub struct OpenInsulinView {
     pub units: Decimal,
+    pub meal_at: Instant,
+    /// The planned second part of a split while no dose could have been it.
+    pub planned_units: Option<Decimal>,
     pub due_at: Instant,
     pub state: &'static str,
-    pub latest_at: Instant,
-    /// Whether a dose with carbs takes the second part along (split::with_second_part, the form's choice
-    /// `second_part` or its preselection).
-    pub with_part: bool,
+    pub latest_at: Option<Instant>,
+    /// Whether the dose with carbs takes it along: the form's choice `second_part`, else as before: yes, but
+    /// not in the first hour after a split meal (split::with_second_part).
+    pub with_rest: bool,
+    /// With carbs: the normal dose for them alone and the one that takes the rest along.
+    pub food_units: Option<Decimal>,
+    pub total_units: Option<Decimal>,
 }
 
 /// The calculated against the static fat/protein surcharge, as the entry form offers the choice.
@@ -519,13 +524,13 @@ pub struct OnBoardView {
     pub expected_high_mgdl: Option<Decimal>,
     pub expected_at: Option<Instant>,
     pub fresh_meal_at: Option<Instant>,
-    pub split_plan: Option<SplitPlanView>,
+    pub open_insulin: Option<OpenInsulinView>,
     pub doses: Vec<DoseRest>,
     pub carbs: Vec<CarbRest>,
 }
 
 /// The dose help for one entry: the dose suggestion with the factor it used and where that came from, the
-/// correction scale (without carbs), the open split plan and "Wirkt noch".
+/// correction scale (without carbs), the open insulin and "Wirkt noch".
 #[derive(Clone, Debug, Serialize)]
 pub struct DoseHelp {
     #[serde(flatten)]
@@ -535,7 +540,7 @@ pub struct DoseHelp {
     /// Only without carbs: what sets the corridor of the dose slider.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub correction_situation: Option<correction_scale::Situation>,
-    pub split_plan: Option<SplitPlanView>,
+    pub open_insulin: Option<OpenInsulinView>,
     pub on_board: Option<OnBoardView>,
     pub auto_meal: MealKind,
     pub auto_factor_count: usize,
@@ -560,6 +565,15 @@ pub struct DoseHelp {
     pub breakfast_factor_units_per_ke: Option<Decimal>,
 }
 
+/// The normal option of a suggestion (DoseHelp::normal).
+fn normal_dose(s: &dosing::DoseSuggestion) -> (Option<Decimal>, Option<Decimal>) {
+    if s.carbs_g > Decimal::ZERO && s.auto_units_per_ke.is_some() {
+        (s.auto_entry_units, s.auto_expected_glucose_mgdl)
+    } else {
+        (s.entry_units, s.expected_glucose_mgdl)
+    }
+}
+
 impl DoseHelp {
     /// Whether the options use the Automatik factor: with carbs once it has enough meals; until then the
     /// breakfast day-type median or Nightscout's I:C stands in.
@@ -569,12 +583,7 @@ impl DoseHelp {
 
     /// The normal option (to the target) with the factor the options use: IE now and where glucose likely ends.
     pub fn normal(&self) -> (Option<Decimal>, Option<Decimal>) {
-        let s = &self.suggestion;
-        if self.uses_auto() {
-            (s.auto_entry_units, s.auto_expected_glucose_mgdl)
-        } else {
-            (s.entry_units, s.expected_glucose_mgdl)
-        }
+        normal_dose(&self.suggestion)
     }
 
     /// The carbs-only option (no correction) with the factor the options use.
@@ -666,11 +675,7 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
     if use_fpe {
         meal_surcharge = calculated.as_ref().map(|c| c.mgdl);
     }
-    let plan = split::open_plan(treatments, now);
-    let with_part = plan.as_ref().is_some_and(|p| {
-        split::with_second_part(p, now, payload.get("second_part").and_then(Value::as_bool))
-    });
-    let dose = DoseOptions {
+    let mut dose = DoseOptions {
         activity_change: payload
             .get("activity_change_mgdl")
             .and_then(decimal_of)
@@ -692,26 +697,55 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
             .as_ref()
             .map(|a| (a.effects.lowering_mgdl, a.effects.raising_mgdl)),
         finger,
-        hold_rise: plan.is_some() && !with_part && carbs > Decimal::ZERO,
+        hold_rise: false,
     };
-    let suggestion = dosing::suggest(carbs, settings, &snapshot.entries, treatments, now, &dose)?;
+    let suggest = |carbs: Decimal, dose: &DoseOptions| {
+        dosing::suggest(carbs, settings, &snapshot.entries, treatments, now, dose)
+    };
+    let correction = suggest(Decimal::ZERO, &dose)?.entry_units;
+    let open = crate::open_insulin::timing(treatments, &snapshot.entries, settings, now).and_then(
+        |when| {
+            crate::open_insulin::units(correction, when.planned_units).map(|units| (when, units))
+        },
+    );
+    // The choice is offered only while insulin is open; without one the preselection stands.
+    let with_rest = payload
+        .get("second_part")
+        .and_then(Value::as_bool)
+        .filter(|_| open.is_some())
+        .unwrap_or_else(|| {
+            split::open_plan(treatments, now)
+                .is_none_or(|plan| split::with_second_part(&plan, now, None))
+        });
+    let mut suggestion = suggest(carbs, &dose)?;
+    let (mut food_units, mut total_units) = (None, None);
+    if carbs > Decimal::ZERO {
+        dose.hold_rise = true;
+        let food = suggest(carbs, &dose)?;
+        if open.is_some() {
+            (food_units, total_units) = (normal_dose(&food).0, normal_dose(&suggestion).0);
+        }
+        if !with_rest {
+            suggestion = food;
+        }
+    }
     let correction_situation = carbs
         .is_zero()
         .then(|| correction_scale::situation(treatments, now));
-    let split_plan = plan.as_ref().map(|plan| {
-        let when = split::timing(plan, &snapshot.entries, settings, now);
-        SplitPlanView {
-            meal_at: plan.meal_at,
-            units: plan.units,
-            due_at: plan.due_at,
-            state: when.state,
-            latest_at: when.latest_at,
-            with_part,
-        }
+    let open_insulin = open.map(|(when, units)| OpenInsulinView {
+        units,
+        meal_at: when.meal_at,
+        planned_units: when.planned_units,
+        due_at: when.due_at,
+        state: when.state,
+        latest_at: when.latest_at,
+        with_rest,
+        food_units,
+        total_units,
     });
     let on_board = active
         .as_ref()
-        .map(|a| on_board_view(a, drift_row, &suggestion, split_plan.clone()));
+        .map(|a| on_board_view(a, drift_row, &suggestion, open_insulin.clone()));
     // What the drift adds to the dose: its glucose change over drift::DOSE_MINUTES at the KF of now.
     let basal_drift = drift_row.map(|row| {
         let mgdl = row.left(now);
@@ -747,7 +781,7 @@ pub fn dose_help(snapshot: &Snapshot) -> Res<DoseHelp> {
         basal_drift,
         suggestion,
         correction_situation,
-        split_plan,
+        open_insulin,
         on_board,
         auto_meal: kind,
         auto_factor_count: prediction.count,
@@ -787,7 +821,7 @@ fn on_board_view(
     active: &OnBoard,
     drift: Option<&on_board::DriftRow>,
     result: &dosing::DoseSuggestion,
-    split_plan: Option<SplitPlanView>,
+    open_insulin: Option<OpenInsulinView>,
 ) -> OnBoardView {
     let e = &active.effects;
     let expected = result
@@ -831,7 +865,7 @@ fn on_board_view(
         expected_high_mgdl: expected.map(|x| x + above),
         expected_at: active.settled_at,
         fresh_meal_at: active.fresh_meal_at,
-        split_plan,
+        open_insulin,
         doses: active
             .doses
             .iter()

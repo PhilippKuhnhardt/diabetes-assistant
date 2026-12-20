@@ -251,7 +251,7 @@ public struct Dose: Codable, Sendable {
     public let surchargeLevels: Bool?
     public let surchargeChoice: SurchargeOffer?
     public let fingerOffer: Bool?
-    public let splitPlan: SplitPlan?
+    public let openInsulin: OpenInsulin?
     public let activityChangeMgdl: Num?
     public let activityUnits: Num?
     public let basalDrift: BasalDriftHelp?
@@ -292,9 +292,6 @@ public struct DoseOption: Codable, Sendable, Identifiable {
     public let laterAt: Date?
     public let dueAt: Date?
     public let plannedUnits: Num?
-    public let state: String?
-    public let latestAt: Date?
-    public let fromForecast: Bool?
     public var id: String { variant }
 }
 
@@ -317,12 +314,15 @@ public struct BasalDriftHelp: Codable, Sendable {
     public let units: Num?
 }
 
-public struct SplitPlan: Codable, Sendable {
+/// Insulin still missing now and, with carbs, the dose without and with it (core open_insulin.rs).
+public struct OpenInsulin: Codable, Sendable {
     public let units: Num
+    public let plannedUnits: Num?
     public let dueAt: Date
     public let state: String
-    public let latestAt: Date
-    public let withPart: Bool
+    public let withRest: Bool
+    public let foodUnits: Num?
+    public let totalUnits: Num?
 }
 
 /// What still acts ("Wirkt noch").
@@ -347,7 +347,7 @@ public struct OnBoard: Codable, Sendable {
     public let expectedAt: Date?
     public let freshMealAt: Date?
     public let sports: [Sport]
-    public let splitPlan: SplitPlan?
+    public let openInsulin: OpenInsulin?
 }
 
 public struct EntrySaved: Codable, Sendable {

@@ -257,6 +257,11 @@ button.delete-treatment:not(.primary) {
   gap: 6px;
   margin: -4px 0 14px;
 }
+.entry-chips .chip-pair {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .entry-chips[hidden] {
   display: none;
 }
