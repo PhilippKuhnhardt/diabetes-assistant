@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from urllib.parse import parse_qs
 
 from app import tables as api_tables
 from app.common import local_zone, parse_instant, zone_name_at
 from app.i18n import tr
-from app.services import day_view
+from app.services import day_view, health
 from app.store import config, marks, mirror
 
 
@@ -23,6 +23,7 @@ API_TABLES = {
     "treatments": "treatments",
     "basal": "basal",
     "meal-records": "meal_records",
+    "workouts": "workouts",
 }
 API_MAX_DAYS = 3650
 
@@ -93,6 +94,11 @@ def api_read(path: str, query: str) -> dict:
 
         estimates = agent.records([row["event_id"] for row in tables["meal_records"] if row.get("event_id")])
         tables["meal_records"] = [{**row, **estimates.get(row.get("event_id"), {})} for row in tables["meal_records"]]
+    tables["workouts"] = health.read_rows(
+        datetime.combine(first, time.min, tzinfo=zone),
+        datetime.combine(last + timedelta(days=1), time.min, tzinfo=zone),
+        lambda moment: moment.astimezone(zone).isoformat(timespec="seconds"),
+    )
     tables = {table: api_tables.rows_for(table, rows) for table, rows in tables.items()}
     result = {"from": first.isoformat(), "to": last.isoformat(), "timezone": settings["timezone"]}
     if name == "data":

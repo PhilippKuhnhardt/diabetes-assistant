@@ -238,3 +238,27 @@ private func session(_ kind: String, from start: Double, minutes: Int, notes: St
     let next = workout(50, "Strong", "s", from: 50, minutes: 30)
     #expect(!WorkoutImport.recorded(next, kind: "gym", in: [try session("gym", from: 0, minutes: 45, notes: "Apple Health")]))
 }
+
+@Test func heartRateBecomesOneAveragePerMinute() {
+    let readings: [(at: Date, bpm: Double)] = [
+        (now.addingTimeInterval(-10), 80), (now.addingTimeInterval(5), 100), (now.addingTimeInterval(50), 111),
+        (now.addingTimeInterval(130), 140),
+    ]
+    #expect(HealthWorkout.perMinute(readings, from: now) == [[0, 106], [2, 140]])
+}
+
+@Test func workoutsAreSentInPartsWithTheDeletedOnesLast() throws {
+    let workouts = (0..<45).map { workout(50, "Strong", "io.strongapp.strong", from: Double($0) * 120, minutes: 60) }
+    let gone = UUID()
+    let bodies = WorkoutUpload.bodies(workouts, deleted: [gone])
+    #expect(bodies.count == 4)
+    guard case .object(let first) = bodies[0], case .array(let sent) = first["workouts"],
+        case .object(let one) = sent[0], case .object(let last) = bodies[3]
+    else { Issue.record("unexpected shape"); return }
+    #expect(sent.count == 20)
+    #expect(one["id"] == .string(workouts[0].id.uuidString.lowercased()))
+    #expect(one["source"] == "Strong")
+    #expect(one["heart_rate"] == .array([]))
+    #expect(last["deleted"] == .array([.string(gone.uuidString.lowercased())]))
+    #expect(WorkoutUpload.bodies([], deleted: []).isEmpty)
+}

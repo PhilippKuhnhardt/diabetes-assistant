@@ -27,6 +27,7 @@ from app.services import (
     dishes,
     dose_help,
     entry,
+    health,
     notifications,
     places,
     read_api,
@@ -152,6 +153,7 @@ POST_ROUTES = {
     "/api/agent/settings": agent.save_settings,
     "/api/agent/estimate": agent.estimate_request,
     "/api/agent/transcribe": agent.transcribe,
+    "/api/health/workouts": health.save_workouts,
 }
 
 
