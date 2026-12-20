@@ -129,35 +129,8 @@ def save(payload: dict) -> dict:
                 "basal_error": None,
                 "day_view": day_view.with_checks(day_view.day_payload(day)),
             }
-    saved = diary.save_diary_treatment(
-        {
-            "kind": kind,
-            "at": at.isoformat(),
-            "carbs": str(carbs),
-            "insulin": str(insulin),
-            "sport_kind": payload.get("sport_kind"),
-            "duration_minutes": payload.get("duration_minutes") or 0,
-            "notes": payload.get("notes") or "",
-            "main_meal": plan["main_meal"],
-            "carbs_certainty": payload.get("carbs_certainty") if carbs > 0 else None,
-            "fat_protein": carbs > 0 and payload.get("fat_protein") is True,
-            "alcohol": carbs > 0 and payload.get("alcohol") is True,
-            "fast": carbs > 0 and payload.get("fast") is True,
-            "event_id": payload.get("event_id"),
-            **(
-                {
-                    key: payload[key]
-                    for key in ("dish_id", "dish_name", "description", "agent_session", "portion")
-                    if key in payload
-                }
-                if carbs > 0
-                else {}
-            ),
-            **({"split_units": split_units, "split_delay_minutes": plan["split_delay_minutes"]} if split_units else {}),
-            **({"fpe_surcharge": plan["fpe_surcharge"]} if plan["fpe_surcharge"] else {}),
-            **({"second_part": True} if plan["second_part"] else {}),
-        }
-    )
+    agent_keys = ("dish_id", "dish_name", "description", "agent_session", "portion") if carbs > 0 else ()
+    saved = diary.save_diary_treatment({**plan["diary"], **{key: payload[key] for key in agent_keys if key in payload}})
     day = saved["day"]
     if plan["close"]:
         # The preceding meal ends at this snack, exactly like "Zeitraum anpassen" in "Verlauf".

@@ -279,22 +279,11 @@ def save_glucose_check(at: datetime, mgdl: Decimal, event_id: str) -> None:
     help only; meal factors and the CGM curve never read it."""
     if not nightscout.is_configured():
         raise ValueError(tr("Zuerst Nightscout verbinden"))
-    mgdl = calculation.dec(core.call("limits.finger_mgdl", mgdl=mgdl))
+    record = core.call("diary.glucose_check", at=at, mgdl=mgdl, event_id=event_id)
     _, settings = config.get_settings()
     day = at.astimezone(local_zone(settings["timezone"])).date().isoformat()
     if not ensure_not_duplicate(day, event_id):
-        nightscout.write_treatment(
-            {
-                "eventType": "BG Check",
-                "created_at": at.isoformat().replace("+00:00", "Z"),
-                "glucose": float(mgdl),
-                "glucoseType": "Finger",
-                "units": "mg/dl",
-                "notes": f"[DAE:{event_id}]",
-                "enteredBy": "Diabetes Diary",
-                "identifier": event_id,
-            }
-        )
+        nightscout.write_treatment(record)
 
 
 def delete_treatment(payload: dict) -> dict:

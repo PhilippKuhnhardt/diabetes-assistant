@@ -19,7 +19,7 @@ use crate::model::{
 use crate::on_board;
 use crate::services::{self, VacationPeriod};
 pub use crate::wire::iso;
-use crate::wire::{Py, py_iso, py_iso_opt, to_value};
+use crate::wire::{Py, py_iso, py_iso_opt, to_value, truthy};
 use crate::{CoreError, Res};
 use chrono::{Duration, NaiveDate, NaiveTime};
 use rust_decimal::Decimal;
@@ -1238,6 +1238,95 @@ pub fn compute_day(snapshot: &Snapshot) -> Res<DayPayload> {
         place_options: snapshot.places.clone(),
         dish_options: snapshot.dishes.clone(),
     })
+}
+
+/// How far back "now" reads: longer than every rest that still acts (rapid insulin 6 h, carbs 12 h, a
+/// calculated surcharge 8 h, an open split part 3 h past due, a sport session's effect up to 24 h after its end).
+pub const RECENT_HOURS: i64 = 36;
+
+/// The rows of one calculated day that `recent` joins.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct StoredRows {
+    pub day: NaiveDate,
+    #[serde(default)]
+    pub entries: Vec<Value>,
+    #[serde(default)]
+    pub treatments: Vec<Value>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct RecentRows {
+    pub entries: Vec<Value>,
+    pub treatments: Vec<Value>,
+}
+
+/// The local days RECENT_HOURS back from `now` touch, oldest first; the last one is today.
+pub fn recent_days(now: Instant, timezone: &str) -> Vec<NaiveDate> {
+    let zone = local_zone(timezone);
+    let today = zone.local(&now).date();
+    let first = zone.local(&(now - Duration::hours(RECENT_HOURS))).date();
+    first.iter_days().take_while(|day| *day <= today).collect()
+}
+
+/// CGM readings and treatments from RECENT_HOURS before `now` on, for everything computed "now" (dose help,
+/// "Wirkt noch", reminders and warnings). A calendar day would lose last evening's insulin, carbs, split plan
+/// and sport just after midnight, so this joins the calculated days the span touches (`days`, oldest first).
+/// Each treatment comes from its own local day, where it was grouped with the rest of that day; the newest
+/// day stands in for one it does not hold.
+pub fn recent(days: &[StoredRows], now: Instant, timezone: &str) -> RecentRows {
+    let zone = local_zone(timezone);
+    let since = now - Duration::hours(RECENT_HOURS);
+    let at_of = |row: &Value| instant_of(row.get("at").and_then(Value::as_str));
+    let mut entries: Vec<(Instant, Value)> = Vec::new();
+    let mut entry_index: HashMap<String, usize> = HashMap::new();
+    let mut treatments: Vec<(Instant, NaiveDate, Value)> = Vec::new();
+    let mut treatment_index: HashMap<String, usize> = HashMap::new();
+    for stored in days {
+        for row in &stored.entries {
+            let Some(at) = at_of(row).filter(|at| *at >= since) else {
+                continue;
+            };
+            match entry_index.get(row["at"].as_str().unwrap_or_default()) {
+                Some(index) => entries[*index] = (at, row.clone()),
+                None => {
+                    entry_index.insert(
+                        row["at"].as_str().unwrap_or_default().to_string(),
+                        entries.len(),
+                    );
+                    entries.push((at, row.clone()));
+                }
+            }
+        }
+        for row in &stored.treatments {
+            let Some(at) = at_of(row).filter(|at| *at >= since) else {
+                continue;
+            };
+            let key = match row.get("id").filter(|id| truthy(id)) {
+                Some(id) => id.to_string(),
+                None => {
+                    json!([row["at"], row["eventType"], row["carbs"], row["insulin"]]).to_string()
+                }
+            };
+            let own_day = zone.local(&at).date();
+            match treatment_index.get(&key) {
+                Some(index) => {
+                    if stored.day == own_day || treatments[*index].1 != own_day {
+                        treatments[*index] = (at, stored.day, row.clone());
+                    }
+                }
+                None => {
+                    treatment_index.insert(key, treatments.len());
+                    treatments.push((at, stored.day, row.clone()));
+                }
+            }
+        }
+    }
+    entries.sort_by_key(|(at, _)| *at);
+    treatments.sort_by_key(|(at, _, _)| *at);
+    RecentRows {
+        entries: entries.into_iter().map(|(_, row)| row).collect(),
+        treatments: treatments.into_iter().map(|(_, _, row)| row).collect(),
+    }
 }
 
 fn normalized_instant(value: Option<&Value>) -> Value {

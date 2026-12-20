@@ -37,8 +37,14 @@
  },
  "day.day_review": {},
  "day.meal_review": {},
+ "day.recent": {},
+ "day.recent_days": {},
  "day.with_checks": {},
+ "device.preview": {},
+ "device.save": {},
+ "device.view": {},
  "diary.edit_kind": {},
+ "diary.glucose_check": {},
  "diary.merge_insulin": {},
  "diary.record": {
   "$.record.created_at": [
@@ -646,7 +652,6 @@
   ]
  },
  "limits.basal_units": {},
- "limits.finger_mgdl": {},
  "limits.sport_effect_mgdl": {},
  "limits.sport_effect_minutes": {},
  "night.night_analysis": {

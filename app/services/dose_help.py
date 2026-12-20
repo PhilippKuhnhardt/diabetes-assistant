@@ -19,12 +19,12 @@ from app.store import places as place_store
 PLACE_DAYS, MIN_DAYS, MARGIN_DAYS = 60, 28, 5
 
 
-def snapshot(payload: dict, now: datetime) -> dict:
-    """Everything services.dose_help reads, from the local copy only."""
+def snapshot(payload: dict, now: datetime, current: dict | None = None) -> dict:
+    """Everything services.dose_help reads, from the local copy only (`current`: day_view.recent)."""
     _, settings = config.get_settings()
     today = now.astimezone(local_zone(settings["timezone"])).date()
     # A rolling span, not the calendar day: just after midnight last evening's doses, carbs and split still act.
-    current = day_view.recent(now, refresh=not day_view.mirror_current(today.isoformat()))
+    current = current or day_view.recent(now, refresh=not day_view.mirror_current(today.isoformat()))
     overrides, periods = marks.analysis_day_types(), marks.vacation_periods()
     mode = factors.vacation_mode(settings)
     back = max(int(settings["auto_lookback_days"]) + PLACE_DAYS, MIN_DAYS) + MARGIN_DAYS

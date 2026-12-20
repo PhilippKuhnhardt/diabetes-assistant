@@ -56,8 +56,7 @@ struct EntryView: View {
                     Group { if saving { ProgressView() } else { Text(saveTitle).bold() } }.frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent).controlSize(.large).padding(.horizontal).padding(.bottom, 8)
-                // A dose still being recalculated belongs to the old input.
-                .disabled(!form.canSave || saving || (loading && form.slider?.follow != false && form.dose != nil))
+                .disabled(!form.canSave || saving || (!model.calculatesHere && outdated))
             }
             .keyboardDone()
             .sheet(isPresented: $showChat) {
@@ -114,6 +113,8 @@ struct EntryView: View {
         return body
     }
     private var stale: Bool { loading && answered != inputs }
+    /// A dose still being recalculated belongs to the old input.
+    private var outdated: Bool { loading && form.slider?.follow != false && form.dose != nil }
     private var touched: Bool {
         form.estimate != nil || ![form.carbs, form.finger, form.notes, form.duration].allSatisfy(\.isEmpty) || form.slider != nil
     }
@@ -329,6 +330,8 @@ struct EntryView: View {
         .card()
         // Numbers of the old input stay readable but do not look current.
         .opacity(stale ? 0.4 : 1)
+        // Calculated on this device the answer comes before the fade starts.
+        .animation(stale ? .default.delay(0.2) : nil, value: stale)
     }
 
     private func surcharge(_ choice: SurchargeOffer.Choice) -> some View {
@@ -394,6 +397,7 @@ struct EntryView: View {
         Task {
             do {
                 try await model.call { try await $0.send("/api/analysis/day-type", ["day": .string(model.todayDay), "day_type": .string(value)]) }
+                await model.changed()
                 tick += 1
             } catch { self.error = model.message(error) }
         }
@@ -403,10 +407,11 @@ struct EntryView: View {
         guard form.kind == .meal, !saving else { return }
         loading = true
         do {
-            try await Task.sleep(for: .milliseconds(300))
+            // Only the server needs a pause in the typing.
+            if !model.calculatesHere { try await Task.sleep(for: .milliseconds(300)) }
             let asked = inputs
             let body = form.previewBody(day: model.todayDay, now: .now)
-            let answer: EntryPreview = try await model.call { try await $0.post("/api/entry/preview", .object(body)) }
+            let answer = try await model.preview(body)
             try Task.checkCancellation()
             form.receive(answer, for: body)
             answered = asked
@@ -421,6 +426,8 @@ struct EntryView: View {
     }
 
     private func save() {
+        // On this device the new dose is there within a blink: a tap in between must not save the old one.
+        guard !outdated || answered == inputs else { return }
         saving = true
         saveError = nil
         Task {

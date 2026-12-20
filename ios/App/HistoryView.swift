@@ -175,18 +175,21 @@ struct HistoryView: View {
         Task {
             do {
                 try await model.call { try await $0.send(path, .object(body)) }
-                await model.changed()
+                await load()
+                Task { await model.changed() }
             } catch { self.error = model.message(error) }
             busy = false
         }
     }
 
+    /// What is known shows at once, the server's answer replaces it.
     private func load() async {
         guard !day.isEmpty else { return }
         let wanted = day
+        if payload?.day != wanted, let known = model.days[wanted] { payload = known }
         do {
-            let loaded: DayPayload = try await model.call { try await $0.get("/api/day", ["date": wanted]) }
-            try Task.checkCancellation()
+            let loaded = try await model.load(day: wanted)
+            guard wanted == day else { return }
             payload = loaded
             error = nil
         } catch is CancellationError {

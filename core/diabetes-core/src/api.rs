@@ -172,7 +172,7 @@ pub fn call(name: &str, args: &Value, context: &context::Context) -> Res<Value> 
 }
 
 /// Drop trailing zeros after the decimal point of every number written as text.
-fn natural(value: &mut Value) {
+pub(crate) fn natural(value: &mut Value) {
     match value {
         Value::String(text) => {
             let digits = text.strip_prefix('-').unwrap_or(text);
@@ -921,6 +921,22 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
         "day.compute_day" => out(crate::day::compute_day(
             &serde_json::from_value(args.clone())
                 .map_err(|error| CoreError::Value(format!("snapshot: {error}")))?,
+        )?),
+        "day.recent_days" => out(crate::day::recent_days(a.get("now")?, &a.str("timezone"))),
+        "day.recent" => out(crate::day::recent(
+            &a.get::<Vec<crate::day::StoredRows>>("days")?,
+            a.get("now")?,
+            &a.str("timezone"),
+        )),
+        "device.view" | "device.preview" | "device.save" => crate::device::call(
+            name,
+            serde_json::from_value(args.clone())
+                .map_err(|error| CoreError::Value(format!("device: {error}")))?,
+        ),
+        "diary.glucose_check" => out(crate::diary::glucose_check(
+            &a.get::<Instant>("at")?,
+            &a.raw("mgdl"),
+            &a.str("event_id"),
         )?),
         "night.night_analysis" => {
             // The dinner of the day from its meals (only "meal" and "at" are read).

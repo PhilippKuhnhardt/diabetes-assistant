@@ -10,7 +10,7 @@ struct TodayView: View {
         NavigationStack {
             List {
                 if model.offline {
-                    Label("Keine Verbindung zum Server", systemImage: "wifi.slash")
+                    Label("Keine Verbindung zum Server" + (model.coreFrom.map { ", Stand \(Day.clock($0))" } ?? ""), systemImage: "wifi.slash")
                         .foregroundStyle(.orange)
                 } else if let error = model.loadError {
                     Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
@@ -60,7 +60,7 @@ struct TodayView: View {
                                 Spacer(minLength: 4)
                                 Text(ago(item.at)).font(.footnote).monospacedDigit().foregroundStyle(.secondary).layoutPriority(1)
                             }.contentShape(.rect)
-                        }.buttonStyle(.plain).disabled(item.kind == "other")
+                        }.buttonStyle(.plain).disabled(item.kind == "other" || item.pending)
                     }
                 }
             }
@@ -103,9 +103,9 @@ struct TodayView: View {
     }
 
     @ViewBuilder private var unsent: some View {
-        if !model.unsent.isEmpty {
+        if !model.kept.isEmpty {
             Section {
-                ForEach(model.unsent) { entry in
+                ForEach(model.kept) { entry in
                     VStack(alignment: .leading) {
                         Text([entry.at.map(Day.clock) ?? "", describe(entry)].filter { !$0.isEmpty }.joined(separator: " · "))
                         HStack {
@@ -116,7 +116,9 @@ struct TodayView: View {
                     }
                 }
             } header: { Text("Nicht gespeichert") } footer: {
-                Text("Fehlen womöglich noch in „Wirkt noch“ und in der Dosishilfe.")
+                if model.kept.contains(where: { !model.counted.contains($0.id) }) {
+                    Text("Fehlen womöglich noch in „Wirkt noch“ und in der Dosishilfe.")
+                }
             }
             .confirmationDialog(
                 "Nicht gespeicherten Eintrag verwerfen?",

@@ -210,19 +210,21 @@ struct EditEntryView: View {
         return .object(body)
     }
 
-    private func save() { run { let _: EntryEdited = try await $0.post("/api/entry/edit", payload) } }
-
-    private func remove() { run { try await AppModel.delete(target, $0) } }
-
-    private func run(_ action: @escaping @MainActor (API) async throws -> Void) {
+    private func save() {
         busy = true
         Task {
             do {
-                try await model.call { try await action($0) }
+                let edited: EntryEdited = try await model.call { try await $0.post("/api/entry/edit", payload) }
+                model.take(edited.dayView)
                 dismiss()
                 await model.changed()
             } catch { self.error = model.message(error) }
             busy = false
         }
+    }
+
+    private func remove() {
+        dismiss()
+        Task { await model.delete(target) }
     }
 }

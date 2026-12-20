@@ -351,6 +351,12 @@ export interface Quality {
   fast: boolean;
 }
 
+/** day.rs */
+export interface RecentRows {
+  entries: unknown[];
+  treatments: unknown[];
+}
+
 /** The kind of a timeline row. (day.rs) */
 export type RowKind = "basal" | "exercise" | "finger" | "meal" | "snack" | "carbs" | "correction" | "other";
 
@@ -387,6 +393,13 @@ export interface SportShares {
   sport_shares: SportShare[];
   sport_rest_mgdl: string;
   sport_effect_until: string | null;
+}
+
+/** The rows of one calculated day that `recent` joins. (day.rs) */
+export interface StoredRows {
+  day: string;
+  entries: unknown[];
+  treatments: unknown[];
 }
 
 /** A calculated fat/protein surcharge as the page shows it. (day.rs) */
@@ -668,6 +681,7 @@ export interface EntryPlan {
   tapped: boolean;
   same_dose: boolean;
   check_material: unknown;
+  diary: unknown;
   merge: MergeTarget | null;
   second_part: boolean;
 }

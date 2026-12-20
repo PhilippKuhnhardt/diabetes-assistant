@@ -157,6 +157,8 @@ public struct TimelineItem: Codable, Sendable, Identifiable {
 
     /// Blood glucose readings can only be deleted, entries of other tools only be read.
     public var editable: Bool { kind != "other" && kind != "finger" }
+    /// Counted on the device but not yet numbered by Nightscout, so it cannot be changed for the moment.
+    public var pending: Bool { id.hasPrefix("pending:") }
 }
 
 public struct WeekView: Codable, Sendable {

@@ -1,6 +1,7 @@
 import DiaryKit
 import Foundation
 import Observation
+import UIKit
 
 enum AppTab: Hashable { case today, history, analysis, more }
 extension EntryKind: @retroactive Identifiable { public var id: String { rawValue } }
@@ -59,13 +60,87 @@ final class AppModel {
 
     private let store = UnsentStore(file: URL.applicationSupportDirectory.appending(path: "unsent.json"))
 
+    /// What this device calculates with; nil until the server answered once.
+    private var core: LocalCore?
+    private(set) var coreFrom: Date?
+    /// Sent changes the core's inputs do not hold yet.
+    private var changes: [Change] = []
+    private struct Change {
+        let pending: Pending
+        var confirmed = false
+    }
+    /// Entries on their way. Only one at a time: insulin may complete the food entry sent before it.
+    private var sending: Set<String> = []
+    private var lastSend: Task<Answer?, Never>?
+    /// Undone before the server's answer: no longer counted.
+    private var undone: Set<String> = []
+    private(set) var counted: Set<String> = []
+    private var computing = 0
+    /// Days seen since the app started, shown while the server is asked again.
+    private(set) var days: [String: DayPayload] = [:]
+    private let coreFile = DeviceFile(URL.applicationSupportDirectory.appending(path: "device.json"))
+    private let settingsFile = DeviceFile(URL.applicationSupportDirectory.appending(path: "settings.json"))
+    private let glucoseFile = DeviceFile(URL.applicationSupportDirectory.appending(path: "glucose.json"))
+
     init() {
         if let url = URL(string: serverAddress), url.host() != nil { api = API(base: url) } else { signedIn = false }
         do { unsent = try store.load() } catch {
             notice = Notice(text: "Nicht gesendete Einträge konnten nicht gelesen werden.")
         }
+        restore()
         health.observe(self)
     }
+
+    /// The last state, so the app opens with it instead of empty. It is recalculated for now; an unreadable
+    /// file only means waiting for the server.
+    private func restore() {
+        guard signedIn, let saved = try? settingsFile.read(), let inputs = try? coreFile.read() else { return }
+        settings = try? JSONDecoder.diary.decode(SettingsView.self, from: saved)
+        // Shown with its age, so an old value is not mistaken for a new one.
+        if let last = try? glucoseFile.read() { glucose = try? JSONDecoder.diary.decode(CurrentGlucose.self, from: last) }
+        core = LocalCore(inputs: inputs)
+        coreFrom = UserDefaults.standard.object(forKey: "deviceInputsAt") as? Date
+        Task { await recompute() }
+    }
+
+    /// Entries listed as not saved: kept without an answer, not those on their way.
+    var kept: [UnsentEntry] { unsent.filter { !sending.contains($0.id) } }
+    private var pending: [Pending] {
+        (unsent.map(\.pending) + changes.map(\.pending)).filter { !undone.contains($0.id) }
+    }
+
+    /// Today and "Wirkt noch" from the inputs on the device and everything entered since.
+    private func recompute() async {
+        guard let core else { return }
+        computing += 1
+        let (turn, pending) = (computing, pending)
+        let result = await Task.detached(priority: .userInitiated) { try? core.today(pending: pending) }.value
+        // A later calculation knows more.
+        guard turn == computing, signedIn else { return }
+        if let result { show(result.day, result.onBoard, result.counted) } else {
+            // Yesterday's inputs after midnight: its day and forecast must not look like today's.
+            onBoard = nil
+            counted = []
+            if today?.day != todayDay { today = nil }
+        }
+    }
+
+    private func show(_ day: DayPayload, _ board: OnBoard?, _ counted: [String]) {
+        (today, onBoard, self.counted) = (day, board, Set(counted))
+        days[day.day] = day
+    }
+
+    /// What the entry form shows: calculated here, and by the server only while this device has no inputs.
+    func preview(_ body: [String: JSONValue]) async throws -> EntryPreview {
+        if let core {
+            let pending = pending
+            do { return try await Task.detached(priority: .userInitiated) { try core.preview(body, pending: pending) }.value }
+            catch LocalCore.Failure.invalid(let message) { throw APIError.server(message: message, code: nil) }
+            catch is LocalCore.Failure {}
+        }
+        return try await call { try await $0.post("/api/entry/preview", .object(body)) }
+    }
+    var calculatesHere: Bool { core != nil }
 
     var units: Units { Units(glucose: settings?.settings.glucoseUnit ?? "mgdl", carbs: settings?.settings.carbUnit ?? "ke") }
     /// Days are counted in the zone the server calculates with.
@@ -127,6 +202,15 @@ final class AppModel {
         glucose = nil
         today = nil
         onBoard = nil
+        core = nil
+        changes = []
+        days = [:]
+        openDays = []
+        do {
+            try coreFile.remove()
+            try settingsFile.remove()
+            try glucoseFile.remove()
+        } catch { notice = Notice(text: "Die Daten auf dem Gerät konnten nicht gelöscht werden.") }
         entryKind = nil
         editing = nil
         deleting = nil
@@ -171,25 +255,45 @@ final class AppModel {
         }
     }
 
+    /// Everything at once; each answer shows as soon as it is there.
     func refresh() async {
-        do {
-            settings = try await call { try await $0.get("/api/settings") }
-            let day = todayDay
-            async let glucose: CurrentGlucose = call { try await $0.get("/api/glucose/current") }
-            async let payload: DayPayload = call { try await $0.get("/api/day", ["date": day]) }
-            async let pending: PendingReview = call { try await $0.get("/api/review/pending") }
-            (self.glucose, today, openDays) = try await (glucose, payload, pending.open ?? [])
-            let body = EntryForm().previewBody(day: day, now: .now)
-            let preview: EntryPreview = try await call { try await $0.post("/api/entry/preview", .object(body)) }
-            onBoard = preview.onBoard
-            loadError = nil
-            showWorkouts()
-        } catch is CancellationError {
-        } catch {
-            // An old forecast must not look current.
-            onBoard = nil
-            loadError = message(error)
+        await recompute()
+        async let settingsError = attempt { [self] in
+            let fresh: SettingsView = try await call { try await $0.get("/api/settings") }
+            settings = fresh
+            try settingsFile.write(JSONEncoder.diary.encode(fresh))
         }
+        async let glucoseError = attempt { [self] in
+            let fresh: CurrentGlucose = try await call { try await $0.get("/api/glucose/current") }
+            glucose = fresh
+            try glucoseFile.write(JSONEncoder.diary.encode(fresh))
+        }
+        async let inputsError = attempt { [self] in try await loadInputs() }
+        async let reviewError = attempt { [self] in
+            let pending: PendingReview = try await call { try await $0.get("/api/review/pending") }
+            openDays = pending.open ?? []
+        }
+        let results = await [settingsError, glucoseError, inputsError, reviewError]
+        if results.contains(where: { $0 is CancellationError }) { return }
+        loadError = results.compactMap { $0 }.first.map(message)
+        if loadError == nil { showWorkouts() }
+    }
+
+    private func attempt(_ action: @escaping @MainActor () async throws -> Void) async -> (any Error)? {
+        do { try await action() } catch { return error }
+        return nil
+    }
+
+    private func loadInputs() async throws {
+        // Confirmed before this request started: the answer holds them.
+        let held = Set(changes.filter(\.confirmed).map(\.pending.id))
+        let loaded = try await call { try await $0.device() }
+        core = loaded
+        coreFrom = .now
+        changes.removeAll { $0.confirmed && held.contains($0.pending.id) }
+        await recompute()
+        try coreFile.write(loaded.inputs)
+        UserDefaults.standard.set(coreFrom, forKey: "deviceInputsAt")
     }
 
     /// Sport entered from Apple Health shows once, with undo. An alert cannot open over a sheet, so it waits.
@@ -204,6 +308,20 @@ final class AppModel {
         }
     }
 
+    /// One day: today from this device, another one from the server.
+    func load(day: String) async throws -> DayPayload {
+        let loaded: DayPayload = try await call { try await $0.get("/api/day", ["date": day]) }
+        days[day] = loaded
+        return loaded
+    }
+
+    /// The server's answer to a change already holds the changed day.
+    func take(_ day: DayPayload?) {
+        guard let day else { return }
+        days[day.day] = day
+        if day.day == todayDay { today = day }
+    }
+
     func changed() async {
         revision += 1
         await refresh()
@@ -211,35 +329,94 @@ final class AppModel {
 
     // MARK: Saving
 
-    /// Returns when the entry is on the server or, without an answer, kept on the device. Then the form closes too:
-    /// left open it would lose its dose offline, and saving again would replace the kept entry with one without insulin.
+    /// Returns once the entry is kept and counted on this device; it is sent in the background. Without inputs to
+    /// calculate with the server's answer is awaited. Throws what is wrong with the entry.
     func save(_ form: EntryForm, day: String) async throws {
-        let body = form.saveBody(day: day, now: .now)
-        do {
-            if form.kind == .basal {
-                let saved: BasalSaved = try await call { try await $0.post(form.savePath, .object(body)) }
-                report("Basal gespeichert" + (saved.nightscoutSynced ? "" : ", Nightscout folgt")) { [self] in
-                    await undo("/api/basal/delete", ["id": .string(saved.id)])
-                }
-            } else {
-                let saved: EntrySaved = try await call { try await $0.post(form.savePath, .object(body)) }
-                report(describe(saved, carbs: form.carbGrams), warning: saved.basalError != nil) { [self] in await undo(saved) }
+        let entry = UnsentEntry(path: form.savePath, payload: form.saveBody(day: day, now: .now))
+        var local: LocalCore.Save?
+        if let core {
+            let pending = pending
+            do { local = try await Task.detached(priority: .userInitiated) { try core.save(entry.pending, pending: pending) }.value }
+            catch LocalCore.Failure.invalid(let message) { throw APIError.server(message: message, code: nil) }
+            catch is LocalCore.Failure {}
+        }
+        if let changed = local?.changed { throw APIError.server(message: changed, code: "dose_changed") }
+        do { try store.keep(entry) } catch {
+            throw APIError.server(message: "Der Eintrag konnte nicht auf dem Gerät gesichert werden. Bitte notiere ihn.", code: nil)
+        }
+        unsent = unsent.filter { $0.id != entry.id } + [entry]
+        let task = send(entry)
+        if let local, let saved = local.saved, let day = local.day {
+            computing += 1  // Newer than a calculation still running.
+            show(day, local.onBoard, local.counted ?? [])
+            savedNotice = Notice(text: describe(saved, carbs: form.carbGrams)) { [self] in
+                undone.insert(entry.id)
+                await recompute()
+                await undo(task.value, entry)
             }
-        } catch let error as APIError where error.noAnswer {
-            let entry = UnsentEntry(path: form.savePath, payload: body)
-            do { try store.keep(entry) } catch {
-                throw APIError.server(
-                    message: "Keine Antwort, und der Eintrag konnte nicht auf dem Gerät gesichert werden. Bitte notiere ihn.",
-                    code: nil)
-            }
-            unsent = unsent.filter { $0.id != entry.id } + [entry]
-            savedNotice = Notice(
-                text: "\(message(error)). Der Eintrag ist vielleicht nicht gespeichert. Er bleibt auf dem Gerät, bis du ihn unter „Heute“ sendest.", warning: true)
-            Task { await refresh() }
             return
         }
-        dropUnsent(form.kind == .basal ? form.basalEventID : form.eventID)
-        Task { await changed() }
+        guard let saved = await task.value else {
+            // `send` has already said why; the entry is listed under "Heute".
+            savedNotice = notice.map { Notice(text: $0.text, warning: true) }
+            notice = nil
+            return
+        }
+        savedNotice = Notice(text: describe(saved.local, carbs: form.carbGrams)) { [self] in await undo(task.value, entry) }
+    }
+
+    /// The answer to a sent entry: an entry's or a basal dose's.
+    private enum Answer {
+        case entry(EntrySaved), basal(BasalSaved)
+
+        var local: LocalCore.Saved {
+            switch self {
+            case .entry(let saved): LocalCore.Saved(saved)
+            case .basal: LocalCore.Saved(nil)
+            }
+        }
+    }
+
+    /// Sends an entry after those before it. nil: it stays on the device, and the user was told.
+    private func send(_ entry: UnsentEntry) -> Task<Answer?, Never> {
+        sending.insert(entry.id)
+        let before = lastSend
+        // Sent even when the app is closed right after the tap.
+        let background = UIApplication.shared.beginBackgroundTask(withName: "Eintrag senden")
+        let task = Task { () -> Answer? in
+            defer {
+                sending.remove(entry.id)
+                UIApplication.shared.endBackgroundTask(background)
+            }
+            _ = await before?.value
+            do {
+                let answer: Answer = if entry.path == "/api/basal" {
+                    .basal(try await call { try await $0.post(entry.path, .object(entry.payload)) })
+                } else { .entry(try await call { try await $0.post(entry.path, .object(entry.payload)) }) }
+                changes.append(Change(pending: entry.pending, confirmed: true))
+                dropUnsent(entry.id)
+                if case .entry(let saved) = answer, let error = saved.basalError { notice = Notice(text: "Basal nicht gespeichert: \(error)") }
+                Task { await changed() }
+                return answer
+            } catch let error as APIError {
+                notice = Notice(text: reason(error) + " Er steht unter „Heute“, bis du ihn sendest oder verwirfst.")
+            } catch { notice = Notice(text: "Der Eintrag ist noch nicht gesendet. Er steht unter „Heute“.") }
+            // "Saved" no longer holds.
+            toast = nil
+            savedNotice = nil
+            return nil
+        }
+        lastSend = task
+        return task
+    }
+
+    private func reason(_ error: APIError) -> String {
+        switch error {
+        case .server(_, "dose_changed"): "Der Server rechnet inzwischen mit einer anderen Dosis, deshalb ist der Eintrag noch nicht gespeichert."
+        case .server(let message, _): "Der Eintrag ist nicht gespeichert: \(message)"
+        case .unauthorized: "Bitte neu anmelden, der Eintrag ist noch nicht gesendet."
+        default: "\(message(error)). Der Eintrag ist vielleicht nicht gespeichert."
+        }
     }
 
     func enter(_ kind: EntryKind, start: EntryStart = .carbs) {
@@ -254,61 +431,78 @@ final class AppModel {
         savedNotice = nil
     }
 
-    private func report(_ text: String, warning: Bool = false, undo: @escaping @MainActor () async -> Void) {
-        savedNotice = Notice(text: text, warning: warning, undo: undo)
-    }
-
-    private func describe(_ saved: EntrySaved, carbs: Double) -> String {
-        let insulin = units.number(saved.insulin.value, digits: 2)
+    private func describe(_ saved: LocalCore.Saved, carbs: Double) -> String {
+        guard let units = saved.insulin?.value, let kind = saved.kind else { return "Basal gespeichert" }
+        let insulin = self.units.number(units, digits: 2)
         if let merged = saved.merged {
-            return "\(insulin) IE zum Eintrag \(Day.clock(merged.at)) (\(units.number(merged.carbs.value, digits: 0)) g) ergänzt"
+            return "\(insulin) IE zum Eintrag \(Day.clock(merged.at)) (\(self.units.number(merged.carbs.value, digits: 0)) g) ergänzt"
         }
-        var parts = [carbs > 0 ? "\(units.number(carbs, digits: 0)) g KH" : "", saved.insulin.value > 0 ? "\(insulin) IE" : ""]
-        if saved.kind == "exercise" { parts = ["Sport"] }
-        if saved.kind == "finger" { parts = ["BZ"] }
+        var parts = [carbs > 0 ? "\(self.units.number(carbs, digits: 0)) g KH" : "", units > 0 ? "\(insulin) IE" : ""]
+        if kind == "exercise" { parts = ["Sport"] }
+        if kind == "finger" { parts = ["BZ"] }
         if saved.basal != nil { parts.append("Basal") }
         var text = parts.filter { !$0.isEmpty }.joined(separator: " + ") + " gespeichert"
-        if let split = saved.splitUnits { text += "\n2. Teil \(units.number(split.value)) IE vorgemerkt" }
-        if let error = saved.basalError { text += "\nBasal nicht gespeichert: \(error)" }
+        if let split = saved.splitUnits { text += "\n2. Teil \(self.units.number(split.value)) IE vorgemerkt" }
         return text
     }
 
-    private func undo(_ saved: EntrySaved) async {
-        if let basal = saved.basal { await undo("/api/basal/delete", ["id": .string(basal.id)]) }
-        if let merged = saved.merged {
-            await undo("/api/entry/unmerge", [
-                "id": .string(merged.id), "day": .string(saved.day), "event_id": .string(saved.eventId),
-                "units": .string(EntryForm.plain(saved.insulin.value)),
-            ])
-        } else if let id = saved.id {
-            await undo("/api/treatment/delete", ["id": .string(id), "day": .string(saved.day)])
+    private func undo(_ answer: Answer?, _ entry: UnsentEntry) async {
+        switch answer {
+        case nil:
+            // Counted again: whether the server has it is not known.
+            undone.remove(entry.id)
+            await recompute()
+            notice = Notice(text: "Der Eintrag ist noch nicht gesendet. Unter „Heute“ kannst du ihn verwerfen.")
+        case .basal(let basal): await undo("/api/basal/delete", ["id": .string(basal.id)])
+        case .entry(let saved):
+            if let basal = saved.basal { await undo("/api/basal/delete", ["id": .string(basal.id)]) }
+            if let merged = saved.merged {
+                await undo("/api/entry/unmerge", [
+                    "id": .string(merged.id), "day": .string(saved.day), "event_id": .string(saved.eventId),
+                    "units": .string(EntryForm.plain(saved.insulin.value)),
+                ])
+            } else if let id = saved.id {
+                await undo("/api/treatment/delete", ["id": .string(id), "day": .string(saved.day)])
+            }
         }
     }
 
-    private func undo(_ path: String, _ body: JSONValue) async {
-        do { try await call { try await $0.send(path, body) } } catch {
+    private func undo(_ path: String, _ body: [String: JSONValue]) async {
+        do { try await remove(Pending(path: path, payload: body)) } catch {
             notice = Notice(text: "Rückgängig hat nicht geklappt: \(message(error))")
         }
         await changed()
     }
 
+    /// A deletion counts at once and comes back when the server refuses it.
+    private func remove(_ deletion: Pending) async throws {
+        changes.append(Change(pending: deletion))
+        await recompute()
+        do { try await call { try await $0.send(deletion.path, .object(deletion.payload)) } } catch {
+            changes.removeAll { $0.pending == deletion }
+            throw error
+        }
+        for index in changes.indices where changes[index].pending == deletion { changes[index].confirmed = true }
+    }
+
     func delete(_ target: EditTarget) async {
         do {
-            try await call { try await Self.delete(target, $0) }
+            try await remove(Self.deletion(of: target))
             toast = Notice(text: "Eintrag gelöscht")
         } catch { notice = Notice(text: "Löschen hat nicht geklappt: \(message(error))") }
         await changed()
     }
 
-    static func delete(_ target: EditTarget, _ api: API) async throws {
-        if target.item.kind == "basal" { try await api.send("/api/basal/delete", ["id": .string(target.id)]) } else {
-            try await api.send("/api/treatment/delete", ["id": .string(target.id), "day": .string(target.day.day)])
-        }
+    private static func deletion(of target: EditTarget) -> Pending {
+        target.item.kind == "basal"
+            ? Pending(path: "/api/basal/delete", payload: ["id": .string(target.id)])
+            : Pending(path: "/api/treatment/delete", payload: ["id": .string(target.id), "day": .string(target.day.day)])
     }
 
     func resend(_ entry: UnsentEntry) async {
         do {
             try await call { try await $0.send(entry.path, entry.resend) }
+            changes.append(Change(pending: entry.pending, confirmed: true))
             dropUnsent(entry.id)
             toast = Notice(text: "Eintrag gespeichert")
             await changed()
@@ -320,6 +514,7 @@ final class AppModel {
         do {
             try store.drop(id)
             unsent.removeAll { $0.id == id }
+            Task { await recompute() }
         } catch { notice = Notice(text: "Der Eintrag konnte nicht vom Gerät entfernt werden.") }
     }
 }

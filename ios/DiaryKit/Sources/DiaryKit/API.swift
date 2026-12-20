@@ -50,6 +50,9 @@ public final class API: Sendable {
         try await data(request(path, query, timeout: 30))
     }
 
+    /// What the device calculates with, unchanged for the core.
+    public func device() async throws -> LocalCore { LocalCore(inputs: try await data(request("/api/device", timeout: 30))) }
+
     public func login(password: String) async throws -> LoginResult {
         var request = request("/login", timeout: 30)
         request.httpMethod = "POST"

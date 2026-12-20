@@ -10,6 +10,7 @@ pub mod calculation;
 pub mod context;
 pub mod correction_scale;
 pub mod day;
+pub mod device;
 pub mod diary;
 pub mod dishes;
 pub mod dosing;

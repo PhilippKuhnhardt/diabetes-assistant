@@ -360,9 +360,9 @@ struct EntryRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .disabled(item.kind == "other")
+        .disabled(item.kind == "other" || item.pending)
         .swipeActions(allowsFullSwipe: false) {
-            if item.kind != "other" {
+            if item.kind != "other" && !item.pending {
                 Button("Löschen", systemImage: "trash") { model.deleting = EditTarget(item: item, day: day) }.tint(.red)
             }
         }

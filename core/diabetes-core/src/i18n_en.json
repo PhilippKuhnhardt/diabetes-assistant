@@ -91,5 +91,6 @@
  " ({rise} in 15 min)": " ({rise} in 15 min)",
  ", Prognose {end}": ", forecast {end}",
  "Essen um {time}": "Meal at {time}",
- ", geplant {units} IE": ", planned {units} U"
+ ", geplant {units} IE": ", planned {units} U",
+ "Empfehlung neu berechnet. Bitte den neuen Wert prüfen und neu antippen.": "Suggestion recalculated. Please check the new value and tap again."
 }

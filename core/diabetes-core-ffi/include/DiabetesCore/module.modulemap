@@ -1,0 +1,4 @@
+module DiabetesCore {
+    header "diabetes_core.h"
+    export *
+}

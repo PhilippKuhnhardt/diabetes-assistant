@@ -23,6 +23,7 @@ from app.services import (
     background,
     basal,
     day_view,
+    device,
     diary,
     dishes,
     dose_help,
@@ -107,6 +108,7 @@ def day_view_request(params: dict) -> dict:
 GET_ROUTES = {
     "/api/settings": lambda params: settings.settings_view(),
     "/api/glucose/current": lambda params: sync.current_glucose(),
+    "/api/device": device.inputs,
     "/api/settings/history": lambda params: {"versions": config.settings_history()},
     "/api/day": day_view_request,
     "/api/test-connection": lambda params: sync.test_connection(),

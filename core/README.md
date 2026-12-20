@@ -26,6 +26,7 @@ through the phone) can link the same crate to compute offline. Python in `app/` 
 | `dishes` | a dish's reference factor, ratio, spread, typical carbs and hint (`app/dishes.py`) |
 | `entry` | the entry form: assignment, closing a meal, chips, dose options and slider, save plan (`services/entry.py`) |
 | `diary` | a diary entry's Nightscout record and checks, card edits, sport session changes (`services/diary.py`) |
+| `device` | the same day, dose help and save calculated on the phone, from the inputs of GET `/api/device` plus the entries it made since (`services/device.py` only collects the inputs) |
 | `insulin` | rapid-insulin profiles (`APP_INSULIN` picks one, `app/insulin.py` passes the key) |
 | `limits` | input limits shared by the entry form, the card, the sport-session and basal endpoints and MCP |
 | `zone`, `context` | travel time zones (`common.TravelZone`); the per-call context: language of the texts (`app/i18n.py`), insulin profile, travel switches |
@@ -59,6 +60,15 @@ stdin/stdout (a line's `context` holds until another line brings one):
 {"fn": "dosing.half_units", "args": {"units": "2.26"}}
 {"ok":"2.5"}
 ```
+
+## Building for the iPhone app
+
+```
+python3 core/build_ios.py          # ios/DiaryKit/DiabetesCore.xcframework: device, simulator and Mac (for the package tests)
+```
+
+Needs Xcode and the Rust targets `aarch64-apple-ios` and `aarch64-apple-ios-sim`. Run it again after a change in
+core/; the framework is not tracked. The app calls the C function `core_call` of `diabetes-core-ffi`.
 
 ## Building for the server
 

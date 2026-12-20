@@ -1,16 +1,18 @@
 # iPhone app
 
-A native SwiftUI client (iOS 26) of the same server as the web page. It draws what the API sends and
-holds no calculation rule: doses, factors, forecasts and chips come from the server.
+A native SwiftUI client (iOS 26) of the same server as the web page. Today, the
+forecast, the dose help and a save are calculated on the device by the same Rust core as on the server
+(`DiaryKit/LocalCore.swift`); Swift holds no calculation rule. Other days and the analysis come from the server.
 
 - `DiaryKit/`: Swift package without UI. The API client, its answers, the entry form's state
   (mirrors `web/ui/entry-state.ts`), display units, and entries the server never confirmed. These are kept on the
-  device and only sent when the user taps "Senden".
+  device and only sent again when the user taps "Senden".
 - `App/`: the SwiftUI screens.
 - `project.yml`: the Xcode project's source. `*.xcodeproj` is generated and not tracked.
 
 ```bash
 brew install xcodegen
+python3 core/build_ios.py # the Rust core; again after a change in core/
 cd ios && xcodegen        # again after adding a file
 open DiabetesDiary.xcodeproj
 ```
@@ -19,6 +21,10 @@ The screens follow iOS, not the web page: "Eintragen" above the tab bar opens fo
 number pad, marks are chips, the dose has the web page's corridor and coloured slider plus steps, "Berechnung" unfolds what it rests on, and a saved entry
 shows a fading confirmation with undo. What needs a look (nothing saved, an old glucose value, an open second part) is
 never folded away or faded. "Verlauf" swipes week by week; an entry is deleted by swiping, after a question.
+
+An entry is kept on the device, counted and shown at once, then sent in the background, one after the other. If the
+server does not confirm it, an alert says so and it stays under "Nicht gespeichert". The app opens with its last state
+(inputs, settings and glucose value, as files protected until the first unlock, deleted on signing out).
 
 Tests run on the Mac without a simulator. With a server they also decode its real answers:
 

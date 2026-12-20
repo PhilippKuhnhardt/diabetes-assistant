@@ -386,6 +386,23 @@ pub fn record(inputs: &Inputs) -> Res<DiaryRecord> {
     })
 }
 
+/// Blood glucose measured by hand, as a Nightscout BG Check. It is a start value for the dose help only; meal
+/// factors and the CGM curve never read it.
+pub fn glucose_check(at: &Instant, mgdl: &Value, event_id: &str) -> Res<Map<String, Value>> {
+    let mgdl = crate::limits::finger_mgdl(mgdl)?;
+    let record = json!({
+        "eventType": "BG Check",
+        "created_at": iso(at).replace("+00:00", "Z"),
+        "glucose": mgdl.to_f64().unwrap_or_default(),
+        "glucoseType": "Finger",
+        "units": "mg/dl",
+        "notes": format!("[DAE:{event_id}]"),
+        "enteredBy": "Diabetes Diary",
+        "identifier": event_id,
+    });
+    Ok(record.as_object().cloned().unwrap_or_default())
+}
+
 /// What a card edit becomes: basal (replaced elsewhere, only its kind) or an entry with its new kind and amounts.
 #[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]

@@ -120,6 +120,11 @@ fn amount(value: Option<&Value>) -> Result<Option<Decimal>, ()> {
     }
 }
 
+/// A place id typed as number or text.
+pub(crate) fn whole(value: Decimal) -> i64 {
+    value.trunc().to_i64().unwrap_or_default()
+}
+
 /// Empty carbohydrates mean a correction without food; invalid input yields None.
 pub fn carbs(payload: &Value) -> Option<Decimal> {
     match amount(payload.get("carbs")) {
@@ -983,6 +988,8 @@ pub struct EntryPlan {
     pub tapped: bool,
     pub same_dose: bool,
     pub check_material: Value,
+    /// The entry as diary.rs `record` reads it.
+    pub diary: Value,
     /// The food entry this insulin completes instead of being saved on its own.
     pub merge: Option<MergeTarget>,
     /// A dose with carbs that takes an open split's second part along (split::SECOND_PART_MARKER).
@@ -1126,22 +1133,55 @@ pub fn save_plan(inputs: &Inputs) -> Res<SavePlan> {
         .as_ref()
         .and_then(|a| a.close.as_ref())
         .filter(|c| carbs > Decimal::ZERO && c.active);
+    let main_meal = assignment.as_ref().is_some_and(|a| !a.snack);
+    let split_units = split_units.filter(|_| kind == "meal" || kind == "snack");
+    let split_delay_minutes = split.as_ref().map(|chip| chip.delay_minutes);
+    let surcharge = calculated.map(|c| SurchargeMark {
+        mgdl: c.mgdl,
+        minutes: c.minutes,
+    });
+    let second_part =
+        carbs > Decimal::ZERO && insulin > Decimal::ZERO && takes_second_part(&form, at);
+    let eats = carbs > Decimal::ZERO;
+    let mut diary = json!({
+        "kind": kind,
+        "at": iso(&at),
+        "carbs": carbs,
+        "insulin": insulin,
+        "sport_kind": payload.get("sport_kind"),
+        "duration_minutes": payload.get("duration_minutes").filter(|v| crate::wire::truthy(v)).unwrap_or(&json!(0)),
+        "notes": payload.get("notes").filter(|v| crate::wire::truthy(v)).unwrap_or(&json!("")),
+        "main_meal": main_meal,
+        "carbs_certainty": payload.get("carbs_certainty").filter(|_| eats),
+        "fat_protein": eats && form.flag("fat_protein"),
+        "alcohol": eats && form.flag("alcohol"),
+        "fast": eats && form.flag("fast"),
+        "event_id": payload.get("event_id"),
+    });
+    if let Some(units) = split_units {
+        diary["split_units"] = json!(units);
+        diary["split_delay_minutes"] = json!(split_delay_minutes);
+    }
+    if let Some(mark) = &surcharge {
+        diary["fpe_surcharge"] = json!(mark);
+    }
+    if second_part {
+        diary["second_part"] = json!(true);
+    }
     Ok(SavePlan::Entry(Box::new(EntryPlan {
         carbs,
         insulin,
         finger_mgdl: finger,
         kind,
         at: iso(&at),
-        main_meal: assignment.as_ref().is_some_and(|a| !a.snack),
+        main_meal,
         basal_units: basal,
         sport_drop,
         sport_minutes,
-        split_units: split_units.filter(|_| kind == "meal" || kind == "snack"),
-        split_delay_minutes: split.as_ref().map(|chip| chip.delay_minutes),
-        fpe_surcharge: calculated.map(|c| SurchargeMark {
-            mgdl: c.mgdl,
-            minutes: c.minutes,
-        }),
+        split_units,
+        split_delay_minutes,
+        fpe_surcharge: surcharge,
+        diary,
         close: close.map(|c| CloseWindow {
             meal_id: c.meal_id.clone(),
             start: iso(&c.start),
@@ -1157,8 +1197,6 @@ pub fn save_plan(inputs: &Inputs) -> Res<SavePlan> {
         } else {
             None
         },
-        second_part: carbs > Decimal::ZERO
-            && insulin > Decimal::ZERO
-            && takes_second_part(&form, at),
+        second_part,
     })))
 }
