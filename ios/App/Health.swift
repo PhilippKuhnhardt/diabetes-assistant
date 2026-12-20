@@ -4,23 +4,28 @@ import HealthKit
 import Observation
 import SwiftUI
 
-/// Enters finished workouts as sport and writes steps and workouts to a file for an evaluation. It writes nothing there.
+/// Enters finished workouts as sport and sends every workout with its energy and heart rate to the server, where the
+/// read API offers them for evaluating the sport model. It writes nothing to Apple Health.
 @MainActor @Observable
 final class Health {
-    private(set) var exported: String?
-    private(set) var found: [(name: String, count: Int)] = []
+    /// What the last upload did, for the settings screen.
+    private(set) var uploaded: String?
     private(set) var busy = false
     private(set) var rules: WorkoutImport
     private(set) var status: String?
     private let store = HKHealthStore()
     private let file = URL.applicationSupportDirectory.appending(path: "sport-import.json")
+    /// Where Apple Health's anchored query stopped: only what changed after it is sent again.
+    private let anchorFile = URL.applicationSupportDirectory.appending(path: "workout-upload.anchor")
     private var running = false
+    private var uploading = false
+    /// The first upload reaches back this far.
+    private static let backfillDays = 180.0
 
     var available: Bool { HKHealthStore.isHealthDataAvailable() }
 
     private static let read: Set<HKObjectType> = [
-        .workoutType(), HKQuantityType(.stepCount), HKQuantityType(.activeEnergyBurned), HKQuantityType(.heartRate),
-        HKQuantityType(.distanceWalkingRunning),
+        .workoutType(), HKQuantityType(.activeEnergyBurned), HKQuantityType(.heartRate), HKQuantityType(.distanceWalkingRunning),
     ]
 
     init() {
@@ -56,6 +61,7 @@ final class Health {
             nonisolated(unsafe) let finished = finished
             Task { @MainActor in
                 await self.enter(model)
+                await self.upload(model)
                 finished()
             }
         }
@@ -113,57 +119,79 @@ final class Health {
         return entered
     }
 
-    /// Writes the steps and workouts of the last 180 days to a file in the app; nothing is sent.
-    func export() async {
+    /// Sends the workouts Apple Health added or deleted since the last upload, the first time those of the last 180 days.
+    /// The anchor only moves once the server has everything, so a failed attempt is repeated in full.
+    func upload(_ model: AppModel, all: Bool = false) async {
+        guard available, model.signedIn, !uploading else { return }
+        uploading = true
         busy = true
-        defer { busy = false }
+        defer {
+            uploading = false
+            busy = false
+        }
         do {
-            // iOS never tells whether reading was allowed: a refusal looks like no data.
-            try await store.requestAuthorization(toShare: [], read: Self.read)
-            let start = Calendar.current.startOfDay(for: .now.addingTimeInterval(-180 * 86400))
-            let query = HKStatisticsCollectionQueryDescriptor(
-                predicate: .quantitySample(
-                    type: HKQuantityType(.stepCount), predicate: HKQuery.predicateForSamples(withStart: start, end: nil)),
-                options: .cumulativeSum, anchorDate: start, intervalComponents: DateComponents(minute: 15))
-            var steps: [HealthExport.Steps] = []
-            try await query.result(for: store).enumerateStatistics(from: start, to: .now) { bucket, _ in
-                if let sum = bucket.sumQuantity() {
-                    steps.append(.init(at: bucket.startDate, count: Int(sum.doubleValue(for: .count()).rounded())))
-                }
+            if UIApplication.shared.applicationState == .active {
+                try await store.requestAuthorization(toShare: [], read: Self.read)
             }
-            let workouts = try await workouts(since: start)
-            let encoder = JSONEncoder()
-            encoder.dateEncodingStrategy = .iso8601
-            let folder = URL.documentsDirectory
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try encoder.encode(HealthExport(createdAt: .now, steps: steps, workouts: workouts)).write(
-                to: folder.appending(path: "health-export.json"), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            found = Dictionary(grouping: workouts) { "\(Self.name($0.type)), \($0.source)" }
-                .map { ($0.key, $0.value.count) }.sorted { $0.1 > $1.1 }
-            let days = Set(steps.map { Calendar.current.startOfDay(for: $0.at) }).count
-            exported = days == 0 && workouts.isEmpty
-                ? "Nichts gefunden. Prüfe die Freigabe in der Health-App unter Profil, Apps, Tagebuch."
-                : "Bereit: Schritte von \(days) Tagen und \(workouts.count) Trainings."
-        } catch { exported = "Die Daten konnten nicht gelesen werden: \(error.localizedDescription)" }
+            let anchor = all ? nil : (try? Data(contentsOf: anchorFile)).flatMap {
+                try? NSKeyedUnarchiver.unarchivedObject(ofClass: HKQueryAnchor.self, from: $0)
+            }
+            let start = Calendar.current.startOfDay(for: .now.addingTimeInterval(-Self.backfillDays * 86400))
+            let query = HKAnchoredObjectQueryDescriptor(
+                predicates: [.workout(HKQuery.predicateForSamples(withStart: start, end: nil))], anchor: anchor)
+            let changes = try await query.result(for: store)
+            var workouts: [HealthWorkout] = []
+            for workout in changes.addedSamples { workouts.append(try await described(workout)) }
+            let deleted = changes.deletedObjects.map(\.uuid)
+            for body in WorkoutUpload.bodies(workouts, deleted: deleted) {
+                let _: JSONValue = try await model.call { try await $0.post("/api/health/workouts", body) }
+            }
+            try FileManager.default.createDirectory(at: anchorFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try NSKeyedArchiver.archivedData(withRootObject: changes.newAnchor, requiringSecureCoding: true).write(
+                to: anchorFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            if !workouts.isEmpty || !deleted.isEmpty || uploaded == nil {
+                uploaded = workouts.isEmpty && deleted.isEmpty
+                    ? "Alle Trainings sind auf dem Server."
+                    : "\(workouts.count) Trainings gesendet\(deleted.isEmpty ? "" : ", \(deleted.count) gelöscht"), "
+                        + Day.clock(.now) + "."
+            }
+        } catch is CancellationError {
+        } catch { uploaded = "Noch nicht gesendet, der nächste Versuch folgt beim Öffnen: \(model.message(error))" }
+    }
+
+    /// A workout with its heart rate per minute (read separately: the workout itself only holds the averages).
+    private func described(_ workout: HKWorkout) async throws -> HealthWorkout {
+        let samples = try await HKSampleQueryDescriptor(
+            predicates: [.quantitySample(
+                type: HKQuantityType(.heartRate),
+                predicate: HKQuery.predicateForSamples(withStart: workout.startDate, end: workout.endDate))],
+            sortDescriptors: [SortDescriptor(\.startDate)]
+        ).result(for: store)
+        let perMinute = HKUnit.count().unitDivided(by: .minute())
+        let readings = samples.map { (at: $0.startDate, bpm: $0.quantity.doubleValue(for: perMinute)) }
+        return Self.workout(workout, maxHeartRate: workout.statistics(for: HKQuantityType(.heartRate))?
+            .maximumQuantity()?.doubleValue(for: perMinute), heartRate: HealthWorkout.perMinute(readings, from: workout.startDate))
     }
 
     private func workouts(since: Date) async throws -> [HealthWorkout] {
         let query = HKSampleQueryDescriptor(
             predicates: [.workout(HKQuery.predicateForSamples(withStart: since, end: nil))],
             sortDescriptors: [SortDescriptor(\.startDate)])
-        return try await query.result(for: store).map { workout in
-            func value(_ type: HKQuantityTypeIdentifier, _ unit: HKUnit, average: Bool = false) -> Double? {
-                let statistics = workout.statistics(for: HKQuantityType(type))
-                return (average ? statistics?.averageQuantity() : statistics?.sumQuantity())?.doubleValue(for: unit)
-            }
-            return HealthWorkout(
-                id: workout.uuid, type: Int(workout.workoutActivityType.rawValue), start: workout.startDate, end: workout.endDate,
-                source: workout.sourceRevision.source.name, app: workout.sourceRevision.source.bundleIdentifier,
-                device: workout.device?.model, activeSeconds: workout.duration,
-                energyKcal: value(.activeEnergyBurned, .kilocalorie()),
-                averageHeartRate: value(.heartRate, .count().unitDivided(by: .minute()), average: true),
-                distanceMeters: value(.distanceWalkingRunning, .meter()))
+        return try await query.result(for: store).map { Self.workout($0) }
+    }
+
+    private static func workout(_ workout: HKWorkout, maxHeartRate: Double? = nil, heartRate: [[Double]] = []) -> HealthWorkout {
+        func value(_ type: HKQuantityTypeIdentifier, _ unit: HKUnit, average: Bool = false) -> Double? {
+            let statistics = workout.statistics(for: HKQuantityType(type))
+            return (average ? statistics?.averageQuantity() : statistics?.sumQuantity())?.doubleValue(for: unit)
         }
+        return HealthWorkout(
+            id: workout.uuid, type: Int(workout.workoutActivityType.rawValue), start: workout.startDate, end: workout.endDate,
+            source: workout.sourceRevision.source.name, app: workout.sourceRevision.source.bundleIdentifier,
+            device: workout.device?.model, activeSeconds: workout.duration,
+            energyKcal: value(.activeEnergyBurned, .kilocalorie()),
+            averageHeartRate: value(.heartRate, .count().unitDivided(by: .minute()), average: true),
+            distanceMeters: value(.distanceWalkingRunning, .meter()), maxHeartRate: maxHeartRate, heartRate: heartRate)
     }
 
     static func name(_ type: Int) -> String {
@@ -206,16 +234,14 @@ struct HealthSettingsView: View {
                 Text(health.status ?? "Strong → Gym, Laufen → Joggen, Radfahren → leichtes Cardio, Slopes → Ski")
             }
             Section {
-                Button { Task { await health.export() } } label: {
-                    if health.busy { ProgressView() } else { Text("Daten bereitstellen") }
+                Button { Task { await health.upload(model, all: true) } } label: {
+                    if health.busy { ProgressView() } else { Text("Alle Trainings erneut senden") }
                 }.disabled(health.busy)
+            } header: {
+                Text("Trainings an den Server")
             } footer: {
-                Text(health.exported ?? "Legt Schritte und Trainings der letzten 180 Tage als Datei in der App ab. Nichts wird verschickt.")
-            }
-            if !health.found.isEmpty {
-                Section("Gefundene Trainings") {
-                    ForEach(health.found, id: \.name) { LabeledContent($0.name, value: "\($0.count)") }
-                }
+                Text(health.uploaded ?? "Jedes Training geht mit Energie und Puls an den Server, die ersten 180 Tage rückwirkend. "
+                    + "Es dient nur der Auswertung, keine Rechnung nutzt es.")
             }
         }
         .navigationTitle("Apple Health")

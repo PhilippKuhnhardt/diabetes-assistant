@@ -98,6 +98,23 @@ TREATMENT_COLUMNS = [
     "description",
     "notes",
 ]
+WORKOUT_COLUMNS = [
+    "id",
+    "start",
+    "end",
+    "minutes",
+    "active_minutes",
+    "type",
+    "source",
+    "app",
+    "device",
+    "energy_kcal",
+    "average_heart_rate",
+    "max_heart_rate",
+    "distance_meters",
+    "heart_rate",
+    "received_at",
+]
 TABLE_COLUMNS = {
     "meals": MEAL_COLUMNS,
     "window_events": WINDOW_EVENT_COLUMNS,
@@ -105,6 +122,7 @@ TABLE_COLUMNS = {
     "treatments": TREATMENT_COLUMNS,
     "basal": BASAL_COLUMNS,
     "meal_records": MEAL_RECORD_COLUMNS,
+    "workouts": WORKOUT_COLUMNS,
 }
 
 README = """# Lese-API Diabetes-Tagebuch
@@ -150,6 +168,13 @@ entsprechen der App zum Abrufzeitpunkt (aktuelles Nightscout-Profil für alle Ta
   als Notiz mit basal_units).
 - basal: Basal-Injektionen aus der App (lokal gespeichert, nightscout_synced = auch in
   Nightscout). Basal zählt nicht in den Mahlzeitenfaktor.
+- workouts: Trainings aus Apple Health, die die iPhone-App schickt (nur hier gespeichert, nicht in
+  Nightscout, keine Rechnung nutzt sie). Zeitraum nach dem Starttag. type = HealthKit-Trainingsart
+  (HKWorkoutActivityType, z. B. 50 Krafttraining, 37 Laufen, 13 Radfahren, 61 Ski), source = App, die es
+  aufgezeichnet hat (z. B. Strong, Slopes), minutes = Start bis Ende, active_minutes = ohne Pausen,
+  energy_kcal = aktive Energie, average_/max_heart_rate in Schlägen je Minute, heart_rate = Liste
+  [Minute seit Start, mittlerer Puls dieser Minute], Minuten ohne Messung fehlen. Ob ein Training auch als
+  Sport im Tagebuch steht, zeigt treatments (Notiz „Apple Health“ bei automatisch eingetragenen).
 - profile: Einstellungen und Nightscout-Profil (Korrekturfaktor, I:C, Zielbereich).
 """
 
