@@ -36,7 +36,7 @@ docker compose up -d --build
 
 The app then listens on <http://127.0.0.1:8765/>. Log in with `APP_PASSWORD`. For access from outside, put a reverse proxy with HTTPS in front of it. One instance serves one person; run a separate instance with its own database for anyone else.
 
-The database lives in `APP_DATA_DIR` (default `./data`) as `app.sqlite3` and survives container restarts. It must be writable for `APP_UID`/`APP_GID`. A volume is not a backup: the app keeps 7 nightly copies in `backups/` next to it and, with the `BACKUP_*` variables, uploads an encrypted archive (database, photos, Nightscout data) to S3-compatible storage every night; see [docs/backup.md](docs/backup.md).
+The database lives in `APP_DATA_DIR` (default `./data`) as `app.sqlite3` and survives container restarts. It must be writable for `APP_UID`/`APP_GID`. A volume is not a backup: the app keeps 7 nightly copies in `backups/` next to it and, with the `BACKUP_*` variables, uploads the database, photos and Nightscout data encrypted to S3-compatible storage every night; see [docs/backup.md](docs/backup.md).
 
 ### Environment variables
 

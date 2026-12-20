@@ -308,4 +308,5 @@ EN = {
     "Unerwarteter Fehler: {error}": "Unexpected error: {error}",
     "Kopie vor der Migration fehlgeschlagen: {error}": "Copy before the migration failed: {error}",
     "Nightscout: {error}": "Nightscout: {error}",
+    "Fotos: {error}": "Photos: {error}",
 }

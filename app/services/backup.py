@@ -6,10 +6,11 @@ Each night after BACKUP_HOUR (default 3, local time) and on request:
    PRAGMA integrity_check. The stored analysis results (day_results, summary_results) are dropped from
    the copy: the app recalculates them.
 2. A gzip of that copy stays under <data>/backups/ (the newest KEEP_LOCAL), for a quick rollback on the server.
-3. With BACKUP_S3_* and BACKUP_AGE_RECIPIENT set: one archive (database, meal-agent photos, the open
-   Nightscout months, Nightscout profiles and food, manifest.json) encrypted with `age` for the public key
-   and uploaded with a key that may only write. Closed Nightscout months (ended more than CLOSE_DAYS ago)
-   are uploaded once each as their own encrypted file. Nothing leaves the server unencrypted.
+3. With BACKUP_S3_* and BACKUP_AGE_RECIPIENT set: one archive (database, the open Nightscout months,
+   Nightscout profiles and food, manifest.json) encrypted with `age` for the public key and uploaded with a
+   key that may only write. Closed Nightscout months (ended more than CLOSE_DAYS ago) and every meal-agent
+   photo are uploaded once each as their own encrypted file, so the nightly archive stays small (photos
+   made it 100 MB, user decision 2026-12-20). Nothing leaves the server unencrypted.
 
 A failed scheduled run is retried every hour up to MAX_ATTEMPTS a day and sends one Pushover message a day.
 Restore on a computer that holds the private key: `uv run python -m app.services.backup restore <file> -i <key>`.
@@ -213,6 +214,25 @@ def upload_closed_months(closed: list[datetime]) -> int:
     return count
 
 
+def upload_photos() -> int:
+    """Each meal-agent photo not yet stored off the server, once, as photos/<session>/<n>.jpg.age.
+    A photo is never rewritten under its name (app/store/agent.py), so its key is enough."""
+    folder = database.DB_PATH.parent / "photos"
+    if not folder.is_dir():
+        return 0
+    done = backups.uploaded_keys("photos/")
+    count = 0
+    for path in sorted(folder.rglob("*")):
+        if not path.is_file():
+            continue
+        key = f"photos/{path.relative_to(folder).as_posix()}.age"
+        if key in done:
+            continue
+        _upload(key, path.read_bytes())
+        count += 1
+    return count
+
+
 def _add(archive: tarfile.TarFile, name: str, data: bytes) -> None:
     info = tarfile.TarInfo(name)
     info.size = len(data)
@@ -275,9 +295,10 @@ def _run(trigger: str) -> dict:
         buffer = io.BytesIO()
         with tarfile.open(fileobj=buffer, mode="w:gz", compresslevel=6) as archive:
             archive.add(copy, "app.sqlite3")
-            photos = database.DB_PATH.parent / "photos"
-            if photos.is_dir():
-                archive.add(photos, "photos")
+            try:
+                manifest["photos_uploaded_now"] = upload_photos()
+            except (s3.S3Error, BackupError, OSError) as error:
+                errors.append(tr("Fotos: {error}", error=str(error)))
             if nightscout.is_configured():
                 try:
                     closed, open_ = months(now)
@@ -454,16 +475,26 @@ def restore(archive: Path, identity: Path, target: Path) -> dict:
     if not shutil.which("age"):
         raise BackupError(tr("Das Programm age fehlt"))
     target.mkdir(parents=True, exist_ok=True)
-    done = subprocess.run(["age", "--decrypt", "-i", str(identity), str(archive)], capture_output=True)
-    if done.returncode:
-        raise BackupError(tr("Entschlüsseln fehlgeschlagen: {error}", error=done.stderr.decode()[:200]))
+    if archive.is_dir():
+        # A downloaded photos/ folder: every file decrypted to the same place under target.
+        files = sorted(path for path in archive.rglob("*.age") if path.is_file())
+        for path in files:
+            out = target / path.relative_to(archive).with_suffix("")
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(_decrypt(path, identity))
+        return {"folder": str(target), "files": len(files)}
+    if archive.name.endswith(".jpg.age"):
+        out = target / archive.name.removesuffix(".age")
+        out.write_bytes(_decrypt(archive, identity))
+        return {"file": str(out)}
+    data = _decrypt(archive, identity)
     name = archive.name.removesuffix(".age")
     if name.endswith(".json.gz"):
         out = target / name.removesuffix(".gz")
-        out.write_bytes(gzip.decompress(done.stdout))
+        out.write_bytes(gzip.decompress(data))
         payload = json.loads(out.read_bytes())
         return {"file": str(out), "entries": len(payload["entries"]), "treatments": len(payload["treatments"])}
-    with tarfile.open(fileobj=io.BytesIO(done.stdout), mode="r:gz") as tar:
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
         tar.extractall(target, filter="data")
     copy = sqlite3.connect(target / "app.sqlite3")
     try:
@@ -474,6 +505,13 @@ def restore(archive: Path, identity: Path, target: Path) -> dict:
         raise BackupError(tr("Datenbank-Kopie fehlerhaft: {result}", result=str(check)[:200]))
     manifest = json.loads((target / "manifest.json").read_text())
     return {"folder": str(target), "integrity": check, "manifest": manifest}
+
+
+def _decrypt(path: Path, identity: Path) -> bytes:
+    done = subprocess.run(["age", "--decrypt", "-i", str(identity), str(path)], capture_output=True)
+    if done.returncode:
+        raise BackupError(tr("Entschlüsseln fehlgeschlagen: {error}", error=done.stderr.decode()[:200]))
+    return done.stdout
 
 
 def main(argv: list[str] | None = None) -> None:
