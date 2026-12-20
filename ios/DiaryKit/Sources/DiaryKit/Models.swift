@@ -142,6 +142,8 @@ public struct TimelineItem: Codable, Sendable, Identifiable {
     public let carbsCertainty: Certainty?
     public let fatProtein: Bool
     public let fast: Bool
+    /// "Spätanstieg" (since 2026-12-20; older servers leave it out).
+    public let late: Bool?
     public let place: Named?
     public let dish: Named?
     public let eventId: String?

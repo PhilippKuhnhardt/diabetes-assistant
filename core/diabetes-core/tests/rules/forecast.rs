@@ -108,6 +108,23 @@ fn a_large_meal_adds_a_size_surcharge_beyond_eighty_grams() {
 }
 
 #[test]
+fn a_meal_marked_late_leaves_out_its_late_surcharge() {
+    let point = with(
+        lunch(1, "1.5"),
+        json!({"carbs_g": 40, "carbs_isf": 1600, "late": true}),
+    );
+    // 1.5 − 10 × (40 + 90) / 1600.
+    close(
+        &call("forecast.base_factor", json!({"point": point, "mgdl": 40})),
+        "0.6875",
+    );
+    close(
+        &call("forecast.base_factor", json!({"point": point, "mgdl": 0})),
+        "1.5",
+    );
+}
+
+#[test]
 fn the_base_factor_leaves_out_the_meals_surcharge() {
     let point = with(lunch(1, "1.5"), json!({"carbs_g": 40, "carbs_isf": 1600}));
     let base = |point: Value, extra: Value| {

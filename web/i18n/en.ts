@@ -580,6 +580,9 @@ export default {
     fast: "Fast",
     fastTitle: "Acts fast (e.g. juice, white bread)",
     fatTitle: "Meal high in fat or protein",
+    late: "Late rise",
+    lateTitle:
+      "Rises again 2–5 h after eating (pasta, lots of cheese, cream or bacon): adds a late surcharge that goes into the second part",
     fat_protein: "High fat",
   },
   glucose: {

@@ -210,6 +210,7 @@ def edit_entry(payload: dict) -> dict:
             "duration_minutes": payload.get("duration_minutes") if sport else 0,
             "fat_protein": carbs > 0 and payload.get("fat_protein") is True,
             "fast": carbs > 0 and payload.get("fast") is True,
+            "late": carbs > 0 and payload.get("late") is True,
             "alcohol": "keep",
             **({**food, "dish_id": None, "dish_name": str(food["dish_name"] or "").strip()} if carbs > 0 else {}),
             # Only an entry whose agent estimate gives a calculated surcharge offers the choice; without one the saved stays.

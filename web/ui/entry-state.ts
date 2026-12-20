@@ -47,6 +47,7 @@ export interface FormState {
   certainty: number;
   certaintyUnset: boolean;
   fast: boolean;
+  late: boolean;
   fpeLevel: FatLevelKey;
   withBasal: boolean;
   basalUnits: string;
@@ -100,6 +101,7 @@ export function blank(kind: EntryKind = "meal"): FormState {
     certainty: 1,
     certaintyUnset: false,
     fast: false,
+    late: false,
     fpeLevel: "normal",
     withBasal: true,
     basalUnits: "",
@@ -158,6 +160,7 @@ const FORM_DRAFT_FIELDS: (keyof FormState)[] = [
   "certainty",
   "certaintyUnset",
   "fast",
+  "late",
   "fpeLevel",
   "agent",
   "notes",
@@ -247,6 +250,7 @@ export function previewBody(s: FormState, at: FormDay) {
     // Saving re-checks the shown options with these, so the preview must send the same marks.
     carbs_certainty: carbs ? certaintyValue(s) : null,
     fast: carbs && s.fast,
+    late: carbs && s.late,
     // Without the agent's estimate the level (Nichts / Normal / Fett) gives the fat/protein surcharge.
     fpe_level: carbs && !s.agent ? s.fpeLevel : null,
     // The agent's fat and protein estimate offers the calculated surcharge next to the static one.

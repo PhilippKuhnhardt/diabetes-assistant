@@ -149,6 +149,15 @@ class EntryArgs(Args):
             )
         ),
     ] = None
+    late: Annotated[
+        bool | None,
+        Field(
+            description=tr(
+                "true = Spätanstieg: Nudeln oder ein Gericht mit viel Käse, Sahne, Speck o. Ä., das den BZ erst 2–5 h nach "
+                "dem Essen noch einmal hebt. Rechnet 90 mg/dL mehr ein, die in den 2. Teil gehen."
+            )
+        ),
+    ] = None
     fat_g: Annotated[
         Decimal | None,
         Field(
@@ -424,6 +433,7 @@ def _entries(current: dict) -> list[dict]:
         "fat_protein",
         "alcohol",
         "fast",
+        "late",
         "place",
         "dish",
         "description",
@@ -472,6 +482,7 @@ def _meals(day: str) -> list[dict]:
         "fat_protein",
         "alcohol",
         "fast",
+        "late",
         "place",
         "dish",
     )
@@ -519,6 +530,7 @@ def _form(args: EntryArgs, at: datetime) -> dict:
         "carbs_certainty": args.carbs_certainty if carbs > 0 else None,
         "fat_protein": carbs > 0 and args.fat_protein is True,
         "fast": carbs > 0 and args.fast is True,
+        "late": carbs > 0 and args.late is True,
         # The calculated fat/protein surcharge (app/fpe.py), as the entry form sends it.
         **(
             {"fat_g": args.fat_g, "protein_g": args.protein_g, "surcharge_mode": args.surcharge_mode}

@@ -13,7 +13,8 @@
 //! Surcharge (surcharge method only): each entry carries the share its carbs add to what is still in the
 //! stomach, of the full surcharge (plus the fat surcharge with the fat/protein mark, or the calculated
 //! fat/protein surcharge, fpe.rs), linearly from the entry over 5 h (6 h fat/protein, calculated: its own
-//! time). Backtest over 60 days (3-h forecast, 8–23 h): MAE 50.5 instead of 51.7 with the former rules
+//! time). A meal marked "Spätanstieg" adds forecast::LATE_SURCHARGE_MGDL from 90 min to 5 h after it, once
+//! per meal. Backtest over 60 days (3-h forecast, 8–23 h): MAE 50.5 instead of 51.7 with the former rules
 //! (linear 2–3 h absorption, surcharge from 2–5 h, breakfast 1–4 h, meals grouped by 60 min). A place switched
 //! on for the place factor scales the carbs and surcharge of its entries.
 //!
@@ -28,7 +29,10 @@
 //! These are model assumptions for a rough forecast, not physiological facts or dosing advice.
 
 use crate::calculation::{Interpolator, insulin_remaining, isf_at, minutes_between};
-use crate::forecast::{SIZE_SURCHARGE_MINUTES, size_surcharge_added, surcharge_share};
+use crate::forecast::{
+    LATE_SURCHARGE_FROM_MINUTES, LATE_SURCHARGE_MGDL, LATE_SURCHARGE_ONCE_MINUTES,
+    LATE_SURCHARGE_UNTIL_MINUTES, SIZE_SURCHARGE_MINUTES, size_surcharge_added, surcharge_share,
+};
 use crate::model::{Instant, Reading, Settings, Treatment, decimal_of};
 use chrono::Duration;
 use rust_decimal::Decimal;
@@ -205,7 +209,8 @@ pub fn stomach_grams(treatments: &[Treatment], now: Instant) -> Decimal {
     rows.iter().map(|row| row.grams * row.left(now)).sum()
 }
 
-/// Share of an entry's surcharge still to come: linear from the entry over `duration` minutes.
+/// Share of an entry's surcharge still to come: linear from the entry over `duration` minutes
+/// (`minutes` counts from the start of the row's effect).
 pub fn surcharge_remaining(minutes: Decimal, duration: Decimal) -> Decimal {
     if minutes <= Decimal::ZERO {
         return Decimal::ONE;
@@ -285,6 +290,20 @@ pub struct SurchargeRow {
     pub minutes: Decimal,
     #[serde(deserialize_with = "crate::model::amount")]
     pub mgdl: Decimal,
+    /// Minutes after the entry before the row starts to act (the late rise).
+    #[serde(
+        default,
+        skip_serializing_if = "Decimal::is_zero",
+        deserialize_with = "crate::model::amount"
+    )]
+    pub delay: Decimal,
+}
+
+impl SurchargeRow {
+    /// Share still to come at `moment`.
+    pub fn remaining(&self, moment: Instant) -> Decimal {
+        surcharge_remaining(minutes_between(moment, self.at) - self.delay, self.minutes)
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -379,7 +398,8 @@ fn key_of(item: &Treatment) -> String {
 /// The surcharge of each carb entry: the share its carbs add to what is still in the stomach,
 /// share(in stomach + carbs) − share(in stomach), of the full surcharge (with the fat surcharge or
 /// the entry's calculated fat/protein surcharge), acting linearly from the entry; and in a second
-/// row what its carbs add to the size surcharge of a large meal, over SIZE_SURCHARGE_MINUTES.
+/// row what its carbs add to the size surcharge of a large meal, over SIZE_SURCHARGE_MINUTES; an entry
+/// marked late adds the late rise, unless another late entry came shortly before it.
 fn entry_surcharges(
     rows: &[(CarbRow, &Treatment)],
     now: Instant,
@@ -431,6 +451,7 @@ fn entry_surcharges(
                 fat,
                 minutes: duration,
                 mgdl: part * place,
+                delay: Decimal::ZERO,
             });
         }
         // The size surcharge of large meals, on top and longer (forecast::SIZE_SURCHARGE_FROM_GRAMS).
@@ -441,6 +462,19 @@ fn entry_surcharges(
                 fat,
                 minutes: SIZE_SURCHARGE_MINUTES,
                 mgdl: size * place,
+                delay: Decimal::ZERO,
+            });
+        }
+        let late_before = rows[..index].iter().any(|(other, earlier)| {
+            earlier.late && (row.at - other.at).num_minutes() < LATE_SURCHARGE_ONCE_MINUTES
+        });
+        if item.late && !surcharge.is_zero() && !late_before && age < LATE_SURCHARGE_UNTIL_MINUTES {
+            result.push(SurchargeRow {
+                at: row.at,
+                fat,
+                minutes: LATE_SURCHARGE_UNTIL_MINUTES - LATE_SURCHARGE_FROM_MINUTES,
+                mgdl: LATE_SURCHARGE_MGDL * place,
+                delay: LATE_SURCHARGE_FROM_MINUTES,
             });
         }
     }
@@ -597,7 +631,7 @@ pub fn effects_at(found: &Found, moment: Instant, cutoff: Option<Instant>) -> Ef
         .surcharges
         .iter()
         .filter(|row| row.at <= cutoff)
-        .map(|row| row.mgdl * surcharge_remaining(minutes_between(moment, row.at), row.minutes))
+        .map(|row| row.mgdl * row.remaining(moment))
         .sum();
     let sport: Decimal = found
         .sports

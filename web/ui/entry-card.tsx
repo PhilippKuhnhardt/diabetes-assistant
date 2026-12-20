@@ -82,6 +82,7 @@ interface CardValues {
   level: number | null;
   fat: boolean;
   fast: boolean;
+  late: boolean;
   description: string;
   dish: string;
   place: string;
@@ -108,6 +109,7 @@ function initial(item: CardItem): CardValues {
     level: item.carbs_certainty ? CERTAINTY_LEVELS.indexOf(item.carbs_certainty) : null,
     fat: Boolean(item.fat_protein),
     fast: Boolean(item.fast),
+    late: Boolean(item.late),
     description: item.description || "",
     dish: item.dish?.name || "",
     place: item.place ? String(item.place.id) : "",
@@ -218,6 +220,7 @@ export function EntryCard({
           portion: result.portion ?? 1,
           level: CERTAINTY_LEVELS.indexOf(result.certainty),
           fast: result.fast,
+          late: result.late,
           dish: result.estimate.dish?.name || "",
           description: result.estimate.description,
           session: result.session,
@@ -262,6 +265,7 @@ export function EntryCard({
                 carbs_certainty: v.level == null ? (item.carbs_certainty ?? null) : CERTAINTY_LEVELS[v.level],
                 fat_protein: v.fat,
                 fast: v.fast,
+                late: v.late,
                 place_id: v.place || null,
                 dish_name: v.dish,
                 description: v.description,
@@ -400,7 +404,7 @@ export function EntryCard({
               onInput={event => set({ description: event.currentTarget.value })}
             />
             <div class="entry-chips">
-              <FactorChips fast={v.fast} onFast={fast => set({ fast })} />
+              <FactorChips fast={v.fast} onFast={fast => set({ fast })} late={v.late} onLate={late => set({ late })} />
               <button type="button" class={`chip agent-chip ${css.cardRefine}`} onClick={refine}>
                 {t("entry.refine")}
               </button>

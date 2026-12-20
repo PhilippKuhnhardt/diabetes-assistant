@@ -32,6 +32,9 @@
 .factor-icons :global(.factor-fast) {
   color: light-dark(#1f5f9e, #72b1f6);
 }
+.factor-icons :global(.factor-late) {
+  color: light-dark(#a3471c, #f29a6c);
+}
 .dish-badge::before {
   content: "◍ ";
 }

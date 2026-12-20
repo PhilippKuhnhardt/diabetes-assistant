@@ -80,6 +80,7 @@ export function entryPayload(
     notes: s.notes,
     carbs_certainty: carbs > 0 ? certaintyValue(s) : null,
     fast: carbs > 0 && s.fast,
+    late: carbs > 0 && s.late,
     event_id: pending.event || crypto.randomUUID(),
     basal_event_id: basalUnits > 0 ? pending.basal.id || crypto.randomUUID() : null,
     dose_check: chosen != null && Number(chosen) === insulin ? help?.check : null,

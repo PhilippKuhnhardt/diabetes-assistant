@@ -25,8 +25,9 @@ export const MEAL_FACTORS: Record<MealFactor, string> = {
   alcohol: t("factor.alcohol"),
   fat_protein: t("factor.fat_protein"),
   fast: t("factor.fast"),
+  late: t("factor.late"),
 };
-export type MealFactor = "alcohol" | "fat_protein" | "fast";
+export type MealFactor = "alcohol" | "fat_protein" | "fast" | "late";
 /** The meal factor marks an entry or meal carries. */
 export type FactorMarks = Partial<Record<MealFactor, boolean>>;
 // Sport kinds: the built-in ones, then the user's own (setting `sport_custom`). `sportNames` holds every kind,

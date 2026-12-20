@@ -557,6 +557,7 @@ pub struct Quality {
     pub fat_protein: bool,
     pub alcohol: bool,
     pub fast: bool,
+    pub late: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -759,6 +760,7 @@ pub struct TimelineRow {
     pub fat_protein: bool,
     pub alcohol: bool,
     pub fast: bool,
+    pub late: bool,
     pub place: Option<Named>,
     pub dish: Option<Named>,
     pub event_id: Option<String>,
@@ -1018,6 +1020,7 @@ pub fn compute_day(snapshot: &Snapshot) -> Res<DayPayload> {
             fat_protein: counted.iter().any(|item| item.fat_protein),
             alcohol: counted.iter().any(|item| item.alcohol),
             fast: counted.iter().any(|item| item.fast),
+            late: counted.iter().any(|item| item.late),
         };
         let source = treatments.iter().find(|item| item.id == meal.source_id);
         let mut carb_entries = counted.clone();
@@ -1396,6 +1399,7 @@ fn timeline(
             fat_protein: item.fat_protein,
             alcohol: item.alcohol,
             fast: item.fast,
+            late: item.late,
             place: place_of(&item),
             dish: dish_of(&item),
             event_id: item.event_id.clone(),

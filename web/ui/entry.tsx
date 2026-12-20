@@ -382,7 +382,12 @@ function CarbsCard({ form, s, refs }: Part) {
           />
         </label>
         <div id="entry-factors" class={`entry-chips ${css.entryFactorChips}`} hidden={!quality}>
-          <FactorChips fast={s.fast} onFast={fast => form.set({ fast })} />
+          <FactorChips
+            fast={s.fast}
+            onFast={fast => form.set({ fast })}
+            late={s.late}
+            onLate={late => form.set({ late })}
+          />
         </div>
       </div>
       <div id="entry-quality" class={`entry-chips ${css.entryQualityRow}`} hidden={!quality}>

@@ -340,6 +340,45 @@ fn a_large_meal_carries_a_longer_size_surcharge() {
 }
 
 #[test]
+fn a_meal_marked_late_rises_from_ninety_minutes_to_five_hours() {
+    let mut pasta = meal("11:00", 60, "6");
+    merge(&mut pasta, json!({"late": true}));
+    // A second late entry soon after (the second plate) belongs to the same meal.
+    let mut second = carbs_only("11:40", 20);
+    merge(&mut second, json!({"late": true}));
+    let found = sources(
+        json!([pasta, second]),
+        "11:50",
+        json!({"surcharge_mgdl": 80}),
+    );
+    let rows: Vec<&Value> = found["surcharges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| !row["delay"].is_null())
+        .collect();
+    assert_eq!(rows.len(), 1);
+    close(&rows[0]["mgdl"], "90");
+    close(&rows[0]["delay"], "90");
+    close(&rows[0]["minutes"], "210");
+    let late_only = json!({"surcharges": [rows[0]]});
+    let effect = |time: &str| {
+        call(
+            "on_board.effects_at",
+            json!({"found": late_only, "moment": at(time)}),
+        )["surcharge_mgdl"]
+            .clone()
+    };
+    // All of it still to come up to 90 min after the meal, half at 3 h 15 min, none from 5 h.
+    close(&effect("12:30"), "90");
+    close(&effect("14:15"), "45");
+    close(&effect("16:00"), "0");
+    // Without the surcharge method there is none.
+    let plain = sources(json!([pasta]), "11:50", json!({}));
+    assert!(plain["surcharges"].as_array().unwrap().is_empty());
+}
+
+#[test]
 fn sessions_count_ahead_and_until_their_effect_ends() {
     let treatments = json!([
         sport("10:00", 60, "gym"),

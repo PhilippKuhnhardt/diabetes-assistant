@@ -47,6 +47,8 @@ public struct EntryForm: Sendable {
     public var notes = ""
     public var certainty: Certainty = .known
     public var fast = false
+    /// "Spätanstieg": the server adds the late surcharge, with a split in the second part.
+    public var late = false
     public var fatLevel: FatLevel = .normal
     /// The meal agent's estimate behind the carbs; its fat and protein replace the level above.
     public var estimate: TakenEstimate?
@@ -114,7 +116,7 @@ public struct EntryForm: Sendable {
             "finger_mgdl": kind == .meal ? .optional(fingerMgdl) : .null,
             "split": .optional(split), "second_part": eats ? .optional(secondPart) : .null,
             "close_meal": .bool(closeMeal), "carbs_certainty": eats ? .string(certainty.rawValue) : .null,
-            "fast": .bool(eats && fast), "fpe_level": eats && estimate == nil ? .string(fatLevel.rawValue) : .null,
+            "fast": .bool(eats && fast), "late": .bool(eats && late), "fpe_level": eats && estimate == nil ? .string(fatLevel.rawValue) : .null,
             "fat_g": eats ? .optional(estimate?.fatG) : .null, "protein_g": eats ? .optional(estimate?.proteinG) : .null,
             "surcharge_mode": eats ? .string(surchargeMode) : .null, "position": .null,
             "place_id": !eats ? .null : noPlace ? "none" : .optional(selectedPlace),
@@ -144,10 +146,13 @@ public struct EntryForm: Sendable {
     }
 
     /// The agent only fills the form; the dose help calculates as always.
-    public mutating func take(_ estimate: Estimate, session: String, portion: Double, certainty: Certainty, fast: Bool) {
+    public mutating func take(
+        _ estimate: Estimate, session: String, portion: Double, certainty: Certainty, fast: Bool, late: Bool = false
+    ) {
         carbs = Self.plain(Portion(of: estimate, times: portion).carbs)
         self.certainty = certainty
         self.fast = fast
+        self.late = late
         self.estimate = TakenEstimate(estimate, session: session, portion: portion)
     }
 

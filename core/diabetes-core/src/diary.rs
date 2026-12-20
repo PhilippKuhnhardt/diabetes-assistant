@@ -35,10 +35,11 @@ const EDITABLE_TYPES: [&str; 6] = [
     "Exercise",
 ];
 /// The quality marks set by chips: payload flag -> note marker.
-const QUALITY_MARKERS: [(&str, &str); 3] = [
+const QUALITY_MARKERS: [(&str, &str); 4] = [
     ("fat_protein", "[DAQ:fat]"),
     ("alcohol", "[DAQ:alcohol]"),
     ("fast", "[DAQ:fast]"),
+    ("late", "[DAQ:late]"),
 ];
 const NOTE_MAX: usize = 500;
 

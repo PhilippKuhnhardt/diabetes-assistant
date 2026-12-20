@@ -45,7 +45,8 @@ pub struct DoseOptions {
     /// The meal surcharge (surcharge method) and the share these carbs add to it.
     pub auto_surcharge_mgdl: Option<Decimal>,
     pub surcharge_share: Option<Decimal>,
-    /// What these carbs add to the size surcharge of a large meal, in mg/dL (with the meal surcharge only).
+    /// What these carbs add to the size surcharge of a large meal, plus the late rise of a meal marked
+    /// "Spätanstieg", in mg/dL (with the meal surcharge only); with a split it is all in the second part.
     pub size_surcharge_mgdl: Decimal,
     /// What still acts ("Wirkt noch"): lowering and raising mg/dL.
     pub on_board: Option<(Decimal, Decimal)>,

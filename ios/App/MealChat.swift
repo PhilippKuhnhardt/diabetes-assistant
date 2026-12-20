@@ -19,6 +19,7 @@ final class MealChat {
     var portion = 1.0
     var certainty = Certainty.known
     var fast = false
+    var late = false
     var error: String?
 
     private let store = ChatDraftStore(file: URL.applicationSupportDirectory.appending(path: "meal-chat.json"))
@@ -49,6 +50,7 @@ final class MealChat {
                     portion = draft.portion ?? portion
                     certainty = draft.certainty ?? certainty
                     fast = draft.fast ?? fast
+                    late = draft.late ?? late
                 }
             }
             restored = true
@@ -152,6 +154,7 @@ final class MealChat {
         portion = estimate.portion ?? 1
         certainty = estimate.certainty
         fast = estimate.fast
+        late = estimate.late ?? false
     }
 
     /// Writes the draft. Not before it was read, or an empty chat would overwrite it.
@@ -162,7 +165,9 @@ final class MealChat {
         draft.text = text
         draft.photos = photos
         draft.job = job
-        if session != nil { (draft.portion, draft.certainty, draft.fast) = (portion, certainty, fast) }
+        if session != nil {
+            (draft.portion, draft.certainty, draft.fast, draft.late) = (portion, certainty, fast, late)
+        }
         do { try store.save(draft) } catch { self.error = "Der Entwurf konnte nicht auf dem Gerät gesichert werden." }
     }
 
@@ -183,7 +188,7 @@ final class MealChat {
     private func clear() {
         (session, estimate, job, error) = (nil, nil, nil, nil)
         (conversation, photos, text, sentPhotos) = ([], [], "", 0)
-        (portion, certainty, fast) = (1, .known, false)
+        (portion, certainty, fast, late) = (1, .known, false, false)
     }
 
     func transcribe(_ audio: Data, _ model: AppModel) async {

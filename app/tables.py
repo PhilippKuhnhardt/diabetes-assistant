@@ -37,6 +37,7 @@ MEAL_COLUMNS = [
     "fat_protein",
     "alcohol",
     "fast",
+    "late",
     "place",
     "dish",
 ]
@@ -56,6 +57,7 @@ MEAL_RECORD_COLUMNS = [
     "carbs_certainty",
     "fat_protein",
     "fast",
+    "late",
     "meal_id",
     "meal",
     "own_meal",
@@ -93,6 +95,7 @@ TREATMENT_COLUMNS = [
     "fat_protein",
     "alcohol",
     "fast",
+    "late",
     "place",
     "dish",
     "description",
@@ -141,6 +144,8 @@ entsprechen der App zum Abrufzeitpunkt (aktuelles Nightscout-Profil für alle Ta
   Gericht bekannt oder FDDB-KI, unsure = keine ernsthafte Schätzung), leer = nicht angegeben. fat_protein: mindestens ein KH-Eintrag war als
   „fett-/eiweißreich“ markiert. alcohol: mindestens ein KH-Eintrag war mit „Alkohol“ markiert.
   fast: mindestens ein KH-Eintrag war als „Schnell“ (wirkt schnell) markiert, seit 14.11.2026.
+  late: mindestens ein KH-Eintrag war als „Spätanstieg“ markiert (rechnet 90 mg/dL Zuschlag von 1,5 bis 5 h
+  nach dem Essen ein), seit 20.12.2026.
   place: Ort-Chip der Mahlzeit (ihr eigener Eintrag, sonst der erste gezählte KH-Eintrag mit Ort),
   leer = kein Ort. Orte und Standorte liegen nur in der App, nicht in Nightscout.
   vacation: der Tag liegt in einem Urlaub (Schalter in den Einstellungen); die Automatik lässt
@@ -289,6 +294,7 @@ def collect(
                     "carbs_certainty": item.get("carbs_certainty"),
                     "fat_protein": item.get("fat_protein"),
                     "fast": item.get("fast"),
+                    "late": item.get("late"),
                     "meal_id": meal.get("id"),
                     "meal": meal.get("meal"),
                     "own_meal": bool(meal) and meal.get("source_id") == item["id"],

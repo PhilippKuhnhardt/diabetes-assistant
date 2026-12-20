@@ -13,6 +13,7 @@ struct EditEntryView: View {
     @State private var duration = ""
     @State private var certainty: Certainty?
     @State private var fast = false
+    @State private var late = false
     @State private var fatLevel: FatLevel?
     @State private var place: Int?
     @State private var dish = ""
@@ -112,6 +113,7 @@ struct EditEntryView: View {
                     ForEach(Certainty.allCases, id: \.self) { Text($0.name).tag(Certainty?.some($0)) }
                 }
                 Toggle("Wirkt schnell", isOn: $fast)
+                Toggle("Spätanstieg", isOn: $late)
                 if item.fpeLevel != nil {
                     Picker("Fett/Eiweiß", selection: $fatLevel) {
                         ForEach(FatLevel.allCases, id: \.self) { Text($0.name).tag(FatLevel?.some($0)) }
@@ -144,6 +146,7 @@ struct EditEntryView: View {
         duration = plain(item.durationMinutes)
         certainty = item.carbsCertainty
         fast = item.fast
+        late = item.late ?? false
         fatLevel = item.fpeLevel
         place = item.place?.id
         dish = item.dish?.name ?? ""
@@ -176,6 +179,7 @@ struct EditEntryView: View {
             body["carbs_certainty"] = .optional(certainty?.rawValue)
             body["fat_protein"] = .bool(item.fatProtein)
             body["fast"] = .bool(fast)
+            body["late"] = .bool(late)
             body["place_id"] = .optional(place)
             body["dish_name"] = .string(dish)
             body["description"] = .string(text)

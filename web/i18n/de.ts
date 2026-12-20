@@ -575,6 +575,9 @@ export default {
     fast: "Schnell",
     fastTitle: "Wirkt schnell (z. B. Saft, Weißbrot)",
     fatTitle: "Fett- oder eiweißreiche Mahlzeit",
+    late: "Spätanstieg",
+    lateTitle:
+      "Steigt 2–5 h nach dem Essen noch einmal (Nudeln, viel Käse, Sahne oder Speck): rechnet einen späten Zuschlag ein, der in den 2. Teil geht",
     fat_protein: "Fettreich",
   },
   glucose: {

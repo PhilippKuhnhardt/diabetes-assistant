@@ -72,10 +72,24 @@ const FactorChip = ({
   </label>
 );
 
-// Schnell; the caller places it (inside its own chip row). The Fettreich chip was replaced by the fat/protein
-// level (FatLevel) and the agent's estimate (2026-11-26); old fat marks are still read and kept.
-export const FactorChips = ({ fast, onFast }: { fast: boolean; onFast: (fast: boolean) => void }) => (
-  <FactorChip name="fast" label={t("factor.fast")} title={t("factor.fastTitle")} checked={fast} onChange={onFast} />
+// Schnell and Spätanstieg; the caller places them (inside its own chip row). The Fettreich chip was replaced by the
+// fat/protein level (FatLevel) and the agent's estimate (2026-11-26); old fat marks are still read and kept.
+// Spätanstieg (2026-12-20) adds the late surcharge on the server; the agent sets it for pasta and rich dishes.
+export const FactorChips = ({
+  fast,
+  onFast,
+  late,
+  onLate,
+}: {
+  fast: boolean;
+  onFast: (fast: boolean) => void;
+  late: boolean;
+  onLate: (late: boolean) => void;
+}) => (
+  <>
+    <FactorChip name="fast" label={t("factor.fast")} title={t("factor.fastTitle")} checked={fast} onChange={onFast} />
+    <FactorChip name="late" label={t("factor.late")} title={t("factor.lateTitle")} checked={late} onChange={onLate} />
+  </>
 );
 
 // A segmented switch: one of a few options, the chosen one pressed. `data` names a data attribute

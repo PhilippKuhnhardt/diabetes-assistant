@@ -361,6 +361,7 @@ export interface Estimate {
   certainty: Certainty;
   fat_protein: boolean;
   fast: boolean;
+  late: boolean;
   dish: EstimateDish | null;
   description: string;
   reasoning: string;
