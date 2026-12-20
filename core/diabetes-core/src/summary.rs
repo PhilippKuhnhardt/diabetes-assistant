@@ -158,6 +158,8 @@ pub struct StoredQuality {
     pub fast: bool,
     #[serde(default, deserialize_with = "lenient")]
     pub fat_protein: bool,
+    #[serde(default, deserialize_with = "lenient")]
+    pub late: bool,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -398,6 +400,7 @@ pub fn meal_points(
                 carbs_isf: result.carbs_times_isf_total,
                 carbs_g: result.carbs_total,
                 fat: meal.quality.fat_protein,
+                late: meal.quality.late,
                 surcharge_mgdl: meal.fpe_surcharge.as_ref().and_then(|plan| plan.mgdl),
                 place_id,
                 own_place: place_id.is_some_and(|id| own_places.contains(&id)),

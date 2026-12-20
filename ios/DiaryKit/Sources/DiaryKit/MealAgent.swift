@@ -37,6 +37,8 @@ public struct Estimate: Codable, Hashable, Sendable {
     public let proteinG: Double?
     public let certainty: Certainty
     public let fast: Bool
+    /// "Spätanstieg": pasta or a rich dish whose rise comes late (older servers leave it out).
+    public let late: Bool?
     public let dish: Dish?
     public let description: String
     public let sources: [Source]?
@@ -150,6 +152,7 @@ public struct ChatDraft: Codable, Equatable, Sendable {
     public var portion: Double?
     public var certainty: Certainty?
     public var fast: Bool?
+    public var late: Bool?
     public var savedAt = Date.now
     public init() {}
     public var isEmpty: Bool { session == nil && text.isEmpty && photos.isEmpty && job == nil }

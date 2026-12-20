@@ -58,6 +58,7 @@ SCHEMA: dict[str, Any] = {
         "certainty": {"type": "string", "enum": list(CERTAINTIES)},
         "fat_protein": {"type": "boolean"},
         "fast": {"type": "boolean"},
+        "late": {"type": "boolean"},
         "dish_name": {"type": "string"},
         "dish_category": {"type": "string"},
         "description": {"type": "string"},
@@ -75,6 +76,7 @@ SCHEMA: dict[str, Any] = {
         "certainty",
         "fat_protein",
         "fast",
+        "late",
         "dish_name",
         "dish_category",
         "description",
@@ -136,6 +138,12 @@ Menge,
 heben, etwa Pizza, Steak, Burger mit Pommes oder Raclette. Eine Suppe oder ein Gericht mit etwas Fleisch oder \
 Öl (z. B. Pho, Curry mit Reis, Pasta mit Soße) ist es nicht (Maßstab des Nutzers). fast: wirkt schnell (Saft, \
 Weißbrot, Süßes ohne Fett),
+- late (Spätanstieg): true für Nudeln aus Hartweizen oder Ei (Spaghetti, Penne, Tagliatelle, Lasagne, Spätzle), \
+mit jeder Soße, und für Gerichte mit viel Käse, Sahne oder Speck (Raclette, Käsespätzle, Sahnesoße, Gratin, \
+Carbonara). Nach solchen Mahlzeiten steigt der BZ beim Nutzer 2–5 h nach dem Essen noch einmal deutlich \
+an; die App rechnet dafür mehr Insulin im 2. Teil ein. Nicht für Pizza, Burger mit Pommes, Reis- oder \
+Glasnudeln und Nudelsuppen (Pho, Ramen). Bei einem Gericht aus dem Katalog gilt, was dort früher gesetzt war, \
+wenn nichts dagegen spricht. Mit fat_protein und fast kombinierbar,
 - dish_name: das passende Gericht aus dem Katalog mit genau seinem Namen, sonst ein kurzer neuer Name für \
 etwas Wiederkehrendes, sonst leer; dish_category: eine Kategorie (vorhandene nutzen, wo sie passen),
 - description: ein bis zwei Sätze, was es war, mit den wichtigsten Mengen,
@@ -196,6 +204,12 @@ amount,
 such as pizza, steak, burger with fries or raclette. A soup or a dish with some meat or \
 oil (e.g. pho, curry with rice, pasta with sauce) is not (the user's scale). fast: acts fast (juice, \
 white bread, sweets without fat),
+- late (late rise): true for durum wheat or egg pasta (spaghetti, penne, tagliatelle, lasagne, spaetzle), \
+with any sauce, and for dishes with a lot of cheese, cream or bacon (raclette, cheese spaetzle, cream sauce, \
+gratin, carbonara). After such meals the user's glucose rises clearly once more 2–5 h after eating; the \
+app doses more insulin in the second part for it. Not for pizza, burger with fries, rice or glass noodles and \
+noodle soups (pho, ramen). For a dish from the catalogue keep what was set for it before unless something \
+speaks against it. Combines with fat_protein and fast,
 - dish_name: the matching dish from the catalogue with exactly its name, otherwise a short new name for \
 something recurring, otherwise empty; dish_category: a category (use existing ones where they fit),
 - description: one or two sentences on what it was, with the main amounts,
@@ -371,6 +385,7 @@ def check(data: dict, catalogue: list[dict]) -> dict:
         "certainty": certainty,
         "fat_protein": data.get("fat_protein") is True,
         "fast": data.get("fast") is True,
+        "late": data.get("late") is True,
         "dish": (
             {
                 "id": known["id"] if known else None,

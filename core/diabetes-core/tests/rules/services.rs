@@ -545,6 +545,32 @@ fn a_stand_in_factor_carries_no_surcharge_in_what_still_acts() {
 }
 
 #[test]
+fn a_meal_marked_late_adds_the_late_surcharge_to_the_second_part() {
+    let method = json!({"auto_method": "surcharge", "auto_surcharge_mgdl": 40});
+    let result = help(snapshot(
+        "11:00",
+        100,
+        json!({"settings": settings(method.clone()), "payload": {"carbs": 60, "late": true}}),
+    ));
+    // 40 mg/dL meal surcharge plus 90 mg/dL late rise, at KF 40.
+    close(&result["auto_size_surcharge_units"], "2.25");
+    close(&result["auto_surcharge_units"], "3.25");
+    // Once per meal: a late entry 30 min before already carries it.
+    let earlier = treatment(
+        0,
+        "10:30",
+        json!({"eventType": "Meal Bolus", "role": "meal", "carbs": 60, "insulin": 6, "late": true}),
+    );
+    let again = help(snapshot(
+        "11:00",
+        100,
+        json!({"settings": settings(method), "treatments": [earlier],
+               "payload": {"carbs": 20, "late": true}}),
+    ));
+    assert!(again["auto_size_surcharge_units"].is_null());
+}
+
+#[test]
 fn a_large_meal_adds_the_size_surcharge_to_the_dose_and_the_second_part() {
     let method = json!({"auto_method": "surcharge", "auto_surcharge_mgdl": 40});
     let result = help(snapshot(

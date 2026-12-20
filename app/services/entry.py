@@ -143,6 +143,7 @@ def save(payload: dict) -> dict:
             "fat_protein": carbs > 0 and payload.get("fat_protein") is True,
             "alcohol": carbs > 0 and payload.get("alcohol") is True,
             "fast": carbs > 0 and payload.get("fast") is True,
+            "late": carbs > 0 and payload.get("late") is True,
             "event_id": payload.get("event_id"),
             **(
                 {

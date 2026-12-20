@@ -76,6 +76,26 @@ pub const SURCHARGE_FULL_GRAMS: Decimal = dec!(40);
 pub const SIZE_SURCHARGE_FROM_GRAMS: Decimal = dec!(80);
 pub const SIZE_SURCHARGE_PER_GRAM: Decimal = dec!(1);
 pub const SIZE_SURCHARGE_MINUTES: Decimal = dec!(360);
+/// "Spätanstieg" (late rise, user decision 2026-12-20): a main meal marked late (chip, or the meal
+/// agent for pasta and dishes rich in cheese, cream, bacon or similar fat) carries LATE_SURCHARGE_MGDL
+/// more on top of every other surcharge, acting linearly from LATE_SURCHARGE_FROM_MINUTES to
+/// LATE_SURCHARGE_UNTIL_MINUTES after the entry, so it belongs to the second part of a split.
+///
+/// Why: after every pasta meal at home that could be evaluated (5) and three very fatty dishes, the
+/// model was right 2 h after the meal (residual −25 to +29 mg/dL) and then glucose rose 70–105 mg/dL
+/// more than modelled by 4–5 h, exactly when the second part had been dosed from a forecast that
+/// looked right. Other main meals: median +3 (30 % above +40). Fitted on these 8 meals, judged
+/// leave-one-out: +80 to +100 mg/dL from 90 min to 5 h (slower digestion added nothing); the late
+/// error growth fell from +71..+105 to −9..+40, the end error from +60..+114 to −38..+62. Weak
+/// spot: a meal whose rise only comes after 5 h (7 Dec, Amatriciana) gets the extra too early. The
+/// extra need of a fat-rich meal and its arrival 3–5 h later match Wolpert et al. 2013 (Diabetes
+/// Care 36:810, high- vs low-fat dinner with the same carbs). Analysis note
+/// nudeln-spaetanstieg-2026-12-20.md in the project folder.
+pub const LATE_SURCHARGE_MGDL: Decimal = dec!(90);
+pub const LATE_SURCHARGE_FROM_MINUTES: Decimal = dec!(90);
+pub const LATE_SURCHARGE_UNTIL_MINUTES: Decimal = dec!(300);
+/// A late mark within this time after another one belongs to the same meal and adds nothing.
+pub const LATE_SURCHARGE_ONCE_MINUTES: i64 = 120;
 pub const FAT_SURCHARGE_MGDL: Decimal = dec!(120);
 pub const PLACE_LOOKBACK_DAYS: i64 = 60;
 pub const PLACE_MIN_MEALS: usize = 3;
@@ -134,6 +154,9 @@ pub struct MealPoint {
     pub carbs_g: Option<Decimal>,
     #[serde(default)]
     pub fat: bool,
+    /// Marked "Spätanstieg" (LATE_SURCHARGE_MGDL).
+    #[serde(default)]
+    pub late: bool,
     /// The calculated fat/protein surcharge the meal was dosed with.
     #[serde(default, deserialize_with = "opt_amount")]
     pub surcharge_mgdl: Option<Decimal>,
@@ -326,6 +349,15 @@ pub fn size_units_per_ke(grams: Decimal, carbs_isf: Decimal, mgdl: Decimal) -> D
     dec!(10) * size_surcharge(grams) / carbs_isf
 }
 
+/// The late-rise surcharge in IE/KE of a meal marked late with Σ[g × KF] = carbs_isf, with the
+/// surcharge method (configured `mgdl` not zero).
+pub fn late_units_per_ke(late: bool, carbs_isf: Decimal, mgdl: Decimal) -> Decimal {
+    if !late || mgdl.is_zero() {
+        return Decimal::ZERO;
+    }
+    dec!(10) * LATE_SURCHARGE_MGDL / carbs_isf
+}
+
 /// One main meal's surcharge: configured, plus fat for a fat/protein meal, or its calculated one.
 pub fn meal_surcharge(point: &MealPoint, mgdl: Decimal, fat_mgdl: Decimal) -> Decimal {
     if !mgdl.is_zero() {
@@ -346,7 +378,8 @@ pub fn base_factor(point: &MealPoint, mgdl: Decimal, fat_mgdl: Decimal) -> Optio
     Some(
         point.value
             - surcharge_units_per_ke(grams, carbs_isf, meal_surcharge(point, mgdl, fat_mgdl))
-            - size_units_per_ke(grams, carbs_isf, mgdl),
+            - size_units_per_ke(grams, carbs_isf, mgdl)
+            - late_units_per_ke(point.late, carbs_isf, mgdl),
     )
 }
 
@@ -402,7 +435,8 @@ pub fn predict_surcharge(
     let carbs_isf = target.carbs_isf.filter(|c| !c.is_zero())?;
     Some(
         base + surcharge_units_per_ke(grams, carbs_isf, meal_surcharge(target, mgdl, fat_mgdl))
-            + size_units_per_ke(grams, carbs_isf, mgdl),
+            + size_units_per_ke(grams, carbs_isf, mgdl)
+            + late_units_per_ke(target.late, carbs_isf, mgdl),
     )
 }
 

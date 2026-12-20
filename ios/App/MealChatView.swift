@@ -228,6 +228,7 @@ struct MealChatView: View {
                 ForEach(Certainty.allCases, id: \.self) { Text($0.name).tag($0) }
             }.pickerStyle(.segmented)
             Toggle("Wirkt schnell", isOn: $chat.fast)
+            Toggle("Spätanstieg", isOn: $chat.late)
         }
     }
 

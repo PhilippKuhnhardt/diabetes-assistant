@@ -262,7 +262,7 @@ def _fired_error(outcome: dict, message: str) -> str:
 
 def fired_entry(request_id: str, payload: dict, result: dict) -> dict:
     """Save a fired turn's estimate as the entry form would with its values taken over: the agent's carbs,
-    certainty, fast mark, dish, description, fat and protein, and no insulin (the dose stays with the dose
+    certainty, fast and late marks, dish, description, fat and protein, and no insulin (the dose stays with the dose
     help, the user injects and records it later, e.g. with "Nachspritzen")."""
     from app.services import entry
 
@@ -275,6 +275,7 @@ def fired_entry(request_id: str, payload: dict, result: dict) -> dict:
     carbs = round(float(found["carbs_g"]) * portion)
     certainty = options.get("certainty") if options.get("certainty") in rules.CERTAINTIES else found["certainty"]
     fast = options["fast"] if isinstance(options.get("fast"), bool) else found["fast"]
+    late = options["late"] if isinstance(options.get("late"), bool) else bool(found.get("late"))
     if carbs <= 0:
         raise ValueError(tr("Keine Kohlenhydrate eingeschätzt, nichts gespeichert"))
     saved = entry.save(
@@ -286,6 +287,7 @@ def fired_entry(request_id: str, payload: dict, result: dict) -> dict:
             "insulin": "0",
             "carbs_certainty": certainty,
             "fast": fast,
+            "late": late,
             "fat_g": found.get("fat_g"),
             "protein_g": found.get("protein_g"),
             "surcharge_mode": "fpe" if options.get("surcharge_mode") == "fpe" else "static",

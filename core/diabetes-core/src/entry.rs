@@ -452,7 +452,7 @@ fn split_chip(form: &Form) -> Option<SplitChip> {
     let offer = split::offer(
         carbs,
         form.settings(),
-        form.flag("fat_protein") || calculated.is_some(),
+        form.flag("fat_protein") || form.flag("late") || calculated.is_some(),
     )?;
     Some(SplitChip {
         first_percent: offer.first_percent,
@@ -577,6 +577,7 @@ fn dose(
     let mut request = json!({
         "carbs": carbs.to_string(), "snack": assignment.is_some_and(|a| a.snack),
         "fat_protein": has_carbs && form.flag("fat_protein"),
+        "late": has_carbs && form.flag("late"),
         "place_id": if has_carbs { form.inputs.place_id.clone() } else { Value::Null },
         "finger_mgdl": form.finger.map(|f| f.to_string()), "finger_at": form.inputs.at.map(|at| iso(&at)),
     });
@@ -622,7 +623,7 @@ fn dose(
         let minimum = Decimal::from(settings.split_min_grams);
         if !chosen {
             // The static surcharge was used after all: the usual rule (carbs, fat mark) decides.
-            if carbs < minimum && !form.flag("fat_protein") {
+            if carbs < minimum && !form.flag("fat_protein") && !form.flag("late") {
                 split = None;
             } else {
                 split = Some(SplitChip { fpe: None, ..chip });

@@ -38,7 +38,7 @@ pattern!(surcharge_re, r"\[DAZ:(\d+(?:\.\d+)?)@(\d+)\]");
 pattern!(sport_re, r"\[DAS1:([a-z][a-z0-9_]{0,31})\]");
 pattern!(
     quality_re,
-    r"\[DAQ:(weighed|known|unsure|fat|alcohol|fast)\]"
+    r"\[DAQ:(weighed|known|unsure|fat|alcohol|fast|late)\]"
 );
 pattern!(certainty_re, r"\[DAQ:(weighed|known|unsure)\]");
 pattern!(dae_re, r"\[DAE:([a-f0-9-]{36})\]");
@@ -262,6 +262,7 @@ pub fn normalize_treatments(raw: &[Value]) -> Vec<Treatment> {
             fat_protein: notes.contains("[DAQ:fat]"),
             alcohol: notes.contains("[DAQ:alcohol]"),
             fast: notes.contains("[DAQ:fast]"),
+            late: notes.contains("[DAQ:late]"),
             split: split_plan(&notes),
             surcharge: surcharge_plan(&notes),
             finger_mgdl: finger_mgdl(item),

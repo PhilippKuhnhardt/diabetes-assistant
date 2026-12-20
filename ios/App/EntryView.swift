@@ -64,7 +64,7 @@ struct EntryView: View {
                 MealChatView(chat: model.chat, at: form.chosenTime, place: form.selectedPlace) { estimate, session in
                     form.take(
                         estimate, session: session, portion: model.chat.portion, certainty: model.chat.certainty,
-                        fast: model.chat.fast)
+                        fast: model.chat.fast, late: model.chat.late)
                 }
             }
             .confirmationDialog("Angefangenen Eintrag verwerfen?", isPresented: $confirmClose, titleVisibility: .visible) {
@@ -229,6 +229,7 @@ struct EntryView: View {
             timeChip
             if form.carbGrams > 0 {
                 toggleChip("Schnell", "hare", on: form.fast) { form.fast.toggle() }
+                toggleChip("Spätanstieg", "chart.line.uptrend.xyaxis", on: form.late) { form.late.toggle() }
                 if form.estimate == nil, form.dose?.surchargeLevels == true {
                     menuChip("Fett/Eiweiß", "Fett: \(form.fatLevel.name)", "drop", $form.fatLevel) {
                         ForEach(FatLevel.allCases, id: \.self) { Text($0.name).tag($0) }
