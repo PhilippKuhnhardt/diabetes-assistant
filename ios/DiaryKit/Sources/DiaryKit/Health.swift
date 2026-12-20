@@ -15,10 +15,14 @@ public struct HealthWorkout: Codable, Hashable, Sendable {
     public let energyKcal: Double?
     public let averageHeartRate: Double?
     public let distanceMeters: Double?
+    public let maxHeartRate: Double?
+    /// [minute since the start, average beats per minute in that minute]; minutes without a reading are left out.
+    public let heartRate: [[Double]]
 
     public init(
         id: UUID, type: Int, start: Date, end: Date, source: String, app: String?, device: String?, activeSeconds: Double,
-        energyKcal: Double?, averageHeartRate: Double?, distanceMeters: Double?
+        energyKcal: Double?, averageHeartRate: Double?, distanceMeters: Double?, maxHeartRate: Double? = nil,
+        heartRate: [[Double]] = []
     ) {
         self.id = id
         self.type = type
@@ -31,6 +35,42 @@ public struct HealthWorkout: Codable, Hashable, Sendable {
         self.energyKcal = energyKcal
         self.averageHeartRate = averageHeartRate
         self.distanceMeters = distanceMeters
+        self.maxHeartRate = maxHeartRate
+        self.heartRate = heartRate
+    }
+
+    /// The body of POST /api/health/workouts for this workout.
+    public var uploadBody: JSONValue {
+        [
+            "id": .string(id.uuidString.lowercased()), "type": .int(type), "start": .string(Instant.text(start)),
+            "end": .string(Instant.text(end)), "source": .string(source), "app": .optional(app), "device": .optional(device),
+            "active_seconds": .number(activeSeconds), "energy_kcal": .optional(energyKcal),
+            "average_heart_rate": .optional(averageHeartRate), "max_heart_rate": .optional(maxHeartRate),
+            "distance_meters": .optional(distanceMeters),
+            "heart_rate": .array(heartRate.map { .array($0.map(JSONValue.number)) }),
+        ]
+    }
+
+    /// Heart rate readings as one average per minute since `start`, rounded to whole beats.
+    public static func perMinute(_ readings: [(at: Date, bpm: Double)], from start: Date) -> [[Double]] {
+        let minutes = Dictionary(grouping: readings.filter { $0.at >= start }) { Int($0.at.timeIntervalSince(start) / 60) }
+        return minutes.keys.sorted().map { minute in
+            let values = minutes[minute]!.map(\.bpm)
+            return [Double(minute), (values.reduce(0, +) / Double(values.count)).rounded()]
+        }
+    }
+}
+
+/// Workouts go to the server in parts that stay below its body limit (MAX_WORKOUTS in app/services/health.py).
+public enum WorkoutUpload {
+    public static let size = 20
+
+    public static func bodies(_ workouts: [HealthWorkout], deleted: [UUID]) -> [JSONValue] {
+        var bodies = stride(from: 0, to: workouts.count, by: size).map { index in
+            JSONValue.object(["workouts": .array(workouts[index..<min(index + size, workouts.count)].map(\.uploadBody))])
+        }
+        if !deleted.isEmpty { bodies.append(["deleted": .array(deleted.map { .string($0.uuidString.lowercased()) })]) }
+        return bodies
     }
 }
 
@@ -105,24 +145,4 @@ extension EntryForm {
 
 extension HealthWorkout {
     public var minutes: Int { max(1, Int((end.timeIntervalSince(start) / 60).rounded())) }
-}
-
-/// Steps per quarter of an hour and the workouts, kept on the device for a one-off evaluation.
-public struct HealthExport: Codable, Sendable {
-    public struct Steps: Codable, Sendable {
-        public let at: Date
-        public let count: Int
-        public init(at: Date, count: Int) {
-            self.at = at
-            self.count = count
-        }
-    }
-    public let createdAt: Date
-    public let steps: [Steps]
-    public let workouts: [HealthWorkout]
-    public init(createdAt: Date, steps: [Steps], workouts: [HealthWorkout]) {
-        self.createdAt = createdAt
-        self.steps = steps
-        self.workouts = workouts
-    }
 }
