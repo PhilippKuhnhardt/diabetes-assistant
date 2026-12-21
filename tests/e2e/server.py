@@ -1,6 +1,7 @@
 """The app on http://127.0.0.1:8765 with a fake Nightscout: synthetic days for the click tests, or with
 `--real [days]` a throwaway copy of the live app's data (scripts/real_copy.py). Nothing leaves this process."""
 
+import itertools
 import json
 import math
 import os
@@ -140,6 +141,9 @@ if REAL:
     PROFILE = real_copy.nightscout_profile(copied["settings"])
 
 
+new_ids = itertools.count(1)
+
+
 def moment(value) -> float:
     """A Nightscout time as epoch milliseconds: given as milliseconds or as an ISO string."""
     if isinstance(value, int | float) or str(value).isdigit():
@@ -190,7 +194,8 @@ class NS(BaseHTTPRequestHandler):
     def do_POST(self):
         v = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         for it in v if isinstance(v, list) else [v]:
-            it["_id"] = f"t{len(treat)}"
+            # Never an id again: numbered by the list's length, an entry saved after a deletion replaced another.
+            it["_id"] = f"new{next(new_ids)}"
             treat.append(it)
         self._send(v)
 

@@ -134,6 +134,7 @@ jobs:
           curl -fsS --retry 30 --retry-delay 1 --retry-all-errors "$DIARY_TEST_SERVER/health" || { cat "$RUNNER_TEMP/server.log"; exit 1; }
           swift test
       - name: Build the app
+        if: ${{ !cancelled() }} # also after a failed test: one run reports both
         working-directory: ios
         run: |
           brew install --quiet xcodegen
