@@ -345,11 +345,17 @@ struct GlucoseChart: View {
             Text("Keine CGM-Werte in diesem Zeitraum.").font(.footnote).foregroundStyle(.secondary)
         } else {
             Chart {
+                // Outside the meal's window is shaded; its start and end are solid lines with a dot on the curve,
+                // as on the page (web/ui/charts.tsx).
                 if let window {
-                    RectangleMark(
-                        xStart: .value("Beginn", max(window.start, range.lowerBound)),
-                        xEnd: .value("Ende", min(window.end, range.upperBound))
-                    ).foregroundStyle(.blue.opacity(0.1))
+                    if window.start > range.lowerBound {
+                        RectangleMark(xStart: .value("Von", range.lowerBound), xEnd: .value("Beginn", window.start))
+                            .foregroundStyle(.gray.opacity(0.18))
+                    }
+                    if window.end < range.upperBound {
+                        RectangleMark(xStart: .value("Ende", window.end), xEnd: .value("Bis", range.upperBound))
+                            .foregroundStyle(.gray.opacity(0.18))
+                    }
                 }
                 ForEach(day.targetBands.filter { $0.to > range.lowerBound && $0.from < range.upperBound }, id: \.self) {
                     RectangleMark(
@@ -367,6 +373,15 @@ struct GlucoseChart: View {
                         .symbolSize(12)
                         .foregroundStyle($0.tone == "low" ? .red : $0.tone == "in-range" ? .green : .orange)
                 }
+                if let window {
+                    ForEach([window.start, window.end].filter { range.contains($0) }, id: \.self) { edge in
+                        RuleMark(x: .value("Zeitraum", edge)).foregroundStyle(Color.primary.opacity(0.7)).lineStyle(StrokeStyle(lineWidth: 1.5))
+                        if let point = points.min(by: { abs($0.at.timeIntervalSince(edge)) < abs($1.at.timeIntervalSince(edge)) }) {
+                            PointMark(x: .value("Zeit", point.at), y: .value("BZ", units.glucoseValue(point.sgv.value)))
+                                .symbolSize(70).foregroundStyle(Color.primary)
+                        }
+                    }
+                }
                 if let picked, let point = points.min(by: { abs($0.at.timeIntervalSince(picked)) < abs($1.at.timeIntervalSince(picked)) }) {
                     RuleMark(x: .value("Auswahl", point.at)).foregroundStyle(.primary.opacity(0.5))
                         .annotation(position: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
@@ -374,16 +389,31 @@ struct GlucoseChart: View {
                                 .padding(6).background(.regularMaterial, in: .rect(cornerRadius: 8))
                         }
                 }
-                ForEach(picked == nil ? labels : []) { item in
-                    RuleMark(x: .value("Eintrag", item.at)).foregroundStyle(.secondary.opacity(0.4))
-                        .annotation(position: .top, spacing: 0, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                            VStack(spacing: 0) {
-                                if item.insulin > 0 { Text("\(units.number(item.insulin)) IE").foregroundStyle(.blue) }
-                                if item.carbs > 0 { Text("\(units.number(item.carbs, digits: 0)) g").foregroundStyle(.brown) }
-                            }.font(.caption2)
+                // Each entry: a dotted line down the plot and, above it, a syringe and a fork with the amounts. Entries
+                // outside the meal's window are grey, so the next meal does not look like part of this one.
+                ForEach(labels) { item in
+                    let inside = window.map { item.at >= $0.start && item.at <= $0.end } ?? true
+                    RuleMark(x: .value("Eintrag", item.at))
+                        .foregroundStyle(Color.secondary.opacity(inside ? 0.8 : 0.35))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                        .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                            if picked == nil {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    if item.insulin > 0 {
+                                        Label("\(units.number(item.insulin)) IE", systemImage: "syringe.fill").foregroundStyle(.blue)
+                                    }
+                                    if item.carbs > 0 {
+                                        Label("\(units.number(item.carbs, digits: 0)) g", systemImage: "fork.knife").foregroundStyle(.orange)
+                                    }
+                                }
+                                .labelStyle(.tight)
+                                .font(.caption2.weight(.semibold)).monospacedDigit()
+                                .opacity(inside ? 1 : 0.45)
+                            }
                         }
                 }
             }
+            .padding(.top, labels.contains { $0.insulin > 0 && $0.carbs > 0 } ? 34 : labels.isEmpty ? 0 : 18)
             .chartXScale(domain: range)
             .chartXSelection(value: $picked)
             .chartYScale(domain: units.glucoseValue(40)...top)
@@ -392,7 +422,7 @@ struct GlucoseChart: View {
         }
     }
 
-    private struct Label: Identifiable {
+    private struct Mark: Identifiable {
         let at: Date
         var insulin: Double
         var carbs: Double
@@ -400,16 +430,16 @@ struct GlucoseChart: View {
     }
 
     /// Entries too close for two labels share one with their sums; the list below names each.
-    private var labels: [Label] {
+    private var labels: [Mark] {
         let gap = range.upperBound.timeIntervalSince(range.lowerBound) / 8
-        var result: [Label] = []
+        var result: [Mark] = []
         for item in day.timeline.filter({ range.contains($0.at) }).sorted(by: { $0.at < $1.at }) {
             let insulin = item.insulin?.value ?? 0, carbs = item.carbs?.value ?? 0
             guard insulin > 0 || carbs > 0 else { continue }
             if let last = result.last, item.at.timeIntervalSince(last.at) < gap {
                 result[result.count - 1].insulin += insulin
                 result[result.count - 1].carbs += carbs
-            } else { result.append(Label(at: item.at, insulin: insulin, carbs: carbs)) }
+            } else { result.append(Mark(at: item.at, insulin: insulin, carbs: carbs)) }
         }
         return result
     }
@@ -472,4 +502,18 @@ extension TimelineItem {
             ].filter { !$0.isEmpty }.joined(separator: " + ")
         }
     }
+}
+
+/// An icon tight to its text, for the chart's entry labels.
+struct TightLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 2) {
+            configuration.icon.imageScale(.small)
+            configuration.title
+        }
+    }
+}
+
+extension LabelStyle where Self == TightLabelStyle {
+    static var tight: TightLabelStyle { TightLabelStyle() }
 }
