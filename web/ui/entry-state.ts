@@ -28,6 +28,14 @@ export interface EntryAgent {
   prepared?: { id: string; share: number } | null;
 }
 
+/** A dish taken from the quick picks in "+": names the entry's dish when no agent estimate does. */
+export interface EntryDish {
+  id: number;
+  name: string;
+  /** What the carbs came from ("meist 55 g", "zuletzt 60 g"). */
+  hint: string;
+}
+
 /** A preview as the form keeps it: for which mode and input it was asked. */
 export interface PreviewView extends EntryPreview {
   mode: EntryKind;
@@ -64,6 +72,7 @@ export interface FormState {
   /** A place id, "none" for no place on purpose, undefined while the server's suggestion holds. */
   place: number | "none" | undefined;
   agent: EntryAgent | null;
+  dish: EntryDish | null;
   position: Position | null;
   positionAt: number;
   positionPending: boolean;
@@ -116,6 +125,7 @@ export function blank(kind: EntryKind = "meal"): FormState {
     closeMeal: false,
     place: undefined,
     agent: null,
+    dish: null,
     position: null,
     positionAt: 0,
     positionPending: false,
@@ -165,6 +175,7 @@ const FORM_DRAFT_FIELDS: (keyof FormState)[] = [
   "late",
   "fpeLevel",
   "agent",
+  "dish",
   "notes",
   "place",
 ];
@@ -176,7 +187,7 @@ export function loadFormDraft(day: string): Partial<FormState> | null {
       draft &&
       draft.day === day &&
       Date.now() - draft.saved_at < MAX_AGE_MS &&
-      (draft.values?.carbs || draft.values?.agent)
+      (draft.values?.carbs || draft.values?.agent || draft.values?.dish)
     )
       return Object.fromEntries(
         FORM_DRAFT_FIELDS.filter(name => name in draft.values).map(name => [name, draft.values[name]]),

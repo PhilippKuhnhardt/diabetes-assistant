@@ -969,6 +969,11 @@ function openQuickAdd() {
     hints: quickAddHints(),
     prepared: agent.info?.available ? { onPrepare: openPrepare, onEat: eatPrepared } : undefined,
     onChoose: chooseEntry,
+    // A quick pick opens "KE & IE" with the dish and its carbs; the dose help calculates as always.
+    onPick: pick => {
+      chooseEntry("manual", { focus: false });
+      entry.pickDish?.(pick);
+    },
   });
 }
 

@@ -883,6 +883,13 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
             &a.get::<Vec<i64>>("dish_ids")?,
             &a.get::<Vec<serde_json::Map<String, Value>>>("records")?,
         )),
+        "dishes.pick_days" => out(crate::dishes::PICK_DAYS),
+        "dishes.quick_picks" => out(crate::dishes::quick_picks(
+            &a.get::<Vec<serde_json::Map<String, Value>>>("records")?,
+            &a.get::<Vec<serde_json::Map<String, Value>>>("dishes")?,
+            a.get("now")?,
+            a.get("place_id")?,
+        )),
         "entry.dose_variants" => out(crate::entry::DOSE_VARIANTS),
         "places.max_accuracy_m" => out(crate::places::MAX_ACCURACY_M),
         "places.chips" => out(crate::places::chips(

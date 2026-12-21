@@ -2,6 +2,7 @@
 declare const styles: {
   readonly agentEntry: string;
   readonly agentSummary: string;
+  readonly dishPicked: string;
   readonly entryActions: string;
   readonly entryCard: string;
   readonly entryCardTitle: string;

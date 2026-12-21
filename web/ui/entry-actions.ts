@@ -3,7 +3,7 @@
 // The state lives here and not in useState because the preview and save calls read it again after
 // each await; `set` stores a change, keeps the draft and asks the form to draw.
 
-import type { AgentView, BasalSaved, DayPayload, EntryPreview, EntrySaved, Settings } from "../api.ts";
+import type { AgentView, BasalSaved, DayPayload, EntryPreview, EntrySaved, QuickPick, Settings } from "../api.ts";
 import type { ChatDayType, ChatResult } from "./agent-chat.tsx";
 import type { DayTypeKey } from "./day.tsx";
 import { CHAT_ENTRY, dropDraft } from "./drafts.ts";
@@ -371,6 +371,25 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
     schedule(0);
   }
 
+  // A quick pick from "+" fills the carbs and names the dish; the dose help calculates as always.
+  function pickDish(pick: QuickPick) {
+    clearCarbsHint();
+    set({
+      carbs: pick.carbs_g != null ? String(pick.carbs_g) : "",
+      agent: null,
+      dish: {
+        id: pick.dish_id,
+        name: pick.name,
+        hint:
+          pick.carbs_g == null
+            ? ""
+            : t(pick.reason === "recent" ? "quick.recent" : "quick.frequent", { grams: num(pick.carbs_g, 0) }),
+      },
+    });
+    requestPosition();
+    schedule(0);
+  }
+
   // ---- Saving ----
 
   function reset() {
@@ -593,6 +612,7 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
     chooseDayType,
     openAgent,
     applyAgent,
+    pickDish,
     reset,
     save,
   };

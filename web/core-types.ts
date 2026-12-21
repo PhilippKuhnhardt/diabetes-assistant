@@ -510,6 +510,16 @@ export interface Outcome {
   end_mgdl: number | null;
 }
 
+/** One quick pick: a dish with the carbs it fills in. (dishes.rs) */
+export interface QuickPick {
+  dish_id: number;
+  name: string;
+  reason: string;
+  carbs_g: number | null;
+  count: number;
+  last_at: string;
+}
+
 /** The dose suggestion for some carbs now: the inputs read, then each dose and its expected glucose. The optional amounts are left out of the JSON when they do not apply. (dosing.rs) */
 export type DoseSuggestion = Trend & {
   carbs_g: string;

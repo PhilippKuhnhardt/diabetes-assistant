@@ -100,7 +100,9 @@ export function entryPayload(
           portion: s.agent.portion ?? 1,
           ...(s.agent.prepared ? { prepared_id: s.agent.prepared.id, prepared_share: s.agent.prepared.share } : {}),
         }
-      : {}),
+      : mode === "meal" && carbs > 0 && s.dish
+        ? { dish_id: s.dish.id }
+        : {}),
   };
 }
 

@@ -518,6 +518,7 @@ export default {
     discardEstimate: "Discard estimate",
     dose: "Dose",
     draftRestored: "Unfinished entry restored",
+    dropDish: "Remove dish",
     estimate: "Estimate food",
     estimated: "estimated {range}",
     finger: "Fingerstick BG",
@@ -669,8 +670,12 @@ export default {
   quick: {
     basal: "Basal",
     exercise: "Exercise",
+    frequent: "usually {grams} g",
     manual: "Carbs & insulin",
     meal: "Food",
+    picks: "Quick picks",
+    picksAt: "Quick picks · {place}",
+    recent: "last {grams} g",
     title: "Add entry",
   },
   settings: {

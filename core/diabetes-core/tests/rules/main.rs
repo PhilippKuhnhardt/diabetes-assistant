@@ -9,6 +9,7 @@ mod calculation;
 mod correction_scale;
 mod day;
 mod device;
+mod dishes;
 mod dosing;
 mod entry;
 mod episodes;
