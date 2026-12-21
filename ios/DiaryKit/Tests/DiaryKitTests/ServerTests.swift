@@ -67,6 +67,22 @@ extension OnServer {
         try await api.send("/api/analysis/window", ["meal_id": .string(meal.id), "day": .string(payload.day), "reset": true])
     }
 
+    @Test func aSettingChangedThroughTheFormIsStored() async throws {
+        struct Raw: Decodable { let settings: [String: JSONValue] }
+        let before: Raw = try await api.get("/api/settings")
+        var form = SettingsForm(settings: before.settings, fields: [.init("split_delay_minutes", "Split", .number(whole: true))], units: Units())
+        #expect(form.sports.contains { $0.key == "light_cardio" })
+        let old = form.text["split_delay_minutes"]
+        form.text["split_delay_minutes"] = "105"
+        try await api.send("/api/settings", .object(try form.changes()))
+        let after: Raw = try await api.get("/api/settings")
+        #expect(after.settings["split_delay_minutes"] == .int(105))
+        try await api.send("/api/settings", ["split_delay_minutes": .int(Int(old ?? "120") ?? 120)])
+        for path in ["/api/notifications", "/api/places", "/api/backup", "/api/agent"] {
+            let _: JSONValue = try await api.get(path)
+        }
+    }
+
     @Test func quickPicksDecode() async throws {
         let _: QuickPicks = try await api.post("/api/dishes/quick", ["position": .null])
     }

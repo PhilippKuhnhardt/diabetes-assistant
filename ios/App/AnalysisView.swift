@@ -111,11 +111,7 @@ struct MoreView: View {
                 if model.health.available {
                     NavigationLink { HealthSettingsView() } label: { Label("Apple Health", systemImage: "heart.fill") }
                 }
-                if let url = URL(string: model.serverAddress) {
-                    Section {
-                        Link("Einstellungen in der WebApp öffnen", destination: url.appending(queryItems: [URLQueryItem(name: "view", value: "settings")]))
-                    }
-                }
+                NavigationLink { SettingsList() } label: { Label("Einstellungen", systemImage: "gearshape") }
                 Button("Abmelden", role: .destructive) { confirm = true }
             }
             .navigationTitle("Mehr")

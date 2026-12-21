@@ -71,5 +71,10 @@ In "Verlauf" a tap on a meal's window opens "Zeitraum": both ends are dragged on
 window and to entries) or moved by minutes, within the day's `window_limits` (`WindowDraft`). The server counts each
 candidate (`/api/analysis/window/preview`) and saves it (`/api/analysis/window`, or `reset` for the standard).
 
-Not in the app yet (use the web page): the settings, the dish catalogue, the analysis beyond the tab's summary,
-English texts.
+Mehr → Einstellungen has the web page's settings as native screens (ios/App/SettingsScreens.swift): vacation, time
+zone, places, notifications, meal agent, backup, Nightscout status, the Nightscout profile's correction factor and
+I:C (saved to Nightscout) and target range, and the model pages Spritzhilfe, Mahlzeiten and Sport. `SettingsForm`
+sends only what was changed (the server lays it over the stored settings, POST /api/settings), so ranges and checks
+stay on the server; an unchanged glucose value keeps its stored mg/dL. Language and theme follow the phone.
+
+Not in the app yet (use the web page): the dish catalogue, the analysis beyond the tab's summary, English texts.

@@ -634,4 +634,6 @@ enum Day {
         return date(day).formatted(style)
     }
     static func clock(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
+    /// Minutes after midnight as a clock time (660 → 11:00).
+    static func minuteClock(_ minute: Int) -> String { String(format: "%d:%02d", minute / 60, minute % 60) }
 }
