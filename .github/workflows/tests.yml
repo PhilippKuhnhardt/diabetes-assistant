@@ -105,7 +105,7 @@ jobs:
     # does not wait for it.
     needs: changes
     if: needs.changes.outputs.ios == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27 # the compiler of Xcode 26.6 crashes on EntryView.swift
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
@@ -119,7 +119,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             core/target
-          key: cargo-ios-${{ runner.os }}-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml') }}
+          key: cargo-xcode27-${{ runner.os }}-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml') }}
       - name: Build the Rust core for the app and for the test server
         run: |
           python3 core/build_ios.py
