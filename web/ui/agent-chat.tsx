@@ -374,6 +374,7 @@ export function MealChat({
   guard,
   fire,
   dayType,
+  prepare,
   onApply,
   onClose,
 }: {
@@ -389,6 +390,9 @@ export function MealChat({
   fire?: { options: () => FireOptions; onFired: () => void };
   // From the entry form: the work/free switch while the form offers it (before breakfast end).
   dayType?: ChatDayType;
+  // Cooking ahead (prototype 2026-12-21): the agent estimates the whole pot, which is kept with its portions
+  // and weight instead of filling the form (app/services/prepared.py).
+  prepare?: { onSaved: () => void };
   onApply: (result: ChatResult) => void;
   onClose: () => void;
 }) {
@@ -409,6 +413,9 @@ export function MealChat({
   const [fat, setFat] = useState(false);
   const [fast, setFast] = useState(false);
   const [late, setLate] = useState(false);
+  const [portions, setPortions] = useState("2");
+  const [weight, setWeight] = useState("");
+  const [saving, setSaving] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const mounted = useRef(true);
@@ -656,6 +663,7 @@ export function MealChat({
           photos: sending,
           at,
           place_id: placeId,
+          ...(prepare ? { prepare: true } : {}),
         }),
       });
     } catch (error) {
@@ -790,8 +798,39 @@ export function MealChat({
     });
   }
 
+  // Cooking ahead: the estimate of the whole pot is kept with its portions and weight for later meals.
+  async function savePrepared() {
+    if (!prepare || !estimate || !session || portion == null || saving) return;
+    setSaving(true);
+    try {
+      await api("/api/prepared", {
+        method: "POST",
+        body: JSON.stringify({
+          session_id: session,
+          portion,
+          certainty: CERTAINTY_LEVELS[level],
+          fast,
+          late,
+          portions: Number(portions.replace(",", ".")),
+          weight_g: weight.trim() ? Number(weight.replace(",", ".")) : null,
+        }),
+      });
+      if (draftKey) dropDraft(draftKey);
+      toast(t("prepared.saved"));
+      prepare.onSaved();
+    } catch (error) {
+      toast(errorText(error), true);
+    } finally {
+      if (mounted.current) setSaving(false);
+    }
+  }
+
   const voice = info?.transcribe_available && canRecord();
-  const placeholder = followUp ? t("chat.placeholderFollowUp") : t("chat.placeholder");
+  const placeholder = followUp
+    ? t("chat.placeholderFollowUp")
+    : prepare
+      ? t("prepared.placeholder")
+      : t("chat.placeholder");
   const ready = Boolean(text.trim() || photos.length);
   const onKey = (event: TargetedKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
@@ -804,7 +843,7 @@ export function MealChat({
     <div class={css.mealChat}>
       <div class={`section-head ${css.chatHead}`}>
         <div class={css.chatTitle}>
-          <h2 id="agent-dialog-title">{t("entry.food")}</h2>
+          <h2 id="agent-dialog-title">{prepare ? t("prepared.title") : t("entry.food")}</h2>
           <GlucoseBadge />
         </div>
         <button type="button" class={`quiet ${css.chatClose}`} aria-label={t("common.close")} onClick={close}>
@@ -837,6 +876,34 @@ export function MealChat({
               </span>
             </PortionPick>
             <CertaintySlider level={level} onChange={setLevel} />
+            {prepare && (
+              <div class={css.prepareSize}>
+                <label>
+                  <span class="hint">{t("prepared.portions")}</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="1"
+                    max="20"
+                    step="0.5"
+                    value={portions}
+                    onInput={event => setPortions(event.currentTarget.value)}
+                  />
+                </label>
+                <label>
+                  <span class="hint">{t("prepared.weight")}</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="50"
+                    step="1"
+                    placeholder={t("prepared.weightPlaceholder")}
+                    value={weight}
+                    onInput={event => setWeight(event.currentTarget.value)}
+                  />
+                </label>
+              </div>
+            )}
           </div>
         )}
         {photos.length > 0 && (
@@ -910,6 +977,10 @@ export function MealChat({
             // estimate over and close the chat without them (user request 2026-11-30).
             <button type="button" class={`primary ${css.chatApply}`} disabled={busy} onClick={send}>
               {t("chat.sendFollowUp")}
+            </button>
+          ) : estimate && prepare ? (
+            <button type="button" class={`primary ${css.chatApply}`} disabled={busy || saving} onClick={savePrepared}>
+              {t("prepared.save", { grams: picked?.carbs })}
             </button>
           ) : estimate ? (
             <button type="button" class={`primary ${css.chatApply}`} disabled={busy} onClick={apply}>

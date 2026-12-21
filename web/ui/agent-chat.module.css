@@ -403,3 +403,18 @@
 .chat-day-type :global(.hint) {
   margin: 0;
 }
+
+/* Cooking ahead: how many portions and grams the whole pot holds. */
+.prepare-size {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.prepare-size label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.prepare-size input {
+  width: 100%;
+}

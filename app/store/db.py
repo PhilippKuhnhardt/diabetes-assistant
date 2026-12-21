@@ -460,6 +460,23 @@ def _backups(db: sqlite3.Connection) -> None:
     db.execute("CREATE TABLE IF NOT EXISTS backup_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
 
 
+def _prepared_dishes(db: sqlite3.Connection) -> None:
+    """Dishes cooked ahead (app/services/prepared.py): the agent's estimate of the whole pot, how many
+    portions or grams it holds, and which diary entries ate how much of it. Local only."""
+    db.execute("""CREATE TABLE IF NOT EXISTS prepared_dishes (
+        id TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        name TEXT NOT NULL,
+        session_id TEXT NOT NULL,
+        estimate TEXT NOT NULL,
+        portions REAL NOT NULL,
+        weight_g REAL,
+        eaten TEXT NOT NULL DEFAULT '[]',
+        done_at TEXT
+    )""")
+
+
 MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _base_schema,
     _day_results,
@@ -487,6 +504,7 @@ MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _open_insulin_reminder,
     _vacation_kind,
     _backups,
+    _prepared_dishes,
 ]
 
 

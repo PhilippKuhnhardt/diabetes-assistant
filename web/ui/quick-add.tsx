@@ -2,9 +2,10 @@
 // basal is still open today). Choosing hands over to app.tsx, which opens the entry in that mode.
 
 import { useEffect, useState } from "preact/hooks";
-import type { QuickPick, QuickPicks } from "../api.ts";
+import type { PreparedTaken, QuickPick, QuickPicks } from "../api.ts";
 import { t } from "./i18n.ts";
 import { currentPosition, num, type Position, post } from "./lib.tsx";
+import { PreparedSection } from "./prepared.tsx";
 import css from "./quick-add.module.css";
 
 // Four tiles: the agent, one full manual entry for carbs and insulin (also a
@@ -74,11 +75,14 @@ function Picks({ onPick }: { onPick: (pick: QuickPick) => void }) {
 
 export function QuickAdd({
   hints,
+  prepared,
   onChoose,
   onPick,
   onClose,
 }: {
   hints: Partial<Record<QuickAddKind, string>>;
+  // Cooking ahead (web/ui/prepared.tsx), offered while the meal agent is available.
+  prepared?: { onPrepare: () => void; onEat: (taken: PreparedTaken) => void };
   onChoose: (kind: QuickAddKind) => void;
   onPick: (pick: QuickPick) => void;
   onClose: () => void;
@@ -107,6 +111,7 @@ export function QuickAdd({
         ))}
       </div>
       <Picks onPick={onPick} />
+      {prepared && <PreparedSection onPrepare={prepared.onPrepare} onEat={prepared.onEat} />}
     </div>
   );
 }

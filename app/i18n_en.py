@@ -1,6 +1,13 @@
 """English for the server's texts (app/i18n.py), keyed by the German source text."""
 
 EN = {
+    "Vorgekochtes Gericht nicht gefunden": "Dish cooked ahead not found",
+    "Portionen zwischen {low} und {high}": "Portions between {low} and {high}",
+    "Gewicht zwischen {low} und {high} g": "Weight between {low} and {high} g",
+    "Vorgekocht": "Cooked ahead",
+    "Für Gramm fehlt das Gewicht des ganzen Gerichts": "Grams need the weight of the whole dish",
+    "Ungültige Menge": "Invalid amount",
+    "Mehr als das ganze Gericht": "More than the whole dish",
     "Essens-Agent fehlgeschlagen: {error}": "Meal agent failed: {error}",
     "Einschätzung fehlgeschlagen, bitte erneut senden": "Estimate failed, please send again",
     "Eingeschätzt, aber nicht gespeichert: {error}": "Estimated, but not saved: {error}",

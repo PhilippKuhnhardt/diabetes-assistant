@@ -24,6 +24,8 @@ export interface EntryAgent {
   protein_g: number | null;
   portion: number;
   range: string;
+  /** A share of a dish cooked ahead (app/services/prepared.py), recorded as eaten when the entry is saved. */
+  prepared?: { id: string; share: number } | null;
 }
 
 /** A dish taken from the quick picks in "+": names the entry's dish when no agent estimate does. */
