@@ -250,6 +250,11 @@ extension View {
         buttonStyle(.bordered).buttonBorderShape(.capsule).tint(on ? Color.accentColor : .secondary)
             .foregroundStyle(on ? Color.accentColor : .primary)
     }
+    /// A value the app filled in by itself, as quiet text that opens its choices: lighter than a chip.
+    func contextItem() -> some View {
+        buttonStyle(.borderless).font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 4)
+            .contentShape(.rect)
+    }
 }
 
 /// Lays chips out in lines.

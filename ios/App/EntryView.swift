@@ -242,56 +242,113 @@ struct EntryView: View {
         doseCard
     }
 
+    /// What the meal is (dose-relevant marks) as chips, then where it belongs as one quiet line of menus that the
+    /// app fills in by itself (user request 2026-12-21: too many chips stacked up; usage in the 30 days before: 202 of
+    /// 213 food entries came from the meal chat, no own note, no flip to an own meal).
     private var chips: some View {
-        let units = model.units
-        return FlowLayout {
-            timeChip
+        VStack(alignment: .leading, spacing: 10) {
             if form.carbGrams > 0 {
-                toggleChip("Schnell", "hare", on: form.fast) { form.fast.toggle() }
-                toggleChip("Spätanstieg", "chart.line.uptrend.xyaxis", on: form.late) { form.late.toggle() }
-                if form.estimate == nil, form.dose?.surchargeLevels == true {
-                    menuChip("Fett/Eiweiß", "Fett: \(form.fatLevel.name)", "drop", $form.fatLevel) {
-                        ForEach(FatLevel.allCases, id: \.self) { Text($0.name).tag($0) }
+                FlowLayout {
+                    toggleChip("Schnell", "hare", on: form.fast) { form.fast.toggle() }
+                    toggleChip("Spätanstieg", "chart.line.uptrend.xyaxis", on: form.late) { form.late.toggle() }
+                    if form.estimate == nil, form.dose?.surchargeLevels == true {
+                        menuChip("Fett/Eiweiß", "Fett: \(form.fatLevel.name)", "drop", $form.fatLevel) {
+                            ForEach(FatLevel.allCases, id: \.self) { Text($0.name).tag($0) }
+                        }
                     }
                 }
-                if let place = form.preview?.place, !place.options.isEmpty {
-                    menuChip("Ort", place.options.first { $0.id == form.selectedPlace }?.name ?? "Ort", "mappin", Binding(
+            }
+            contextLine
+        }
+    }
+
+    /// Time, place, meal assignment, day type and note: filled in on their own, so they only read as a line.
+    private var contextLine: some View {
+        FlowLayout(spacing: 16) {
+            if !ownTime {
+                Button("Jetzt", systemImage: "clock") {
+                    time = .now
+                    ownTime = true
+                }.contextItem().accessibilityLabel("Zeitpunkt: jetzt")
+            }
+            if form.carbGrams > 0, let place = form.preview?.place, !place.options.isEmpty {
+                let shown = place.options.first { $0.id == form.selectedPlace }?.name ?? "Kein Ort"
+                Menu {
+                    Picker("Ort", selection: Binding(
                         get: { form.selectedPlace },
                         set: { form.place = $0; form.noPlace = $0 == nil })
                     ) {
                         Text("Kein Ort").tag(Int?.none)
                         ForEach(place.options) { Text($0.name).tag(Int?.some($0.id)) }
                     }
-                }
+                } label: { Label(shown, systemImage: "mappin") }
+                    .contextItem().accessibilityLabel("Ort: \(shown)")
             }
-            if let preview = form.preview {
-                if let assignment = preview.assignment {
-                    let snack = assignment.meal.map { "Snack zu \($0.name)" } ?? "Snack"
-                    menuChip("Zählt als", assignment.snack ? snack : assignment.ownMeal.name, "fork.knife", Binding(
-                        get: { assignment.snack ? "snack" : "meal" }, set: { form.entryAs = $0 })
-                    ) {
-                        Text(snack).tag("snack")
-                        Text("Eigenes \(assignment.ownMeal.name)").tag("meal")
-                    }.disabled(assignment.ownMealTaken)
-                    if let close = assignment.close {
-                        toggleChip("\(close.meal.name) \(Day.clock(close.at)) abschließen", "flag.checkered", on: close.active) {
-                            form.closeMeal = !close.active
-                        }
-                    }
-                }
-                if let split = preview.split {
-                    toggleChip("Split", "arrow.triangle.branch", on: split.active) { form.split = !split.active }
-                }
-                if form.basalOffer > 0 {
-                    toggleChip("Basal \(units.number(form.basalOffer)) IE", "plus", on: form.withBasal) { form.withBasal.toggle() }
-                }
-                if let type = preview.dayType {
-                    menuChip("Tagesart", type.value == "work" ? "Arbeitstag" : type.value == "free" ? "Freier Tag" : "Tagesart", "briefcase",
-                        Binding(get: { type.value ?? "" }, set: setDayType)) {
+            if let assignment = form.preview?.assignment { assignmentMenu(assignment) }
+            if let type = form.preview?.dayType {
+                let shown = type.value == "work" ? "Arbeitstag" : type.value == "free" ? "Freier Tag" : "Tagesart"
+                Menu {
+                    Picker("Tagesart", selection: Binding(get: { type.value ?? "" }, set: setDayType)) {
                         Text("Arbeitstag").tag("work")
                         Text("Freier Tag").tag("free")
                     }
+                } label: { Label(shown, systemImage: "briefcase") }
+                    .contextItem().accessibilityLabel("Tagesart: \(shown)")
+            }
+            if !showNotes && form.notes.isEmpty {
+                Button("Notiz", systemImage: "square.and.pencil") {
+                    showNotes = true
+                    focus = .notes
+                }.contextItem()
+            }
+        }
+    }
+
+    /// "Zählt als" and ending the meal before it in one menu: snack of the meal, end that meal here, or an own meal.
+    private func assignmentMenu(_ assignment: Assignment) -> some View {
+        let close = assignment.close
+        let snack = assignment.meal.map { "Snack zu \($0.name)" } ?? "Snack"
+        let own = "Eigenes \(assignment.ownMeal.name)"
+        let closed = close.flatMap { $0.active ? "\($0.meal.name) \(Day.clock($0.at)) abgeschlossen" : nil }
+        let shown = closed ?? (assignment.snack ? snack : assignment.ownMeal.name)
+        return Menu {
+            if let close {
+                option(close.active ? "Snack zu \(close.meal.name)" : snack, on: assignment.snack && !close.active) {
+                    form.entryAs = "snack"
+                    form.closeMeal = false
                 }
+                option("\(close.meal.name) \(Day.clock(close.at)) hier abschließen", on: close.active) {
+                    form.entryAs = "snack"
+                    form.closeMeal = true
+                }
+            } else {
+                option(snack, on: assignment.snack) {
+                    form.entryAs = "snack"
+                    form.closeMeal = false
+                }
+            }
+            option(own, on: !assignment.snack) {
+                form.entryAs = "meal"
+                form.closeMeal = false
+            }.disabled(assignment.ownMealTaken)
+        } label: { Label(shown, systemImage: closed == nil ? "fork.knife" : "flag.checkered") }
+            .contextItem().accessibilityLabel("Zählt als: \(shown)")
+    }
+
+    private func option(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            if on { Label(title, systemImage: "checkmark") } else { Text(title) }
+        }
+    }
+
+    /// What changes the dose after it is shown: split, basal along, a finger-stick value, own units.
+    private var doseChips: some View {
+        FlowLayout {
+            if let split = form.preview?.split {
+                toggleChip("Split", "arrow.triangle.branch", on: split.active) { form.split = !split.active }
+            }
+            if form.preview != nil && form.basalOffer > 0 {
+                toggleChip("Basal \(model.units.number(form.basalOffer)) IE", "plus", on: form.withBasal) { form.withBasal.toggle() }
             }
             if !fingerOpen {
                 Button("BZ blutig", systemImage: "drop.fill") {
@@ -299,7 +356,12 @@ struct EntryView: View {
                     focus = .finger
                 }.chip()
             }
-            noteChip
+            if !insulinOpen {
+                Button("Eigene IE", systemImage: "keyboard") {
+                    showInsulin = true
+                    focus = .insulin
+                }.chip()
+            }
         }
     }
 
@@ -339,12 +401,8 @@ struct EntryView: View {
                         }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle)
                     }
                 }
-            } else {
-                Button("Eigene IE", systemImage: "keyboard") {
-                    showInsulin = true
-                    focus = .insulin
-                }.chip()
             }
+            doseChips
         }
         .card()
         // Numbers of the old input stay readable but do not look current.
