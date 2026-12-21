@@ -15,7 +15,7 @@
 //! went into a glass of wine eaten at the same time, and the plan stayed open for three hours.
 //!
 //! When the second part fits best follows the glucose course: 60 to 105 min after the meal, glucose from
-//! 180 mg/dL rising by 15 mg/dL per 15 min or more means the carbs act faster or were more, so it is due
+//! 160 mg/dL rising by 10 mg/dL per 15 min or more means the carbs act faster or were more, so it is due
 //! early; at the planned time, glucose below 110 or falling by more than 5 mg/dL per 15 min means the first
 //! part still lowers enough, so it waits (checked again every round) until 60 min past the planned time. Its
 //! amount is always the current forecast's correction; the planned IE stay as orientation.
@@ -49,8 +49,14 @@ pub const SECOND_PART_MARKER: &str = "[DASP2]";
 pub const EARLY_FROM_MINUTES: i64 = 60;
 pub const EARLY_BEFORE_DUE_MINUTES: i64 = 15;
 /// ... with glucose at least this high and rising at least this much per 15 minutes.
-pub const EARLY_MGDL: Decimal = dec!(180);
-pub const EARLY_RISE_MGDL: Decimal = dec!(15);
+///
+/// User decision 2026-12-21 (was 180 and 15; analysis note `split-erinnerung-2026-12-21.md` in the project
+/// files): on 55 split meals since August, the injected second part moved to each rule's time, the old rule left
+/// 25.5 % of the 5 h after the meal above 180 and 5.3 % below 70, 160 and 10 left 24.1 % and 6.9 %. A fixed time
+/// was worse at equal lows (105 min: 27.3 % and 6.4 %). On 2026-12-21 the old rule missed a lunch that stayed
+/// above 180 from 89 min on while rising 6 to 14 mg/dL per 15 min; the new one comes about 60 min after it.
+pub const EARLY_MGDL: Decimal = dec!(160);
+pub const EARLY_RISE_MGDL: Decimal = dec!(10);
 /// Waiting at the planned time: glucose below this or falling by more than this per 15 minutes ...
 pub const WAIT_BELOW_MGDL: Decimal = dec!(110);
 pub const WAIT_FALL_MGDL: Decimal = dec!(5);
