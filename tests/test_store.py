@@ -6,7 +6,7 @@ from pathlib import Path
 from app.store import config, db
 
 
-class MigrationTests(unittest.TestCase):
+class StoreTestCase(unittest.TestCase):
     def setUp(self):
         self.old_path = db.DB_PATH
         self.temp = tempfile.TemporaryDirectory()
@@ -16,6 +16,8 @@ class MigrationTests(unittest.TestCase):
         db.DB_PATH = self.old_path
         self.temp.cleanup()
 
+
+class MigrationTests(StoreTestCase):
     def version(self):
         with db.connect() as connection:
             return connection.execute("PRAGMA user_version").fetchone()[0]
@@ -100,6 +102,50 @@ class MigrationTests(unittest.TestCase):
                 connection.execute(f"PRAGMA user_version={before}")
             db.init()
             self.assertEqual(config.get_settings()[1]["split_min_units"], expected)
+
+
+class ConnectTests(StoreTestCase):
+    """connect() reuses the thread's connection, yet every use is a transaction of its own."""
+
+    def keys(self) -> list[str]:
+        with db.connect() as connection:
+            return [row["key"] for row in connection.execute("SELECT key FROM inbox_seen ORDER BY key")]
+
+    def insert(self, connection: sqlite3.Connection, key: str) -> None:
+        connection.execute("INSERT INTO inbox_seen(key,seen_at) VALUES(?,'')", (key,))
+
+    def test_a_failed_use_is_rolled_back_and_the_next_one_works(self):
+        db.init()
+        with self.assertRaises(ValueError), db.connect() as connection:
+            self.insert(connection, "lost")
+            raise ValueError
+        with db.connect() as connection:
+            self.insert(connection, "kept")
+        self.assertEqual(self.keys(), ["kept"])
+
+    def test_a_use_inside_another_does_not_commit_it(self):
+        db.init()
+        with self.assertRaises(ValueError), db.connect() as outer:
+            self.insert(outer, "outer")
+            self.assertEqual(self.keys(), [])
+            raise ValueError
+        self.assertEqual(self.keys(), [])
+
+    def test_a_replaced_database_file_is_opened_again(self):
+        db.init()
+        with db.connect() as connection:
+            self.insert(connection, "old")
+        copy = Path(self.temp.name) / "copy.sqlite3"
+        with db.connect() as connection:
+            target = sqlite3.connect(copy)
+            connection.backup(target)
+            target.execute("UPDATE inbox_seen SET key='restored'")
+            target.commit()
+            target.close()
+        copy.replace(db.DB_PATH)
+        for suffix in ("-wal", "-shm"):
+            Path(f"{db.DB_PATH}{suffix}").unlink(missing_ok=True)
+        self.assertEqual(self.keys(), ["restored"])
 
 
 if __name__ == "__main__":

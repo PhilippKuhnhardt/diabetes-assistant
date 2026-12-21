@@ -6,6 +6,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta, tzinfo
 
 from app.common import local_zone
+from app.store import marks
 
 MEAL_COLUMNS = [
     "day",
@@ -88,6 +89,9 @@ TREATMENT_COLUMNS = [
     "basal_units",
     "duration",
     "sport_type",
+    "sport_own_effect_mgdl",
+    "sport_own_minutes",
+    "finger_mgdl",
     "role",
     "meal",
     "episode_id",
@@ -170,7 +174,9 @@ entsprechen der App zum Abrufzeitpunkt (aktuelles Nightscout-Profil für alle Ta
   ihrer Wirkung zwischen Beginn und Endpunkt (units × share × isf, in insulin_effect_mgdl enthalten).
 - entries: alle gespiegelten CGM-Werte in mg/dL.
 - treatments: alle gespiegelten Nightscout-Behandlungen inklusive Sport (Basal aus der App
-  als Notiz mit basal_units).
+  als Notiz mit basal_units). sport_own_effect_mgdl / sport_own_minutes: eigene BZ-Senkung und Wirkdauer
+  dieser Sporteinheit statt der Werte ihrer Sportart, leer = nicht eigens gesetzt. finger_mgdl = von Hand
+  gemessener BZ. Seit 21.12.2026.
 - basal: Basal-Injektionen aus der App (lokal gespeichert, nightscout_synced = auch in
   Nightscout). Basal zählt nicht in den Mahlzeitenfaktor.
 - workouts: Trainings aus Apple Health, die die iPhone-App schickt (nur hier gespeichert, nicht in
@@ -196,6 +202,7 @@ def collect(
 ) -> dict[str, list[dict]]:
     """Rows of every read API table for first_day to last_day (inclusive)."""
     zone = local_zone(settings["timezone"])
+    own_effects, own_minutes = marks.sport_session_effects(), marks.sport_session_minutes()
     meals, window_events, entries, treatments, basal, meal_records = [], [], [], [], [], []
     day = first_day
     while day <= last_day:
@@ -321,6 +328,8 @@ def collect(
                 "place": places.get(item["id"]),
                 "dish": ((described.get(item["id"]) or {}).get("dish") or {}).get("name"),
                 "description": (described.get(item["id"]) or {}).get("description") or "",
+                "sport_own_effect_mgdl": own_effects.get(item["id"]),
+                "sport_own_minutes": own_minutes.get(item["id"]),
             }
             for item in payload.get("treatments", [])
             if (at := _local(item["at"], zone))[:10] == own

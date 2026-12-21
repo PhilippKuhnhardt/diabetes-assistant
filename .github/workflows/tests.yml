@@ -1,72 +1,97 @@
 name: Tests
 
+# Every push is checked once: a pull request from this repository shows its branch's push run, so only one
+# from a fork needs a run of its own.
 on:
   push:
   pull_request:
+  workflow_dispatch: # checks everything, on main also deploys
+
+# A newer push replaces the running one. On main nothing gets lost: `changes` compares with the last successful run.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  IS_MAIN: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
 
 jobs:
-  test:
+  changes:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      base: ${{ steps.parts.outputs.base }}
+      server: ${{ steps.parts.outputs.server }}
+      ios: ${{ steps.parts.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Which parts changed
+        id: parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            base=
+          elif [ "$IS_MAIN" = true ]; then
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+          else
+            base=$(git merge-base origin/main HEAD || true)
+          fi
+          echo "base=$base" | tee -a "$GITHUB_OUTPUT"
+          python3 scripts/changed_parts.py "$base" | tee -a "$GITHUB_OUTPUT"
+
+  python:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: ./.github/actions/setup
         with:
-          enable-cache: true
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+          cache: python
+      - name: Install age (the backup tests encrypt and restore)
+        run: sudo apt-get install -y age || (sudo apt-get update && sudo apt-get install -y age)
+      - name: Python lints, types and tests
+        run: uv run python scripts/check.py python
+
+  rust:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version: "26"
-          cache: pnpm
-      - name: Install the locked web packages
-        run: pnpm install --frozen-lockfile
-      - name: Web lints and formatting
-        run: pnpm exec biome ci .
-      - name: CSS Module types up to date
-        run: node scripts/css-module-types.ts --check
-      - name: Web types generated from the Rust core are current
-        run: python3 core/typegen.py --check
-      - name: Web types (the page, then the Vite config and the click test)
-        run: pnpm exec tsc --noEmit && pnpm exec tsc --noEmit -p tsconfig.node.json
-      - name: Build the page
-        run: pnpm build
-      - name: Install Python and the locked packages
-        run: uv sync --locked
-      - name: Python lints
-        run: uv run ruff check --output-format github .
-      - name: Python formatting
-        run: uv run ruff format --check .
-      - name: Python types
-        run: uv run ty check --output-format github
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            core/target
-          key: cargo-${{ runner.os }}-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml') }}
-      - name: Rust formatting
-        run: cargo fmt --manifest-path core/Cargo.toml --all --check
-      - name: Rust lints
-        run: cargo clippy --locked --manifest-path core/Cargo.toml --workspace --all-targets -- -D warnings
-      - name: Build the Rust calculation core
-        run: uv run python core/build.py
+          cache: rust
       - name: Install the coverage tool for the Rust tests
         uses: taiki-e/install-action@cargo-llvm-cov
-      - name: Rust tests with a coverage floor
+      - name: Rust lints and tests with a coverage floor
         run: |
           rustup component add llvm-tools-preview
-          cargo llvm-cov --locked --manifest-path core/Cargo.toml -p diabetes-core --summary-only --fail-under-lines 80
-      - name: Install age (the backup tests encrypt and restore)
-        run: sudo apt-get update && sudo apt-get install -y age
-      - name: Python unit tests
-        run: uv run python -m unittest discover -s tests -v
-      - name: Web unit tests (the page's own logic)
-        run: pnpm test
+          uv run python scripts/check.py rust
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          cache: web
       - name: Install Playwright's browser
         run: pnpm exec playwright install --with-deps chromium
-      - name: Click tests (the critical journeys, phone and desktop)
+      - name: Web lints, types and tests, then the click tests (the critical journeys, phone and desktop)
         # playwright.config.ts starts tests/e2e/server.py; no retries, a failing journey stops the deploy.
-        run: pnpm exec playwright test --trace retain-on-failure
+        run: uv run python scripts/check.py web e2e
       - name: Keep the traces of a failed click test
         if: failure()
         uses: actions/upload-artifact@v7
@@ -75,16 +100,56 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  ios:
+    # The app can only be built on a Mac; this is the check for changes written elsewhere. The server's deploy
+    # does not wait for it.
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: xcode-27 # the compiler of Xcode 26.6 crashes on EntryView.swift
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            core/target
+          key: cargo-xcode27-${{ runner.os }}-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Build the Rust core for the app and for the test server
+        run: |
+          python3 core/build_ios.py
+          uv sync --locked
+          uv run python core/build.py
+      - name: Package tests, also against a server with synthetic data
+        working-directory: ios/DiaryKit
+        env:
+          DIARY_TEST_SERVER: http://127.0.0.1:8765
+        run: |
+          (cd ../.. && exec uv run python tests/e2e/server.py) > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors "$DIARY_TEST_SERVER/health" || { cat "$RUNNER_TEMP/server.log"; exit 1; }
+          swift test
+      - name: Build the app
+        if: ${{ !cancelled() }} # also after a failed test: one run reports both
+        working-directory: ios
+        run: |
+          brew install --quiet xcodegen
+          xcodegen
+          xcodebuild build -quiet -project DiabetesDiary.xcodeproj -scheme DiabetesDiary \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+
   image:
     # The server must not compile the Rust core: a build there filled the
     # VPS's memory and held the CPU at 100 % for half an hour per deploy.
-    # Pull requests build the image too, so a broken Dockerfile fails before it reaches main;
-    # only a push to main pushes and deploys it.
-    needs: test
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    # Every branch builds the image too, so a broken Dockerfile fails before it reaches main. On main it is
+    # pushed under its commit while the tests run; `deploy` waits for them.
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
-    env:
-      RELEASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
       packages: write
@@ -94,23 +159,37 @@ jobs:
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
-        if: env.RELEASE == 'true'
+        if: env.IS_MAIN == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push the image
+      - name: Build the image, on main also push it
         uses: docker/build-push-action@v7
         with:
           context: .
-          push: ${{ env.RELEASE == 'true' }}
-          tags: |
-            ${{ env.IMAGE }}:${{ github.sha }}
-            ${{ env.IMAGE }}:latest
+          push: ${{ env.IS_MAIN == 'true' }}
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
           cache-from: type=gha
-          cache-to: ${{ env.RELEASE == 'true' && 'type=gha,mode=max' || '' }}
+          cache-to: ${{ env.IS_MAIN == 'true' && 'type=gha,mode=max' || '' }}
+
+  deploy:
+    needs: [changes, python, rust, web, image]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Mark the tested image as the latest
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker buildx imagetools create -t "$image:latest" "$image:$GITHUB_SHA"
       - name: Deploy on Coolify
-        if: env.RELEASE == 'true'
         # Optional: set the secrets COOLIFY_URL and COOLIFY_TOKEN (an API token
         # with deploy ability) and the variable COOLIFY_APP_UUID.
         env:
@@ -124,3 +203,21 @@ jobs:
           fi
           curl -fsS --retry 3 -X POST -H "Authorization: Bearer $COOLIFY_TOKEN" \
             "${COOLIFY_URL%/}/api/v1/deploy?uuid=$COOLIFY_APP_UUID&force=false"
+
+  keep-image:
+    # Nothing the server runs changed (the iPhone app, docs): no restart. Coolify pulls the image of main's newest
+    # commit, so the running image also gets this commit's name for the next deploy or restart.
+    needs: changes
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.changes.outputs.server == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker buildx imagetools create -t "$image:$GITHUB_SHA" "$image:${{ needs.changes.outputs.base }}"

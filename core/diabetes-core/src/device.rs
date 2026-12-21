@@ -321,6 +321,10 @@ impl State {
                     day.basal_doses.retain(|dose| text(dose, "id") != id);
                 } else {
                     day.raw_treatments.retain(|row| text(row, "_id") != id);
+                    // Yesterday's range reaches to 13:00 today, so its rows can hold the entry too.
+                    for stored in &mut self.device.earlier {
+                        stored.treatments.retain(|row| text(row, "id") != id);
+                    }
                 }
                 self.compute()?;
                 return Ok(true);

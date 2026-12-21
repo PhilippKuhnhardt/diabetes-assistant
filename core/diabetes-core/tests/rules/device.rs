@@ -114,6 +114,33 @@ fn a_deletion_takes_the_entry_out() {
     assert_eq!(gone["day"]["meals"], json!([]));
 }
 
+/// Yesterday's range reaches to 13:00 today, so its calculated rows hold a morning entry as well: deleted on the
+/// phone, it must not come back from there into "Wirkt noch".
+#[test]
+fn a_deleted_morning_entry_does_not_act_from_yesterdays_rows() {
+    let mut device = device();
+    let morning = ns(
+        "m1",
+        "2026-09-23T10:30:00Z",
+        "Correction Bolus",
+        json!({"insulin": 3}),
+    );
+    device["day"]["raw_treatments"] = json!([morning]);
+    device["earlier"] = json!([{"day": "2026-09-22", "treatments": [
+        {"id": "m1", "at": "2026-09-23T10:30:00Z", "eventType": "Correction Bolus", "insulin": 3, "carbs": 0,
+         "notes": "", "role": "correction", "rapid": true},
+    ]}]);
+    let shown = |pending: Value| {
+        call(
+            "device.view",
+            json!({"device": device, "now": NOW, "pending": pending}),
+        )
+    };
+    assert!(num(&shown(json!([]))["on_board"]["insulin_units"]) > dec("1"));
+    let gone = shown(json!([{"path": "/api/treatment/delete", "payload": {"id": "m1"}}]));
+    assert_eq!(num(&gone["on_board"]["insulin_units"]), dec("0"));
+}
+
 #[test]
 fn an_entry_of_another_day_is_left_out_and_not_counted() {
     let mut old = entry("11:00", json!({"insulin": "3"}));
