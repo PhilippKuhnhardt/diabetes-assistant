@@ -40,7 +40,7 @@ A private German diary and analysis web app for type 1 diabetes: FreeStyle Libre
 ## Trying a change and analysing data
 
 - `uv run python tests/e2e/server.py` serves the app at 127.0.0.1:8765 with synthetic days (`pnpm build` first), with `--real [days]` a throwaway copy of the live app's data (scripts/real_copy.py): look at a change there, with Playwright if you have no browser. Saves stay in that process; never try things in the live app.
-- A model analysis uses the app's own code on that copy: `real_copy.load(days)`, then the services and `core.call(…)`. Do not rebuild the model in a script of your own: rebuilt models drifted from the app and contradicted each other (Fiasp curve, 2026-12-21). `uv run python -m scripts.real_copy check` compares every meal factor of the copy with the live app; run it before trusting a result.
+- A model analysis uses the app's own code on that copy: `real_copy.load(days)`, then the services and `core.call(…)`. Do not rebuild the model in a script of your own: rebuilt models drifted from the app and contradicted each other (Fiasp curve, 2026-12-21). `uv run python -m scripts.real_copy check` compares every meal factor of the copy with the live app; run it before trusting a result. The copy has only the current settings, not their history, so a few older meals with sport differ slightly (4 of 125 on 2026-12-21).
 - A test must pass at any hour. A day's stored rows reach from ten hours before local midnight to 13:00 the next day, so an entry of this morning is in two days' rows. Check a test that uses the real clock with `faketime -f "@2026-12-22 06:00:00"` (apt package faketime).
 
 ## Running and deploying
