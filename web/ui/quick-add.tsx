@@ -1,7 +1,9 @@
 // "+" (concept 2026-11-18): a short choice of what to enter, four tiles in a grid; each tile already says what it would do (the correction dose now, whether
 // basal is still open today). Choosing hands over to app.tsx, which opens the entry in that mode.
 
+import type { PreparedTaken } from "../api.ts";
 import { t } from "./i18n.ts";
+import { PreparedSection } from "./prepared.tsx";
 import css from "./quick-add.module.css";
 
 // Four tiles: the agent, one full manual entry for carbs and insulin (also a
@@ -17,10 +19,13 @@ const CHOICES: { key: QuickAddKind; title: string; main?: boolean }[] = [
 
 export function QuickAdd({
   hints,
+  prepared,
   onChoose,
   onClose,
 }: {
   hints: Partial<Record<QuickAddKind, string>>;
+  // Cooking ahead (web/ui/prepared.tsx), offered while the meal agent is available.
+  prepared?: { onPrepare: () => void; onEat: (taken: PreparedTaken) => void };
   onChoose: (kind: QuickAddKind) => void;
   onClose: () => void;
 }) {
@@ -47,6 +52,7 @@ export function QuickAdd({
           </button>
         ))}
       </div>
+      {prepared && <PreparedSection onPrepare={prepared.onPrepare} onEat={prepared.onEat} />}
     </div>
   );
 }

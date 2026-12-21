@@ -10,6 +10,7 @@
 // part of the form: kind, chips, carbs, basal, sport, influences, dose, note and the save button.
 
 import { useEffect, useRef, useState } from "preact/hooks";
+import type { ChatResult } from "./agent-chat.tsx";
 import { DayTypeSwitch } from "./day.tsx";
 import { DoseHelp } from "./dose.tsx";
 import css from "./entry.module.css";
@@ -47,6 +48,7 @@ export interface EntryControl {
   reset?: () => void;
   choose?: (kind: string, focus: string | null) => void;
   openAgent?: () => void;
+  applyAgent?: (result: ChatResult, prepared?: { id: string; share: number } | null) => void;
   submit?: () => Promise<void>;
   idle?: () => boolean;
   restored?: () => boolean;
@@ -78,6 +80,7 @@ function bindControl(control: EntryControl, form: Form, refs: EntryRefs) {
       setTimeout(() => target?.current?.focus());
     },
     openAgent: form.openAgent,
+    applyAgent: form.applyAgent,
     submit: form.save,
     idle: () =>
       !(["carbs", "insulin", "finger", "notes", "duration", "agent"] as const).some(name => form.state()[name]),

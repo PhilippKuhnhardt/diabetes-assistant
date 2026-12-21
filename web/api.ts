@@ -381,6 +381,45 @@ export interface Estimate {
   portion?: number;
 }
 
+/** A dish cooked ahead, still open (app/services/prepared.py _dish_view). */
+export interface PreparedDish {
+  id: string;
+  name: string;
+  created_at: string;
+  description: string;
+  carbs_g: number;
+  portions: number;
+  weight_g: number | null;
+  carbs_per_portion_g: number;
+  carbs_per_100g: number | null;
+  left_portions: number;
+  left_g: number | null;
+  certainty: Certainty | null;
+  fast: boolean;
+  late: boolean;
+  photo: string | null;
+}
+
+/** GET /api/prepared and what changes it. */
+export interface PreparedList {
+  dishes: PreparedDish[];
+}
+
+/** POST /api/prepared/take: a share of the pot as an estimate the entry form takes over. */
+export interface PreparedTaken {
+  session: string;
+  estimate: Estimate;
+  carbs: number;
+  portion: number;
+  fat_g: number | null;
+  protein_g: number | null;
+  certainty: Certainty;
+  fat_protein: boolean;
+  fast: boolean;
+  late: boolean;
+  prepared: { id: string; share: number };
+}
+
 /** One row of the meal chat: the user's words with their photos, or an answer in short. */
 export type ConversationRow =
   | { role: "user"; text: string; photos: number[] }

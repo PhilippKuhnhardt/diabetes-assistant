@@ -320,6 +320,15 @@ def context_text(
     )
 
 
+# Cooking ahead (services/prepared.py): the estimate is the whole pot, which is later eaten in portions.
+PREPARE_NOTE = pick(
+    "Der Nutzer kocht gerade vor und isst später portionsweise davon: schätze alles, was gekocht wird (den "
+    "ganzen Topf oder alle Zutaten zusammen), nicht eine Portion. Die Portionen teilt die App selbst auf.",
+    "The user is cooking ahead and will eat it in portions later: estimate everything being cooked (the whole "
+    "pot or all ingredients together), not one portion. The app divides it into portions itself.",
+)
+
+
 def _number(value, low: float = 0, high: float = 500) -> float:
     try:
         number = float(value)

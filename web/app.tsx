@@ -12,6 +12,7 @@ import type {
   EntrySaved,
   OpenDay,
   PendingReview,
+  PreparedTaken,
   Settings,
   SettingsView as SettingsData,
   TimelineItem,
@@ -21,7 +22,7 @@ import type { Num } from "./types.ts";
 import { type AnalysisTab, AnalysisView } from "./ui/analysis.tsx";
 import { glucosePoints } from "./ui/charts.tsx";
 import { DayReview, entryLabel, stillRuns } from "./ui/day.tsx";
-import { CHAT_ENTRY, loadDraft } from "./ui/drafts.ts";
+import { CHAT_ENTRY, CHAT_PREPARE, loadDraft } from "./ui/drafts.ts";
 import { deleteBasal, type EntryControl, EntryForm, type PreviewView } from "./ui/entry.tsx";
 import type { CardSave } from "./ui/entry-card.tsx";
 import { checkFired, type FiredOutcome, firedPending } from "./ui/fired.ts";
@@ -45,7 +46,7 @@ import {
   trendSymbol,
   UNIT,
 } from "./ui/lib.tsx";
-import { entryCard, quickAdd } from "./ui/main.tsx";
+import { entryCard, mealChat, quickAdd } from "./ui/main.tsx";
 import { setPrefs } from "./ui/prefs.ts";
 import type { QuickAddKind } from "./ui/quick-add.tsx";
 import {
@@ -964,7 +965,34 @@ function quickAddHints() {
 }
 
 function openQuickAdd() {
-  quickAdd.open({ hints: quickAddHints(), onChoose: chooseEntry });
+  quickAdd.open({
+    hints: quickAddHints(),
+    prepared: agent.info?.available ? { onPrepare: openPrepare, onEat: eatPrepared } : undefined,
+    onChoose: chooseEntry,
+  });
+}
+
+// Cooking ahead (web/ui/prepared.tsx): the meal chat estimates the whole pot and keeps it for later meals.
+function openPrepare() {
+  if (!agent.info?.available) return;
+  mealChat.open({
+    info: agent.info,
+    draftKey: CHAT_PREPARE,
+    context: () => ({ at: null, placeId: null }),
+    prepare: { onSaved: () => {} },
+    onApply: () => {},
+  });
+}
+
+// A share of a dish cooked ahead fills the meal entry like an estimate taken over from the chat.
+function eatPrepared(taken: PreparedTaken) {
+  if (state.view !== "diary") view("diary");
+  $("#entry-title").textContent = QUICK_TITLES.meal;
+  $("#entry-drawer").dataset.quick = "meal";
+  renderEntryActive();
+  openEntryDrawer();
+  entry.choose?.("meal", null);
+  entry.applyAgent?.(taken, taken.prepared);
 }
 
 function chooseEntry(kind: QuickAddKind, { focus = true }: { focus?: boolean } = {}) {

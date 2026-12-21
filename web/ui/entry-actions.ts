@@ -343,7 +343,11 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
   }
 
   // The agent only fills the form; the dose help calculates as always.
-  function applyAgent({ session, estimate, carbs, portion, fat_g, protein_g, certainty, fast, late }: ChatResult) {
+  // A share of a dish cooked ahead comes the same way, with `prepared` to record it as eaten on save.
+  function applyAgent(
+    { session, estimate, carbs, portion, fat_g, protein_g, certainty, fast, late }: ChatResult,
+    prepared: { id: string; share: number } | null = null,
+  ) {
     const index = CERTAINTY_LEVELS.indexOf(certainty);
     set({
       carbs: String(carbs),
@@ -360,6 +364,7 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
         protein_g: protein_g ?? null,
         portion: portion ?? 1,
         range: `${estimate.carbs_low_g}–${estimate.carbs_high_g} g`,
+        prepared,
       },
     });
     requestPosition();

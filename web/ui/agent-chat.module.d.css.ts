@@ -37,6 +37,7 @@ declare const styles: {
   readonly muted: string;
   readonly pending: string;
   readonly portionValues: string;
+  readonly prepareSize: string;
   readonly roundButton: string;
   readonly send: string;
   readonly start: string;
