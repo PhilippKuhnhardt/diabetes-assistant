@@ -132,6 +132,20 @@
   font-size: 12px;
   white-space: nowrap;
 }
+/* A dish from the quick picks in "+": its name and where the carbs came from, with a way to drop it. */
+.dish-picked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.dish-picked .agent-summary {
+  margin: 0;
+}
+.dish-picked :global(.entry-chips) {
+  margin: 0;
+}
 @media (max-width: 950px) {
   :global(.entry-drawer) .entry-actions {
     margin: 0 -16px;

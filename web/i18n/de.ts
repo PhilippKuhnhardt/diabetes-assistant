@@ -513,6 +513,7 @@ export default {
     discardEstimate: "Einschätzung verwerfen",
     dose: "Dosis",
     draftRestored: "Angefangener Eintrag wiederhergestellt",
+    dropDish: "Gericht entfernen",
     estimate: "Essen einschätzen",
     estimated: "geschätzt {range}",
     finger: "BZ blutig gemessen",
@@ -645,8 +646,12 @@ export default {
   quick: {
     basal: "Basal",
     exercise: "Sport",
+    frequent: "meist {grams} g",
     manual: "KE & IE",
     meal: "Essen",
+    picks: "Schnellauswahl",
+    picksAt: "Schnellauswahl · {place}",
+    recent: "zuletzt {grams} g",
     title: "Eintragen",
   },
   settings: {

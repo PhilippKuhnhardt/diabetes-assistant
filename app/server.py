@@ -155,6 +155,7 @@ POST_ROUTES = {
     "/api/backup": backup.run_request,
     "/api/places": places.save,
     "/api/dishes": dishes.save,
+    "/api/dishes/quick": dishes.quick_picks,
     "/api/agent/settings": agent.save_settings,
     "/api/agent/estimate": agent.estimate_request,
     "/api/agent/transcribe": agent.transcribe,

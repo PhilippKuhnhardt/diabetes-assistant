@@ -95,7 +95,7 @@ export const entryCard = {
 };
 
 const add = dialogHost("add-dialog", () => {}, true);
-type AddOptions = Pick<ComponentProps<typeof QuickAdd>, "hints" | "onChoose">;
+type AddOptions = Pick<ComponentProps<typeof QuickAdd>, "hints" | "onChoose" | "onPick">;
 export const quickAdd = {
   open: (options: AddOptions) =>
     add.show(
@@ -105,6 +105,10 @@ export const quickAdd = {
         onChoose={kind => {
           add.close();
           options.onChoose(kind);
+        }}
+        onPick={pick => {
+          add.close();
+          options.onPick(pick);
         }}
       />,
     ),

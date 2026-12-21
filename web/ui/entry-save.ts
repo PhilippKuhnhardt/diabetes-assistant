@@ -99,7 +99,9 @@ export function entryPayload(
           agent_session: s.agent.session_id,
           portion: s.agent.portion ?? 1,
         }
-      : {}),
+      : mode === "meal" && carbs > 0 && s.dish
+        ? { dish_id: s.dish.id }
+        : {}),
   };
 }
 

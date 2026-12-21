@@ -505,6 +505,15 @@ export interface DishesView {
   categories: string[];
 }
 
+/** A quick pick in "+": "frequent" fills in the dish's typical carbs, "recent" those of its last entry. */
+export type QuickPick = core.QuickPick & { reason: "frequent" | "recent" };
+
+/** The quick picks in "+" (POST /api/dishes/quick) and the place they were chosen for. */
+export interface QuickPicks {
+  place: { id: number; name: string | null } | null;
+  picks: QuickPick[];
+}
+
 export interface NotificationsView {
   configured: boolean;
   enabled: Record<string, boolean>;

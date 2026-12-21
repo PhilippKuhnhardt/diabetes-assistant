@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { DoseOption, DoseView, EntrySaved, Slider } from "../../web/api.ts";
 import { factorLine, firstPart, sliderUnits } from "../../web/ui/dose.tsx";
-import { savedMessage } from "../../web/ui/entry-save.ts";
+import { entryPayload, savedMessage } from "../../web/ui/entry-save.ts";
 import {
   blank,
   changedDoses,
@@ -186,5 +186,38 @@ describe("the dose help's factor line", () => {
 
   it("stays away without carbs", () => {
     expect(factorLine(help({ carbs_g: "0" }))).toBeNull();
+  });
+});
+
+describe("a quick pick's dish", () => {
+  const pick = { id: 7, name: "Porridge", hint: "meist 55 g" };
+  const payload = (s: FormState) =>
+    entryPayload(s, {
+      day: DAY,
+      today: DAY,
+      at: `${DAY}T08:00:00Z`,
+      help: null,
+      basalUnits: 0,
+      pending: { event: null, basal: {} },
+    }) as Record<string, unknown>;
+  it("is saved with the carbs, and the agent's dish wins over it", () => {
+    expect(payload({ ...blank("meal"), carbs: "55", dish: pick }).dish_id).toBe(7);
+    expect(payload({ ...blank("meal"), dish: pick }).dish_id).toBeUndefined();
+    const agent = {
+      session_id: "s",
+      dish_name: "Müsli",
+      description: "",
+      fat_g: null,
+      protein_g: null,
+      portion: 1,
+      range: "",
+    };
+    const both = payload({ ...blank("meal"), carbs: "55", dish: pick, agent });
+    expect([both.dish_id, both.dish_name]).toEqual([undefined, "Müsli"]);
+  });
+  it("survives a reload with the draft", () => {
+    localStorage.clear();
+    keepFormDraft(DAY, { ...blank("meal"), carbs: "55", dish: pick });
+    expect(loadFormDraft(DAY)?.dish).toEqual(pick);
   });
 });

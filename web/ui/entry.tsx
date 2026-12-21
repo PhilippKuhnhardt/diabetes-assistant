@@ -10,6 +10,7 @@
 // part of the form: kind, chips, carbs, basal, sport, influences, dose, note and the save button.
 
 import { useEffect, useRef, useState } from "preact/hooks";
+import type { QuickPick } from "../api.ts";
 import { DayTypeSwitch } from "./day.tsx";
 import { DoseHelp } from "./dose.tsx";
 import css from "./entry.module.css";
@@ -47,6 +48,7 @@ export interface EntryControl {
   reset?: () => void;
   choose?: (kind: string, focus: string | null) => void;
   openAgent?: () => void;
+  pickDish?: (pick: QuickPick) => void;
   submit?: () => Promise<void>;
   idle?: () => boolean;
   restored?: () => boolean;
@@ -78,6 +80,7 @@ function bindControl(control: EntryControl, form: Form, refs: EntryRefs) {
       setTimeout(() => target?.current?.focus());
     },
     openAgent: form.openAgent,
+    pickDish: form.pickDish,
     submit: form.save,
     idle: () =>
       !(["carbs", "insulin", "finger", "notes", "duration", "agent"] as const).some(name => form.state()[name]),
@@ -339,6 +342,24 @@ function CarbsCard({ form, s, refs }: Part) {
   return (
     <section id="entry-meal-fields" class={css.entryCard} aria-label={t("entry.food")} hidden={!meal}>
       <p class={css.entryCardTitle}>{t("entry.food")}</p>
+      {s.dish && !s.agent && (
+        <div id="entry-dish" class={css.dishPicked}>
+          <p class={css.agentSummary}>
+            <strong>{s.dish.name}</strong>
+            {s.dish.hint && <span>{s.dish.hint}</span>}
+          </p>
+          <div class="entry-chips">
+            <button
+              type="button"
+              class={`chip ${css.quietChip}`}
+              title={t("entry.dropDish")}
+              onClick={() => form.set({ dish: null })}
+            >
+              {t("entry.discard")}
+            </button>
+          </div>
+        </div>
+      )}
       <div class={css.agentEntry}>
         {s.agent && (
           <p id="entry-agent-summary" class={css.agentSummary}>

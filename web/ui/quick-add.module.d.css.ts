@@ -4,6 +4,12 @@ declare const styles: {
   readonly choices: string;
   readonly grab: string;
   readonly main: string;
+  readonly pick: string;
+  readonly pickHint: string;
+  readonly pickName: string;
+  readonly pickRow: string;
+  readonly picks: string;
+  readonly picksTitle: string;
   readonly quickAdd: string;
   readonly quickAddHead: string;
 };
