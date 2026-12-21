@@ -373,3 +373,17 @@ private func session(_ kind: String, from start: Double, minutes: Int, notes: St
     #expect(dish.history.first?.ratioText == "−5 %")
     #expect(dish.history.first?.rapidUnits == 6.5)
 }
+
+@Test func theAutomatikAlternativesKeepTheirSettingsChange() throws {
+    let trade = try JSONDecoder.diary.decode(Derivation.Tradeoffs.self, from: Data("""
+        {"meal_count": 12, "cloud": [{"below": 2, "above": 5, "variants": 3}],
+         "current": {"lookback_days": 30, "half_life_days": "7", "percentile": "37.5", "surcharge_mgdl": "0", "below": 2,
+          "in_range": 6, "above": 4, "median_abs_deviation": null, "median_glucose": "131", "changes": [], "variants": 1},
+         "line": [{"lookback_days": 30, "half_life_days": "7", "percentile": "30", "surcharge_mgdl": "0", "below": 1,
+          "in_range": 6, "above": 5, "median_abs_deviation": null, "median_glucose": "140", "changes": ["percentile"],
+          "variants": 1, "delta_below": -1, "delta_above": 1, "delta_median_glucose": "9", "apply": {"auto_percentile": "30"}}]}
+        """.utf8))
+    #expect(trade.current.range.inRange == 6)
+    #expect(trade.line.first?.changes == ["percentile"])
+    #expect(trade.line.first?.apply == .object(["auto_percentile": "30"]))
+}

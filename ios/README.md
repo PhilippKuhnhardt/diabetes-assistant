@@ -87,4 +87,11 @@ Analyse → Gerichte is the dish catalogue (ios/App/DishCatalogView.swift, GET/P
 hint, outcome and main meals, and rename, category, archive, merge and delete; every change answers with the whole
 catalogue.
 
-Not in the app yet (use the web page): the analysis beyond the tab's summary, English texts.
+Analyse (ios/App/AnalysisScreens.swift) draws GET /api/summary in four parts like the page's "Werte" and
+"Automatik": Mahlzeiten (miss per meal kind, weekly trend, misses by carb certainty and "Schnell", every meal),
+Sport (assumed against measured per kind, with "Übernehmen" for a better standard), Basal (drift, nights, basal
+changes) and Automatik (how the factor is derived, the alternatives and each control tried alone, the stress
+surcharge). "Übernehmen" posts the change the server attached to /api/settings; the banner's "Rückgängig" sends the
+values it replaced. The page's full matrix of every combination stays on the page.
+
+Not in the app yet (use the web page): the matrix of all Automatik combinations, English texts.
