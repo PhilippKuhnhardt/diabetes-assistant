@@ -2766,6 +2766,38 @@ class IntegrationTests(ServerTestCase):
             self.request("/api/dishes", method="POST", body={"action": "delete", "id": dish_id})["dishes"], []
         )
 
+    def test_quick_picks_offer_the_frequent_and_the_last_dishes_at_the_place_of_the_position(self):
+        # User request 2026-12-21: the most frequent dishes and the last ones (at home) to enter with one tap.
+        self.request("/api/settings")
+        view = self.request("/api/places", method="POST", body={"action": "create", "name": "Zuhause"})
+        home = view["places"][0]["id"]
+        self.request(
+            "/api/places", method="POST", body={"action": "add_spot", "place_id": home, "coordinates": "49.0, 8.4"}
+        )
+        now = datetime.now(UTC).replace(microsecond=0)
+        today = now.astimezone(ZoneInfo("Europe/Berlin")).date().isoformat()
+
+        def eat(minutes, dish, carbs, place):
+            at = (now - timedelta(minutes=minutes)).isoformat()
+            body = {"day": today, "at": at, "mode": "meal", "carbs": carbs, "dish_name": dish, "place_id": place}
+            self.request("/api/entry", method="POST", body=body)
+
+        eat(4, "Porridge", "50", home)
+        eat(3, "Porridge", "60", home)
+        eat(2, "Skyr", "15", "none")
+        eat(1, "Cappuccino", "10", home)
+        here = {"lat": 49.0005, "lon": 8.4, "accuracy_m": 20, "captured_at": now.isoformat()}
+        answer = self.request("/api/dishes/quick", method="POST", body={"position": here})
+        self.assertEqual(answer["place"], {"id": home, "name": "Zuhause"})
+        self.assertEqual(
+            [(pick["name"], pick["reason"], pick["carbs_g"]) for pick in answer["picks"]],
+            [("Porridge", "frequent", 55), ("Cappuccino", "recent", 10)],
+        )
+        # Without a position the last dishes are wherever they were eaten.
+        answer = self.request("/api/dishes/quick", method="POST", body={})
+        self.assertIsNone(answer["place"])
+        self.assertEqual([pick["name"] for pick in answer["picks"]], ["Porridge", "Cappuccino", "Skyr"])
+
     def test_place_is_suggested_from_defined_spots_else_the_fallback_and_no_position_is_stored(self):
         self.request("/api/settings")
         canteen = self.request("/api/places", method="POST", body={"action": "create", "name": "Kantine"})

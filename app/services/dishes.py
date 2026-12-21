@@ -5,12 +5,14 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from app import core
 from app import dishes as rules
 from app.common import local_zone, parse_instant
 from app.i18n import tr
 from app.store import agent as agent_store
 from app.store import config, marks, mirror
 from app.store import dishes as store
+from app.store import places as places_store
 
 VIEW_DAYS = 120
 VIEW_MAX_DAYS = 730
@@ -155,6 +157,26 @@ def save(payload: dict) -> dict:
     else:
         store.delete_dish(_id(payload, "id"))
     return view()
+
+
+def quick_picks(payload: dict) -> dict:
+    """The dishes "+" offers to enter with one tap (core dishes.rs `quick_picks`): the most frequent at about this
+    time of day and the last ones, at the place the position suggests (as the entry form would) when there is one.
+    A pick only fills the entry form; the dose help calculates as always."""
+    from app.services import places
+
+    zone = _zone()
+    now = datetime.now(zone)
+    place = places.chips(payload, now)
+    place_id = place["place_id"]
+    located = places_store.entry_places()
+    records = [
+        {**row, "at": parse_instant(row["at"]).astimezone(zone).isoformat(), "place_id": located.get(row["event_id"])}
+        for row in store.dish_records(now - timedelta(days=core.call("dishes.pick_days")))
+    ]
+    picks = rules.quick_picks(records, store.all_dishes(), now, place_id)
+    name = next((option["name"] for option in place["options"] if option["id"] == place_id), None)
+    return {"place": {"id": place_id, "name": name} if place_id is not None else None, "picks": picks}
 
 
 def dish_id(payload: dict) -> int | None:

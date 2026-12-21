@@ -101,6 +101,8 @@
    "float"
   ]
  },
+ "dishes.pick_days": {},
+ "dishes.quick_picks": {},
  "dishes.reference_factor": {
   "$": [
    "float"

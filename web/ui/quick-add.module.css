@@ -1,3 +1,44 @@
+/* Quick picks under the tiles: dish chips that wrap, so the last ones stay in sight. */
+.picks {
+  margin-top: 16px;
+}
+.picks-title {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pick-row button.pick {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: calc(50% - 4px);
+  padding: 9px 12px;
+  border-radius: 11px;
+  text-align: left;
+}
+.pick-name {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick-hint {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.pick-row button.pick:hover {
+  border-color: var(--green);
+}
 .quick-add {
   padding: 8px 18px 18px;
 }

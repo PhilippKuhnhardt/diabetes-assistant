@@ -8,7 +8,7 @@
 use crate::context::tr;
 use crate::model::decimal_of;
 use crate::stats;
-use chrono::{Duration, NaiveDate};
+use chrono::{DateTime, Duration, FixedOffset, NaiveDate, Timelike};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
 use rust_decimal_macros::dec;
@@ -24,6 +24,20 @@ pub const RATIO_MIN_MEALS: usize = 3;
 pub const TYPICAL_ENTRIES: usize = 5;
 /// The catalogue shows this many of a dish's latest main meals.
 pub const HISTORY_ROWS: usize = 12;
+
+// Quick picks in "+" (user request 2026-12-21: "die 2-3 häufigsten Gerichte und eventuell die letzten 1-2,
+// zumindest zuhause"). They only fill the entry form with a dish and its carbs; the dose help calculates as
+// always. Prototype values, chosen by judgement: Cappuccino in the morning and the evening's pasta should not
+// crowd each other out, so frequency counts only entries at about this time of day.
+/// Entries this many days back count.
+pub const PICK_DAYS: i64 = 60;
+/// Frequency counts entries within this many minutes of the current clock time (either side, across midnight).
+pub const PICK_CLOCK_MINUTES: i64 = 180;
+/// This many of the most frequent dishes, each entered at least PICK_MIN_COUNT times.
+pub const FREQUENT_PICKS: usize = 3;
+pub const PICK_MIN_COUNT: usize = 2;
+/// Then this many of the dishes entered last (at the current place when it is known), any time of day.
+pub const RECENT_PICKS: usize = 2;
 
 type Row = Map<String, Value>;
 
@@ -283,6 +297,128 @@ pub fn catalogue(meals: &[Row], dish_ids: &[i64], records: &[Row]) -> Vec<Catalo
             }
         })
         .collect()
+}
+
+/// One quick pick: a dish with the carbs it fills in.
+#[derive(Clone, Debug, Serialize)]
+pub struct QuickPick {
+    pub dish_id: i64,
+    pub name: String,
+    /// "frequent" (typical carbs of the dish) or "recent" (the carbs of that last entry).
+    pub reason: &'static str,
+    pub carbs_g: Option<i64>,
+    /// Entries of the dish that counted for the frequency (at this time of day and place).
+    pub count: usize,
+    /// When it was eaten last, as stored.
+    pub last_at: String,
+}
+
+fn local_time(row: &Row) -> Option<DateTime<FixedOffset>> {
+    DateTime::parse_from_rfc3339(text(row, "at")).ok()
+}
+
+/// Minutes between two clock times, across midnight.
+fn clock_distance(a: &DateTime<FixedOffset>, b: &DateTime<FixedOffset>) -> i64 {
+    let minutes = |at: &DateTime<FixedOffset>| i64::from(at.hour() * 60 + at.minute());
+    let gap = (minutes(a) - minutes(b)).abs();
+    gap.min(24 * 60 - gap)
+}
+
+/// The dishes "+" offers to enter with one tap: the FREQUENT_PICKS dishes entered most often at about this time
+/// of day (at the current place first, then anywhere), then the RECENT_PICKS other dishes entered last (at the
+/// current place when it is known). `records` are the dish records oldest first (dish_id, carbs_g, at in local
+/// time, place_id), `dishes` the catalogue (id, name, archived); archived dishes are never offered.
+pub fn quick_picks(
+    records: &[Row],
+    dishes: &[Row],
+    now: DateTime<FixedOffset>,
+    place_id: Option<i64>,
+) -> Vec<QuickPick> {
+    let names: std::collections::HashMap<i64, String> = dishes
+        .iter()
+        .filter(|dish| {
+            !dish
+                .get("archived")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+        })
+        .filter_map(|dish| Some((dish.get("id")?.as_i64()?, text(dish, "name").to_string())))
+        .collect();
+    let first = now - Duration::days(PICK_DAYS);
+    let rows: Vec<(i64, DateTime<FixedOffset>, &Row)> = records
+        .iter()
+        .filter_map(|row| Some((row.get("dish_id")?.as_i64()?, local_time(row)?, row)))
+        .filter(|(dish, at, _)| names.contains_key(dish) && *at >= first && *at <= now)
+        .collect();
+    let at_place =
+        |row: &Row| place_id.is_some() && row.get("place_id").and_then(Value::as_i64) == place_id;
+    let pick = |dish_id: i64, reason, carbs_g, count, last: &Row| QuickPick {
+        dish_id,
+        name: names[&dish_id].clone(),
+        reason,
+        carbs_g,
+        count,
+        last_at: text(last, "at").to_string(),
+    };
+    let mut picks: Vec<QuickPick> = Vec::new();
+    let near: Vec<&(i64, DateTime<FixedOffset>, &Row)> = rows
+        .iter()
+        .filter(|(_, at, _)| clock_distance(at, &now) <= PICK_CLOCK_MINUTES)
+        .collect();
+    for here in [true, false] {
+        if here && place_id.is_none() {
+            continue;
+        }
+        // Per dish: how often, and the index of its latest entry (later wins a tie).
+        let mut counts: Vec<(i64, usize, usize)> = Vec::new();
+        for (index, (dish, _, row)) in near.iter().enumerate() {
+            if here && !at_place(row) {
+                continue;
+            }
+            match counts.iter_mut().find(|(id, _, _)| id == dish) {
+                Some(entry) => {
+                    entry.1 += 1;
+                    entry.2 = index;
+                }
+                None => counts.push((*dish, 1, index)),
+            }
+        }
+        counts.sort_by(|a, b| b.1.cmp(&a.1).then(b.2.cmp(&a.2)));
+        for (dish, count, last) in counts {
+            if picks.len() >= FREQUENT_PICKS || count < PICK_MIN_COUNT {
+                break;
+            }
+            if picks.iter().any(|p| p.dish_id == dish) {
+                continue;
+            }
+            let carbs: Vec<Option<Decimal>> = rows
+                .iter()
+                .filter(|(id, _, _)| *id == dish)
+                .map(|(_, _, row)| number(row.get("carbs_g")))
+                .collect();
+            picks.push(pick(
+                dish,
+                "frequent",
+                typical_carbs(&carbs),
+                count,
+                near[last].2,
+            ));
+        }
+    }
+    let frequent = picks.len();
+    for (dish, _, row) in rows.iter().rev() {
+        if picks.len() >= frequent + RECENT_PICKS {
+            break;
+        }
+        if (place_id.is_some() && !at_place(row)) || picks.iter().any(|p| p.dish_id == *dish) {
+            continue;
+        }
+        let carbs = number(row.get("carbs_g"))
+            .filter(|v| *v > Decimal::ZERO)
+            .map(whole);
+        picks.push(pick(*dish, "recent", carbs, 0, row));
+    }
+    picks
 }
 
 #[cfg(test)]

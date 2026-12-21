@@ -70,3 +70,9 @@ def catalogue(meals: list[dict], dish_ids: list[int], records: list[dict]) -> di
     """Per dish: count, typical_carbs, last_at, outcome, hint and its latest main meals (newest first)."""
     result = core.call("dishes.catalogue", meals=meals, dish_ids=dish_ids, records=records)
     return {row.pop("id"): row for row in result}
+
+
+def quick_picks(records: list[dict], dishes: list[dict], now, place_id: int | None) -> list[dict]:
+    """The dishes "+" offers to enter with one tap: the most frequent at about this time of day, then the last ones
+    (at the place when known), each with the carbs it fills in."""
+    return core.call("dishes.quick_picks", records=records, dishes=dishes, now=now, place_id=place_id)
