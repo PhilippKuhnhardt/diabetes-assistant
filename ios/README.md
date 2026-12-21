@@ -26,6 +26,10 @@ An entry is kept on the device, counted and shown at once, then sent in the back
 server does not confirm it, an alert says so and it stays under "Nicht gespeichert". The app opens with its last state
 (inputs, settings and glucose value, as files protected until the first unlock, deleted on signing out).
 
+Opened again after a while, the app first shows the last inputs, recalculated for now. As long as their last
+reading is too old for a forecast, "Wirkt noch" says "Wird aktualisiert …", or "Nicht aktualisiert, Stand 15:26"
+when the new inputs failed to load; "Kein aktueller CGM-Wert" means current inputs without a recent reading.
+
 For a meal entered for now the app asks for one position (when in use only) and sends it with the preview and the
 save, so the place chip is preselected as on the web page (core places.rs); it is never kept. "Nur eintragen" in the
 meal chat hands the turn to the server, which estimates and saves the meal without insulin; the app asks for the

@@ -64,6 +64,10 @@ final class AppModel {
     /// What this device calculates with; nil until the server answered once.
     private var core: LocalCore?
     private(set) var coreFrom: Date?
+    /// Fresh inputs are on their way.
+    private(set) var loadingInputs = false
+    /// The app was opened with inputs older than a round of `follow`: their last reading says nothing about now.
+    var inputsOld: Bool { coreFrom.map { Date.now.timeIntervalSince($0) > 120 } ?? true }
     /// Sent changes the core's inputs do not hold yet.
     private var changes: [Change] = []
     private struct Change {
@@ -258,6 +262,7 @@ final class AppModel {
 
     /// Everything at once; each answer shows as soon as it is there.
     func refresh() async {
+        loadingInputs = true
         await recompute()
         async let settingsError = attempt { [self] in
             let fresh: SettingsView = try await call { try await $0.get("/api/settings") }
@@ -287,6 +292,7 @@ final class AppModel {
     }
 
     private func loadInputs() async throws {
+        defer { loadingInputs = false }
         // Confirmed before this request started: the answer holds them.
         let held = Set(changes.filter(\.confirmed).map(\.pending.id))
         let loaded = try await call { try await $0.device() }
