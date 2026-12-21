@@ -63,6 +63,8 @@ export async function dropDraft(key: string): Promise<void> {
   await run("readwrite", store => store.delete(key));
 }
 
-// The keys: the chat opened from the entry form, and the chat of a saved meal's card ("Nachbessern").
+// The keys: the chat opened from the entry form, the one cooking ahead ("Vorkochen"), and the chat of a saved
+// meal's card ("Nachbessern").
 export const CHAT_ENTRY = "chat:entry";
+export const CHAT_PREPARE = "chat:prepare";
 export const chatForEvent = (eventId: string): string => `chat:event:${eventId}`;

@@ -11,7 +11,7 @@ from app import calculation, core
 from app.common import local_zone, parse_instant
 from app.i18n import tr
 from app.ingestion import nightscout
-from app.services import basal, day_view, diary, dose_help, places
+from app.services import basal, day_view, diary, dose_help, places, prepared
 from app.store import config, marks
 
 # The rules of the form (assignment, closing a meal, basal chip, split chip, dose options, slider, what a
@@ -139,6 +139,9 @@ def save(payload: dict) -> dict:
         )
     if carbs > 0:
         places.record(saved["event_id"], at, payload)
+    if carbs > 0 and payload.get("prepared_id"):
+        # A share of a dish cooked ahead (services/prepared.py).
+        prepared.eaten(payload["prepared_id"], payload.get("prepared_share"), saved["event_id"])
     basal_units = calculation.dec(plan["basal_units"])
     basal_result = basal_error = None
     if basal_units > 0:

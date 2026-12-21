@@ -387,7 +387,7 @@ def estimate(payload: dict) -> dict:
         place,
         rules.catalogue_text(catalogue, _examples()),
         [item["name"] for item in place_store.all_places()],
-    )
+    ) + ("\n\n" + rules.PREPARE_NOTE if payload.get("prepare") else "")
     turns: list[dict] = [*history, {"role": "user", "text": text or tr("(nur Fotos)"), "photos": len(new_photos)}]
     encoded = [base64.b64encode(photo).decode() for photo in photos]
     shares = _photo_shares(turns, len(photos))
@@ -609,6 +609,8 @@ def records(event_ids: list[str]) -> dict[str, dict]:
             # The portion the user took the estimate over with (1 = as estimated); carbs_g of the entry already has it.
             "agent_portion": portion_value(estimate.get("portion")) or 1.0,
             "agent_items": estimate.get("items"),
+            # A share of a dish cooked ahead: the whole pot's carbs, its portions or weight and the share eaten.
+            "agent_prepared": estimate.get("prepared"),
             "agent_model": session["provider"] + ":" + session["model"],
             # The user's own words to the agent, in order, with how many photos each message added
             # (a benchmark of carb estimates needs what the user said, not the agent's description).

@@ -62,6 +62,14 @@ export const mealChat = {
             },
           }
         }
+        prepare={
+          options.prepare && {
+            onSaved: () => {
+              chat.close();
+              options.prepare?.onSaved();
+            },
+          }
+        }
         onApply={result => {
           options.onApply(result);
           chat.close();
@@ -95,12 +103,24 @@ export const entryCard = {
 };
 
 const add = dialogHost("add-dialog", () => {}, true);
-type AddOptions = Pick<ComponentProps<typeof QuickAdd>, "hints" | "onChoose" | "onPick">;
+type AddOptions = Pick<ComponentProps<typeof QuickAdd>, "hints" | "prepared" | "onChoose" | "onPick">;
 export const quickAdd = {
   open: (options: AddOptions) =>
     add.show(
       <QuickAdd
         hints={options.hints}
+        prepared={
+          options.prepared && {
+            onPrepare: () => {
+              add.close();
+              options.prepared?.onPrepare();
+            },
+            onEat: taken => {
+              add.close();
+              options.prepared?.onEat(taken);
+            },
+          }
+        }
         onClose={add.close}
         onChoose={kind => {
           add.close();

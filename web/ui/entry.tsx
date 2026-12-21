@@ -11,6 +11,7 @@
 
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { QuickPick } from "../api.ts";
+import type { ChatResult } from "./agent-chat.tsx";
 import { DayTypeSwitch } from "./day.tsx";
 import { DoseHelp } from "./dose.tsx";
 import css from "./entry.module.css";
@@ -48,6 +49,7 @@ export interface EntryControl {
   reset?: () => void;
   choose?: (kind: string, focus: string | null) => void;
   openAgent?: () => void;
+  applyAgent?: (result: ChatResult, prepared?: { id: string; share: number } | null) => void;
   pickDish?: (pick: QuickPick) => void;
   submit?: () => Promise<void>;
   idle?: () => boolean;
@@ -80,6 +82,7 @@ function bindControl(control: EntryControl, form: Form, refs: EntryRefs) {
       setTimeout(() => target?.current?.focus());
     },
     openAgent: form.openAgent,
+    applyAgent: form.applyAgent,
     pickDish: form.pickDish,
     submit: form.save,
     idle: () =>

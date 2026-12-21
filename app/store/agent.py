@@ -94,6 +94,31 @@ def save_session(
         )
 
 
+def copy_session(source: dict, session_id: str, at: datetime, estimate: dict) -> None:
+    """A new estimate made from an earlier one (a portion of a dish cooked ahead): its conversation and
+    photos with another estimate; no calls of its own."""
+    now = _now()
+    with connect() as db:
+        db.execute(
+            "INSERT INTO agent_sessions(id,created_at,updated_at,at,provider,model,messages,estimate,photos) "
+            "VALUES(?,?,?,?,?,?,?,?,?)",
+            (
+                session_id,
+                now,
+                now,
+                at.astimezone(UTC).isoformat(),
+                source["provider"],
+                source["model"],
+                json.dumps(source["messages"], ensure_ascii=False),
+                json.dumps(estimate, ensure_ascii=False),
+                source["photos"],
+            ),
+        )
+    for index in range(source["photos"]):
+        if photo_path(source["id"], index).is_file():
+            save_photos(session_id, [photo_path(source["id"], index).read_bytes()], start=index)
+
+
 def link_session(session_id: str, event_id: str) -> None:
     """The estimate belongs to this diary entry from now on."""
     with connect() as db:

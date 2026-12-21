@@ -32,6 +32,7 @@ from app.services import (
     health,
     notifications,
     places,
+    prepared,
     read_api,
     settings,
     summary,
@@ -123,6 +124,7 @@ GET_ROUTES = {
     "/api/agent/models": agent.models,
     "/api/agent/session": agent.for_entry,
     "/api/agent/job": agent.job,
+    "/api/prepared": prepared.view,
     "/api/days/week": day_view.week_view,
     "/api/review/pending": day_view.pending_review,
 }
@@ -159,6 +161,9 @@ POST_ROUTES = {
     "/api/agent/settings": agent.save_settings,
     "/api/agent/estimate": agent.estimate_request,
     "/api/agent/transcribe": agent.transcribe,
+    "/api/prepared": prepared.create,
+    "/api/prepared/take": prepared.take,
+    "/api/prepared/done": prepared.finish,
     "/api/health/workouts": health.save_workouts,
 }
 

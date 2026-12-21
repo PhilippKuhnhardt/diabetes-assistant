@@ -1,0 +1,93 @@
+/* "Vorgekocht" in "+": dishes cooked ahead and how much of one goes on the plate. */
+.prepared {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.prepared p {
+  margin: 0;
+}
+.dishes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dish {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.dish button.dish-head:not(:global(.primary)) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+.dish-head img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: none;
+}
+.dish-head span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dish-head small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.eat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+.amounts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.grams {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.grams input {
+  width: 90px;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+.actions button:global(.primary) {
+  flex: 1;
+}
