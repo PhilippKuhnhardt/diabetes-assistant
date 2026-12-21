@@ -239,7 +239,7 @@ class ServerTestCase(unittest.TestCase):
             },
         ]
         self.fake = ThreadingHTTPServer(("127.0.0.1", 0), FakeNightscout)
-        threading.Thread(target=self.fake.serve_forever, daemon=True).start()
+        threading.Thread(target=self.fake.serve_forever, args=(0.01,), daemon=True).start()
         os.environ.update(
             {
                 "NIGHTSCOUT_URL": f"http://127.0.0.1:{self.fake.server_port}",
@@ -249,7 +249,7 @@ class ServerTestCase(unittest.TestCase):
             }
         )
         self.app = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        threading.Thread(target=self.app.serve_forever, daemon=True).start()
+        threading.Thread(target=self.app.serve_forever, args=(0.01,), daemon=True).start()
         self.base = f"http://127.0.0.1:{self.app.server_port}"
         self.request(
             "/api/settings",

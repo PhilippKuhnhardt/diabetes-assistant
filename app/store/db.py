@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import threading
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -27,25 +28,79 @@ def inserted_id(cursor: sqlite3.Cursor) -> int:
 
 
 # Database files this process already switched to WAL. The mode is stored in the file, so later
-# connections skip the directory check and the PRAGMA (the background round opens hundreds).
+# connections skip the directory check and the PRAGMA.
 _prepared: set[Path] = set()
+
+
+class _Kept:
+    """Each thread keeps one connection open. Opening one reads the whole schema again, and an analysis page
+    runs thousands of short queries: reusing it makes them several times faster. It closes with its thread."""
+
+    def __init__(self) -> None:
+        self.connection: sqlite3.Connection | None = None
+        self.file: tuple[Path, int, int] | None = None  # the database it belongs to (path, device, inode)
+        self.busy = False
+
+    def close(self) -> None:
+        if self.connection is not None:
+            self.connection.close()
+        self.connection = self.file = None
+
+    def __del__(self) -> None:
+        self.close()
+
+
+_threads = threading.local()
+
+
+def _open(path: Path) -> sqlite3.Connection:
+    if path not in _prepared:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    # The thread's end may clean up on another thread; every use stays on the thread that opened it.
+    db = sqlite3.connect(path, check_same_thread=False)
+    if path not in _prepared:
+        db.execute("PRAGMA journal_mode=WAL")
+        _prepared.add(path)
+    return db
+
+
+def _file(path: Path) -> tuple[Path, int, int] | None:
+    try:
+        found = path.stat()
+    except FileNotFoundError:
+        return None
+    return path, found.st_dev, found.st_ino
 
 
 @contextmanager
 def connect() -> Generator[sqlite3.Connection]:
+    """One transaction: committed at the end, rolled back on an exception. A connect() inside another one
+    gets a connection of its own, so it neither commits nor sees the outer transaction."""
     path = DB_PATH
-    if path not in _prepared:
-        path.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(path)
-    try:
+    kept: _Kept | None = getattr(_threads, "kept", None)
+    if kept is None:
+        kept = _threads.kept = _Kept()
+    if kept.busy:
+        db = _open(path)
         db.row_factory = sqlite3.Row
-        if path not in _prepared:
-            db.execute("PRAGMA journal_mode=WAL")
-            _prepared.add(path)
-        with db:
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+        return
+    file = _file(path)
+    if kept.connection is None or file is None or kept.file != file:
+        kept.close()
+        kept.connection = _open(path)
+        kept.connection.row_factory = sqlite3.Row
+        kept.file = _file(path)
+    kept.busy = True
+    try:
+        with kept.connection as db:
             yield db
     finally:
-        db.close()
+        kept.busy = False
 
 
 BASE_SCHEMA = """

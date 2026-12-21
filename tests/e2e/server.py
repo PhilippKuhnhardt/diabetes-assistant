@@ -1,3 +1,6 @@
+"""The app on http://127.0.0.1:8765 with a fake Nightscout: synthetic days for the click tests, or with
+`--real [days]` a throwaway copy of the live app's data (scripts/real_copy.py). Nothing leaves this process."""
+
 import json
 import math
 import os
@@ -126,6 +129,16 @@ PROFILE = {
     },
 }
 
+# A copy of the live app's data instead: its rows replace the fake ones, saves stay in this process.
+REAL = "--real" in sys.argv[1:]
+if REAL:
+    from scripts import real_copy
+
+    copied = real_copy.load(int(sys.argv[-1]) if sys.argv[-1].isdigit() else 30)
+    entries, treat = real_copy.nightscout_rows(copied)
+    entries.sort(key=lambda entry: entry["date"], reverse=True)
+    PROFILE = real_copy.nightscout_profile(copied["settings"])
+
 
 def moment(value) -> float:
     """A Nightscout time as epoch milliseconds: given as milliseconds or as an ISO string."""
@@ -165,7 +178,7 @@ class NS(BaseHTTPRequestHandler):
         # analysis's first load mirror the whole fake history into each of its ~120 days, which took
         # over the click test's 10 s on a slow runner (flaky "every tab opens", CI 2026-12-06).
         if p.endswith(("/entries/sgv.json", "/entries.json")):
-            return self._send(in_range(current_entries(), "date", query))
+            return self._send(in_range(entries if REAL else current_entries(), "date", query))
         if p.endswith("/treatments.json"):
             return self._send(in_range(treat, "created_at", query))
         if "profile" in p:
@@ -206,11 +219,14 @@ os.environ.update(
     }
 )
 db.init()
+from app.server import Handler
+
+if REAL:
+    ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
 # The default basal is 0 (off); with one set, the usual dose rides along before breakfast ends, as in use.
 from app.store import config
 
 config.save_settings({**config.default_settings(), "basal_default_units": "17", "day_types": True})
-from app.server import Handler
 from app.services import day_view
 
 # The red dot on "Verlauf" counts from a fixed day in production; here the fake days of the last week count.

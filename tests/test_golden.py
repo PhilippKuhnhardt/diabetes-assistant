@@ -291,7 +291,7 @@ class GoldenMasterTests(unittest.TestCase):
         GoldenNightscout.profile = json.loads(json.dumps(PROFILE))
         GoldenNightscout.counter = 0
         cls.fake = ThreadingHTTPServer(("127.0.0.1", 0), GoldenNightscout)
-        threading.Thread(target=cls.fake.serve_forever, daemon=True).start()
+        threading.Thread(target=cls.fake.serve_forever, args=(0.01,), daemon=True).start()
         os.environ.update(
             {
                 "NIGHTSCOUT_URL": f"http://127.0.0.1:{cls.fake.server_port}",
@@ -302,7 +302,7 @@ class GoldenMasterTests(unittest.TestCase):
             }
         )
         cls.app = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        threading.Thread(target=cls.app.serve_forever, daemon=True).start()
+        threading.Thread(target=cls.app.serve_forever, args=(0.01,), daemon=True).start()
         cls.base = f"http://127.0.0.1:{cls.app.server_port}"
         cls.results = {}
         cls.scenario()
