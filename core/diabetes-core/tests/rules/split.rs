@@ -210,8 +210,11 @@ fn timing(now: &str, values: &[i64], from: &str) -> String {
 #[test]
 fn the_second_part_comes_early_when_glucose_is_high_and_rising() {
     assert_eq!(timing("13:15", &[170, 180, 190, 200], "13:00"), "early");
-    // Rising, but below 180 mg/dL.
-    assert_eq!(timing("13:15", &[140, 150, 160, 170], "13:00"), "later");
+    assert_eq!(timing("13:15", &[150, 153, 157, 160], "13:00"), "early");
+    // Rising, but below 160 mg/dL.
+    assert_eq!(timing("13:15", &[120, 130, 140, 150], "13:00"), "later");
+    // High, but rising less than 10 mg/dL per 15 minutes.
+    assert_eq!(timing("13:15", &[190, 192, 194, 196], "13:00"), "later");
     // Too soon after the meal.
     assert_eq!(timing("12:45", &[170, 180, 190, 200], "12:30"), "later");
     // Within the quarter hour before it is due.
