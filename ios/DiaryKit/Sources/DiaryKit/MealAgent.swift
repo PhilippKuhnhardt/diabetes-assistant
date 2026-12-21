@@ -113,6 +113,39 @@ public struct AgentSession: Codable, Sendable {
     public let session: Session?
 }
 
+/// A dish cooked ahead and not eaten up (app/services/prepared.py `_dish_view`).
+public struct PreparedDish: Codable, Hashable, Sendable, Identifiable {
+    public let id: String
+    public let name: String
+    public let carbsG: Double
+    public let portions: Double
+    public let weightG: Double?
+    public let carbsPerPortionG: Double
+    /// convertFromSnakeCase turns "carbs_per_100g" into this spelling.
+    public let carbsPer100G: Double?
+    public let leftPortions: Double
+    public let leftG: Double?
+
+    /// What a share names before the server scales the pot, rounded like prepared.take.
+    public func carbs(portions eaten: Double) -> Double { (carbsG * eaten / portions).rounded() }
+    public func carbs(grams: Double) -> Double? { weightG.map { (carbsG * grams / $0).rounded() } }
+}
+
+public struct PreparedList: Codable, Sendable { public let dishes: [PreparedDish] }
+
+public struct PreparedShare: Codable, Hashable, Sendable {
+    public let id: String
+    public let share: Double
+}
+
+/// POST /api/prepared/take: the share as an estimate of its own session, taken over like the chat's.
+public struct PreparedTaken: Codable, Sendable {
+    public let session: String
+    public let estimate: Estimate
+    public let portion: Double
+    public let prepared: PreparedShare
+}
+
 public struct CalculatedSurcharge: Codable, Sendable {
     public struct Fixed: Codable, Sendable {
         public let plain: Num
@@ -133,6 +166,8 @@ public struct TakenEstimate: Codable, Hashable, Sendable {
     public let proteinG: Double?
     public let portion: Double
     public let range: String
+    /// A share of a dish cooked ahead, recorded as eaten when the entry is saved.
+    public var prepared: PreparedShare?
 
     public init(_ estimate: Estimate, session: String, portion: Double) {
         let values = Portion(of: estimate, times: portion)

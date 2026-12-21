@@ -77,4 +77,10 @@ I:C (saved to Nightscout) and target range, and the model pages Spritzhilfe, Mah
 sends only what was changed (the server lays it over the stored settings, POST /api/settings), so ranges and checks
 stay on the server; an unchanged glucose value keeps its stored mg/dL. Language and theme follow the phone.
 
+Cooking ahead ("Vorkochen", docs/features.md "Cooking ahead") sits under "+" like on the page: "Vorkochen" opens the meal
+chat in its own mode (draft meal-chat-prepare.json, turns carry `prepare: true`) and keeps the pot with its portions and
+optional weight (POST /api/prepared); "Vorgekocht" lists the open pots, and picking one asks for portions or grams
+(PreparedEatView), lets the server scale the pot (POST /api/prepared/take) and fills the meal form, which sends
+`prepared_id`/`prepared_share` on save. "Ist leer" closes a pot.
+
 Not in the app yet (use the web page): the dish catalogue, the analysis beyond the tab's summary, English texts.

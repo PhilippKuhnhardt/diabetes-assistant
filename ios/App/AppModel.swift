@@ -7,7 +7,7 @@ enum AppTab: Hashable { case today, history, analysis, more }
 extension EntryKind: @retroactive Identifiable { public var id: String { rawValue } }
 
 /// What the entry sheet opens with: the carb field, the meal chat, a dish or the dose for what was already eaten.
-enum EntryStart { case carbs, chat, dose, dish(QuickPick) }
+enum EntryStart { case carbs, chat, dose, dish(QuickPick), prepared(PreparedTaken) }
 
 struct Notice: Identifiable {
     let id = UUID()
@@ -218,6 +218,8 @@ final class AppModel {
         openDays = []
         quickPicks = nil
         UserDefaults.standard.removeObject(forKey: "quickPicks")
+        prepared = []
+        UserDefaults.standard.removeObject(forKey: "prepared")
         do {
             try coreFile.remove()
             try settingsFile.remove()
@@ -331,6 +333,30 @@ final class AppModel {
             quickPicks = fresh
             UserDefaults.standard.set(try? JSONEncoder.diary.encode(fresh), forKey: "quickPicks")
         }
+    }
+
+    /// The dishes cooked ahead, for "+"; kept like the quick picks so the sheet keeps its height.
+    private(set) var prepared: [PreparedDish] = (UserDefaults.standard.data(forKey: "prepared").flatMap {
+        try? JSONDecoder.diary.decode(PreparedList.self, from: $0)
+    })?.dishes ?? []
+    /// "Vorkochen": the meal chat for a whole pot, with a draft of its own.
+    var preparing = false
+    let prepareChat = MealChat(prepare: true)
+
+    func takePrepared(_ list: PreparedList) {
+        prepared = list.dishes
+        UserDefaults.standard.set(try? JSONEncoder.diary.encode(list), forKey: "prepared")
+    }
+
+    /// Whether the meal agent can estimate; "Vorkochen" needs it. Kept for the height of "+".
+    private(set) var agentAvailable = UserDefaults.standard.bool(forKey: "agentAvailable")
+
+    func loadPrepared() async {
+        if let info: AgentInfo = try? await call({ try await $0.get("/api/agent", timeout: 15) }) {
+            agentAvailable = info.available
+            UserDefaults.standard.set(info.available, forKey: "agentAvailable")
+        }
+        if let list: PreparedList = try? await call({ try await $0.get("/api/prepared", timeout: 15) }) { takePrepared(list) }
     }
 
     // MARK: "Nur eintragen"

@@ -99,6 +99,7 @@ struct EntryView: View {
         form.surchargeMode = surchargeMode
         form.sportKind = model.sportKinds.first ?? "jogging"
         if case .dish(let dish) = model.entryStart, form.kind == .meal { form.take(dish) }
+        if case .prepared(let taken) = model.entryStart, form.kind == .meal { form.take(taken) }
         if form.kind == .basal, let units = model.settings?.settings.basalDefaultUnits.value, units > 0 {
             form.basalUnits = model.units.number(units)
         }
@@ -109,6 +110,7 @@ struct EntryView: View {
         case .dose: break
         // Without usual carbs they still have to be typed.
         case .dish(let dish): if dish.carbsG == nil { focus = .carbs }
+        case .prepared: break
         }
     }
 

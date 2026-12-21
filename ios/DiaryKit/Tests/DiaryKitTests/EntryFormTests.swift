@@ -333,3 +333,26 @@ private func session(_ kind: String, from start: Double, minutes: Int, notes: St
     draft.reset()
     #expect(draft.isAutomatic)
 }
+
+@Test func aShareOfADishCookedAheadIsRecordedWithTheEntry() throws {
+    let taken = try JSONDecoder.diary.decode(PreparedTaken.self, from: Data("""
+        {"session": "s2", "estimate": \(pasta), "carbs": 80, "portion": 1, "fat_g": 20, "protein_g": 25,
+         "certainty": "unsure", "fat_protein": false, "fast": true, "late": false, "prepared": {"id": "p1", "share": 0.25}}
+        """.utf8))
+    var form = EntryForm()
+    form.take(taken)
+    #expect(form.carbs == "80")
+    #expect(form.certainty == .unsure)
+    let body = form.saveBody(day: "2026-12-19", now: now)
+    #expect(body["agent_session"] == "s2")
+    #expect(body["prepared_id"] == "p1")
+    #expect(body["prepared_share"] == 0.25)
+    let dish = try JSONDecoder.diary.decode(PreparedDish.self, from: Data("""
+        {"id": "p1", "name": "Chili", "created_at": "2026-12-21T18:00:00Z", "description": "", "carbs_g": 75,
+         "portions": 2, "weight_g": 600, "carbs_per_portion_g": 38, "carbs_per_100g": 12.5, "left_portions": 2,
+         "left_g": 600, "certainty": "known", "fast": false, "late": true, "photo": null}
+        """.utf8))
+    #expect(dish.carbsPer100G == 12.5)
+    #expect(dish.carbs(portions: 1.5) == 56)
+    #expect(dish.carbs(grams: 200) == 25)
+}

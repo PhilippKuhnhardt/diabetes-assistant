@@ -139,6 +139,45 @@ struct QuickAddView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let pick: (EntryKind, EntryStart) -> Void
+    @State private var eating: PreparedDish?
+    @State private var taken: PreparedTaken?
+
+    private func height(picks: Bool) -> CGFloat {
+        290 + (picks ? 100 : 0) + (model.agentAvailable ? 52 + CGFloat(min(model.prepared.count, 3)) * 64 : 0)
+    }
+
+    /// "Vorgekocht": the pots of the last week not eaten up, and "Vorkochen" for a new one.
+    @ViewBuilder private var preparedRow: some View {
+        HStack {
+            Text("Vorgekocht").font(.subheadline).foregroundStyle(.secondary)
+            Spacer()
+            Button("Vorkochen", systemImage: "frying.pan") {
+                model.preparing = true
+                dismiss()
+            }.chip()
+        }
+        if model.prepared.isEmpty {
+            Text("Beim Kochen den ganzen Topf schätzen, später portionsweise eintragen").font(.caption).foregroundStyle(.secondary)
+        }
+        ForEach(model.prepared.prefix(3)) { dish in
+            Button { eating = dish } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(dish.name).font(.headline).lineLimit(1)
+                    Text(left(dish)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 16)).contentShape(.rect)
+            }.buttonStyle(.plain)
+        }
+    }
+
+    private func left(_ dish: PreparedDish) -> String {
+        let units = model.units
+        if let weight = dish.weightG, let left = dish.leftG {
+            return "noch \(units.number(left, digits: 0)) von \(units.number(weight, digits: 0)) g · \(units.number(dish.carbsPer100G ?? 0, digits: 1)) g KH je 100 g"
+        }
+        return "noch \(units.number(dish.leftPortions)) von \(units.number(dish.portions)) Portionen · \(units.number(dish.carbsPerPortionG, digits: 0)) g KH je Portion"
+    }
 
     var body: some View {
         let basalOpen = model.today?.basal.isEmpty == true && (model.settings?.settings.basalDefaultUnits.value ?? 0) > 0
@@ -178,10 +217,19 @@ struct QuickAddView: View {
                 }
             }.scrollIndicators(.hidden).scrollClipDisabled()
         }
+        if model.agentAvailable { preparedRow }
         }
         .padding()
         .task { await model.loadQuickPicks() }
-        .presentationDetents([.height(picks.isEmpty ? 290 : 390)])
+        .task { await model.loadPrepared() }
+        // "+" closes once the dish's sheet is gone: a dismiss while it is still closing is lost.
+        .sheet(item: $eating, onDismiss: {
+            guard let taken else { return }
+            self.taken = nil
+            pick(.meal, .prepared(taken))
+            dismiss()
+        }) { dish in PreparedEatView(dish: dish) { taken = $0; eating = nil } }
+        .presentationDetents([.height(height(picks: !picks.isEmpty))])
         .presentationDragIndicator(.visible)
     }
 
