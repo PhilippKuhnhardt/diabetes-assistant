@@ -47,6 +47,22 @@ fn the_model_explains_part_of_the_course() {
 }
 
 #[test]
+fn the_basal_drift_counts_once() {
+    // Rising 1 mg/dL per 5 minutes, exactly today's drift of 12 mg/dL per hour.
+    let forecast = call(
+        "glucose_alerts.forecast",
+        json!({
+            "entries": readings("11:30", &[144, 145, 146, 147, 148, 149, 150]),
+            "found": {"drift": {"from": at("12:00"), "rate": 12, "minutes": 180}},
+            "now": at("12:00"),
+        }),
+    );
+    close(&forecast["miss_per_hour"], "0");
+    close(&forecast["points"][8]["mgdl"], "159");
+    close(&forecast["points"][11]["mgdl"], "162");
+}
+
+#[test]
 fn no_forecast_without_a_fresh_reading() {
     let stale = call(
         "glucose_alerts.forecast",
