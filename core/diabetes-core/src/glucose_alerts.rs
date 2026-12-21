@@ -24,6 +24,10 @@
 //! and the forecast still extrapolates the rise (22.11. 21:00 local, 4 IE correction at BG 199,
 //! warned at 21:02 with a forecast of 256); no low warning for 15 min (before: 30) after any carb
 //! entry.
+//!
+//! The basal drift (setting `basal_drift`) is part of the model over the measured minutes too (user decision
+//! 2026-12-21). Before, the miss held it and the forecast added it again ahead, up to about 6 mg/dL too much
+//! at the largest drift (15 mg/dL per hour).
 
 use crate::calculation::Interpolator;
 use crate::context::local_zone;
@@ -115,8 +119,14 @@ pub fn forecast(
     let rate = match read.value(start - miss) {
         Some(earlier) => {
             let before = effects_at(found, start - miss, Some(start));
+            // The drift row only acts from now on, so its share of these minutes is added by hand; left in
+            // the miss, it would be carried forward and counted a second time by the row.
+            let drift = found.drift.as_ref().map_or(Decimal::ZERO, |row| {
+                crate::drift::effect(row.rate, start - miss, start)
+            });
             let modelled = -(before.lowering_mgdl - at_start.lowering_mgdl)
-                + (before.raising_mgdl - at_start.raising_mgdl);
+                + (before.raising_mgdl - at_start.raising_mgdl)
+                + drift;
             ((glucose - earlier) - modelled) / Decimal::from(MISS_MINUTES)
         }
         None => Decimal::ZERO,
