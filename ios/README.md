@@ -18,7 +18,9 @@ open DiabetesDiary.xcodeproj
 ```
 
 The screens follow iOS, not the web page: "Eintragen" above the tab bar opens four tiles, the entry form starts with the
-number pad, marks are chips, the dose has the web page's corridor and coloured slider plus steps, "Berechnung" unfolds what it rests on, and a saved entry
+number pad, the marks that change the dose are chips (Schnell, Spätanstieg, Fett), what the app fills in by itself (time, place,
+"Zählt als" with ending the meal before it, day type, note) is one quiet line of menus below them, and split, basal, "BZ blutig"
+and "Eigene IE" sit in the dose card (user request 2026-12-21: too many chips stacked up), the dose has the web page's corridor and coloured slider plus steps, "Berechnung" unfolds what it rests on, and a saved entry
 shows a fading confirmation with undo. What needs a look (nothing saved, an old glucose value, an open second part) is
 never folded away or faded. "Verlauf" swipes week by week; an entry is deleted by swiping, after a question.
 
