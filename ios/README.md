@@ -53,5 +53,23 @@ its energy, average and maximum heart rate and the heart rate per minute: the fi
 what Apple Health added or deleted since (an anchored query; the anchor moves only once the server has everything). The
 read API offers them as `/api/v1/workouts` for evaluating the sport model; no calculation uses them.
 
-Not in the app yet (use the web page): the meal chat in the edit sheet, editing a meal window, a session's own sport effect,
-the settings, English texts.
+Like the web page, the edit sheet of a saved meal has "Nachbessern": the meal chat goes on with the estimate the entry was
+saved with (its photos and turns, `GET /api/agent/session?event_id=`), or starts with the entry's description when there
+is none. "Übernehmen" only fills the sheet's fields; "Speichern" stores them with the session and portion. Its draft is a
+file of its own per entry (`meal-chat-<event>.json`), kept only once something was changed and removed after saving or
+after a day. With an estimate the sheet offers the fixed or the calculated fat/protein surcharge, as on the page.
+
+"+" lists the quick picks (`POST /api/dishes/quick`) under its four tiles. The position is asked for only when location
+is already allowed and for at most 2.5 s, so the sheet never prompts. The last picks are kept in UserDefaults so the
+sheet opens at its final height and no tile moves when the new ones arrive. A pick opens "KH & Insulin" with the dish's
+carbs and name; saving sends `dish_id` unless an estimate names a dish.
+
+A sport session's own effect and duration (`SportEffect`, `SportEffectFields`) are set in the entry form and the edit
+sheet, typed as a drop like on the page; the edit sheet also shows how the saved effect is spread over meals.
+
+In "Verlauf" a tap on a meal's window opens "Zeitraum": both ends are dragged on the curve (snapping to the standard
+window and to entries) or moved by minutes, within the day's `window_limits` (`WindowDraft`). The server counts each
+candidate (`/api/analysis/window/preview`) and saves it (`/api/analysis/window`, or `reset` for the standard).
+
+Not in the app yet (use the web page): the settings, the dish catalogue, the analysis beyond the tab's summary,
+English texts.

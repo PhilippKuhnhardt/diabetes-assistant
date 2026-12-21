@@ -6,8 +6,8 @@ import UIKit
 enum AppTab: Hashable { case today, history, analysis, more }
 extension EntryKind: @retroactive Identifiable { public var id: String { rawValue } }
 
-/// What the entry sheet opens with: the carb field, the meal chat or the dose for what was already eaten.
-enum EntryStart { case carbs, chat, dose }
+/// What the entry sheet opens with: the carb field, the meal chat, a dish or the dose for what was already eaten.
+enum EntryStart { case carbs, chat, dose, dish(QuickPick) }
 
 struct Notice: Identifiable {
     let id = UUID()
@@ -45,6 +45,11 @@ final class AppModel {
     var entryKind: EntryKind?
     private(set) var entryStart = EntryStart.carbs
     var quickAdd = false
+    /// The last quick picks, shown until the new ones are there. Kept across launches, so the "+" sheet opens at
+    /// its height and no tile moves under a finger when they arrive.
+    private(set) var quickPicks: QuickPicks? = UserDefaults.standard.data(forKey: "quickPicks").flatMap {
+        try? JSONDecoder.diary.decode(QuickPicks.self, from: $0)
+    }
     let chat = MealChat()
     let health = Health()
     let locator = Locator()
@@ -211,6 +216,8 @@ final class AppModel {
         changes = []
         days = [:]
         openDays = []
+        quickPicks = nil
+        UserDefaults.standard.removeObject(forKey: "quickPicks")
         do {
             try coreFile.remove()
             try settingsFile.remove()
@@ -313,6 +320,16 @@ final class AppModel {
             for entry in entered {
                 await undo("/api/treatment/delete", ["id": .string(entry.id), "day": .string(entry.day)])
             }
+        }
+    }
+
+    /// The dishes for this time of day and place. They are a shortcut: without an answer the tiles are enough.
+    func loadQuickPicks() async {
+        let position = await locator.soon()
+        let body: JSONValue = ["position": position?.json ?? .null]
+        if let fresh: QuickPicks = try? await call({ try await $0.post("/api/dishes/quick", body, timeout: 15) }) {
+            quickPicks = fresh
+            UserDefaults.standard.set(try? JSONEncoder.diary.encode(fresh), forKey: "quickPicks")
         }
     }
 

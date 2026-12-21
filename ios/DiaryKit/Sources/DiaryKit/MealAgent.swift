@@ -107,8 +107,19 @@ public struct AgentSession: Codable, Sendable {
         public let estimate: Estimate?
         public let conversation: [ChatRow]
         public let canContinue: Bool
+        /// The surcharge calculated from the estimate's fat and protein, beside the static one.
+        public let fpe: CalculatedSurcharge?
     }
     public let session: Session?
+}
+
+public struct CalculatedSurcharge: Codable, Sendable {
+    public struct Fixed: Codable, Sendable {
+        public let plain: Num
+        public let fat: Num
+    }
+    public let mgdl: Num
+    public let staticMgdl: Fixed?
 }
 
 public struct Transcript: Codable, Sendable { public let text: String }
@@ -164,6 +175,15 @@ public struct ChatDraft: Codable, Equatable, Sendable {
 public struct ChatDraftStore: Sendable {
     private let file: URL
     public init(file: URL) { self.file = file }
+
+    /// Removes the drafts of saved meals ("Nachbessern") nobody came back to; their photos are large.
+    public static func purge(in folder: URL, prefix: String, now: Date = .now) {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        for file in files where file.lastPathComponent.hasPrefix(prefix) {
+            let changed = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            if let changed, now.timeIntervalSince(changed) >= ChatDraft.maxAge { try? FileManager.default.removeItem(at: file) }
+        }
+    }
 
     public func load(now: Date = .now) -> ChatDraft? {
         guard let data = try? Data(contentsOf: file), let draft = try? JSONDecoder().decode(ChatDraft.self, from: data)

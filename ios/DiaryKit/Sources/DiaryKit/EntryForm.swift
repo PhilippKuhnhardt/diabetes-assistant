@@ -61,6 +61,9 @@ public struct EntryForm: Sendable {
     public var basalUnits = ""
     public var sportKind = "jogging"
     public var duration = ""
+    public var sportEffect = SportEffect()
+    /// A dish taken from the quick picks; an estimate names its own.
+    public var dish: QuickPick?
     public var entryAs: String?
     public var split: Bool?
     public var secondPart: Bool?
@@ -107,7 +110,7 @@ public struct EntryForm: Sendable {
         case .meal:
             let readable = [carbs, insulin, finger].allSatisfy { $0.isEmpty || Self.number($0) != nil }
             return readable && (carbGrams > 0 || insulinUnits > 0 || (Self.number(finger) ?? 0) > 0)
-        case .exercise: return (Self.number(duration) ?? 0) >= 1
+        case .exercise: return (Self.number(duration) ?? 0) >= 1 && sportEffect.valid
         case .basal: return (Self.number(basalUnits) ?? 0) > 0
         }
     }
@@ -163,6 +166,13 @@ public struct EntryForm: Sendable {
         self.fast = fast
         self.late = late
         self.estimate = TakenEstimate(estimate, session: session, portion: portion)
+    }
+
+    /// A quick pick fills the dish and its usual carbs; the dose help calculates as always.
+    public mutating func take(_ pick: QuickPick) {
+        carbs = pick.carbsG.map(Self.plain) ?? ""
+        estimate = nil
+        dish = pick
     }
 
     public mutating func slide(to units: Double) {
@@ -245,8 +255,9 @@ public struct EntryForm: Sendable {
         body["insulin"] = kind == .meal ? Self.field(insulin) : ""
         body["with_basal"] = .bool(basal)
         body["sport_kind"] = .string(sportKind)
-        body["sport_effect_mgdl"] = .null
-        body["sport_minutes"] = .null
+        // Only an own value is stored on the session; else it follows its kind's setting.
+        body["sport_effect_mgdl"] = kind == .exercise ? .optional(sportEffect.change(mmol: fingerInMmol).map(Self.plain)) : .null
+        body["sport_minutes"] = kind == .exercise ? .optional(sportEffect.minutes.map { Int($0) }) : .null
         body["duration_minutes"] = kind == .exercise ? Self.field(duration) : 0
         body["notes"] = .string(notes)
         body["event_id"] = .string(eventID)
@@ -267,6 +278,8 @@ public struct EntryForm: Sendable {
             body["description"] = .string(estimate.description)
             body["agent_session"] = .string(estimate.session)
             body["portion"] = .number(estimate.portion)
+        } else if let dish, carbGrams > 0 {
+            body["dish_id"] = .int(dish.dishId)
         }
         return body
     }
@@ -284,7 +297,7 @@ public struct Fix: Equatable, Sendable {
         (self.lat, self.lon, self.accuracy, self.at) = (lat, lon, accuracy, at)
     }
 
-    var json: JSONValue {
+    public var json: JSONValue {
         ["lat": .number(lat), "lon": .number(lon), "accuracy_m": .number(accuracy.rounded()), "captured_at": .string(Instant.text(at))]
     }
 }

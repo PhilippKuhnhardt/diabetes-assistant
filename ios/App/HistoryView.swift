@@ -10,6 +10,7 @@ struct HistoryView: View {
     @State private var choosing = false
     @State private var error: String?
     @State private var busy = false
+    @State private var editingWindow: DayMeal?
 
     var body: some View {
         NavigationStack {
@@ -31,6 +32,14 @@ struct HistoryView: View {
             }
             .refreshable { await load() }
             .sheet(isPresented: $choosing) { dayPicker }
+            .sheet(item: $editingWindow) { meal in
+                if let payload, let limits = payload.windowLimits {
+                    WindowEditorView(meal: meal, day: payload, limits: limits) {
+                        await load()
+                        Task { await model.changed() }
+                    }
+                }
+            }
             .sensoryFeedback(.selection, trigger: day)
             .onChange(of: day) { monday = Day.monday(day) }
             // Another week keeps the weekday, like Apple's calendar.
@@ -130,15 +139,20 @@ struct HistoryView: View {
         let checked = meal.review.checked == true
         let window = meal.window
         return Section {
+            Button { if data.windowLimits != nil { editingWindow = meal } } label: {
             LabeledContent {
                 if let factor = meal.calculation.factorUnitsPerKe {
                     Text("\(model.units.factor(factor.value)) \(model.units.factorUnit)").font(.headline)
                 } else { Text(meal.review.checkable == true ? "—" : "läuft") }
             } label: {
-                Text("\(Day.clock(window.start))–\(Day.clock(window.end))" + (window.manual ? " · manuell" : ""))
+                HStack(spacing: 6) {
+                    Text("\(Day.clock(window.start))–\(Day.clock(window.end))" + (window.manual ? " · manuell" : ""))
+                    Image(systemName: "slider.horizontal.below.rectangle").font(.footnote).foregroundStyle(Color.accentColor)
+                }
                 if let dish = meal.dish { Text(dish.name) }
                 if meal.vacation { Text("Urlaub") }
-            }
+            }.contentShape(.rect)
+            }.buttonStyle(.plain).accessibilityHint("Zeitraum anpassen")
             if let reason = meal.calculation.reason { Text(reason).font(.footnote).foregroundStyle(.orange) }
             let range = window.start.addingTimeInterval(-1800)...window.end.addingTimeInterval(1800)
             if data.entries.contains(where: { range.contains($0.at) }) {

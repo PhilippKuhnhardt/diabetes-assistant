@@ -98,6 +98,7 @@ struct EntryView: View {
         form.fingerInMmol = model.units.mmol
         form.surchargeMode = surchargeMode
         form.sportKind = model.sportKinds.first ?? "jogging"
+        if case .dish(let dish) = model.entryStart, form.kind == .meal { form.take(dish) }
         if form.kind == .basal, let units = model.settings?.settings.basalDefaultUnits.value, units > 0 {
             form.basalUnits = model.units.number(units)
         }
@@ -106,6 +107,8 @@ struct EntryView: View {
         case .chat: showChat = true
         case .carbs: focus = .carbs
         case .dose: break
+        // Without usual carbs they still have to be typed.
+        case .dish(let dish): if dish.carbsG == nil { focus = .carbs }
         }
     }
 
@@ -123,7 +126,7 @@ struct EntryView: View {
     /// A dose still being recalculated belongs to the old input.
     private var outdated: Bool { loading && form.slider?.follow != false && form.dose != nil }
     private var touched: Bool {
-        form.estimate != nil || ![form.carbs, form.finger, form.notes, form.duration].allSatisfy(\.isEmpty) || form.slider != nil
+        form.estimate != nil || form.dish != nil || ![form.carbs, form.finger, form.notes, form.duration].allSatisfy(\.isEmpty) || form.slider != nil
     }
     private var latest: Date { form.kind == .exercise ? Date.now.addingTimeInterval(6 * 3600) : .now }
     private func syncTime() { form.chosenTime = ownTime ? time : nil }
@@ -217,6 +220,14 @@ struct EntryView: View {
                         form.estimate = nil
                         model.chat.reset()
                     }.labelStyle(.iconOnly).foregroundStyle(.secondary)
+                }
+            }
+            if form.estimate == nil, let dish = form.dish {
+                HStack {
+                    Text(dish.name).font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Gericht entfernen", systemImage: "xmark.circle.fill") { form.dish = nil }
+                        .labelStyle(.iconOnly).foregroundStyle(.secondary)
                 }
             }
             if form.carbGrams > 0 {
@@ -378,6 +389,7 @@ struct EntryView: View {
                 noteChip
             }
         }.card()
+        SportEffectFields(effect: $form.sportEffect, kind: form.sportKind).card()
         timeAndNote
     }
 

@@ -49,6 +49,28 @@ extension OnServer {
         #expect(!after.timeline.contains { $0.id == id })
     }
 
+    @Test func aWindowIsCountedSavedAndReset() async throws {
+        let payload: DayPayload = try await api.get("/api/day", ["date": day(-1)])
+        let meal = try #require(payload.meals.first)
+        var draft = WindowDraft(meal: meal, limits: try #require(payload.windowLimits))
+        draft.move(.end, to: draft.end.addingTimeInterval(-600))
+        let window: [String: JSONValue] = [
+            "meal_id": .string(meal.id), "day": .string(payload.day),
+            "start": .string(Instant.text(draft.start)), "end": .string(Instant.text(draft.end)),
+        ]
+        let counted: WindowPreview = try await api.post("/api/analysis/window/preview", .object(window))
+        #expect(counted.problem == nil)
+        #expect(counted.carbsG.value > 0)
+        try await api.send("/api/analysis/window", .object(window))
+        let moved: DayPayload = try await api.get("/api/day", ["date": payload.day])
+        #expect(moved.meals.first?.window.manual == true)
+        try await api.send("/api/analysis/window", ["meal_id": .string(meal.id), "day": .string(payload.day), "reset": true])
+    }
+
+    @Test func quickPicksDecode() async throws {
+        let _: QuickPicks = try await api.post("/api/dishes/quick", ["position": .null])
+    }
+
     @Test func theServersMessageReachesTheUser() async {
         await #expect { try await api.send("/api/entry/preview", ["day": "gestern"]) } throws: {
             if case APIError.server(let message, _) = $0 { !message.isEmpty } else { false }

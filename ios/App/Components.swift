@@ -142,6 +142,8 @@ struct QuickAddView: View {
 
     var body: some View {
         let basalOpen = model.today?.basal.isEmpty == true && (model.settings?.settings.basalDefaultUnits.value ?? 0) > 0
+        let picks = model.quickPicks?.picks ?? []
+        VStack(alignment: .leading, spacing: 12) {
         Grid(horizontalSpacing: 12, verticalSpacing: 12) {
             GridRow {
                 tile("Essen", "camera.fill", .green, detail: "Foto, Sprache, Text") { pick(.meal, .chat) }
@@ -152,8 +154,34 @@ struct QuickAddView: View {
                 tile("Basal", "syringe.fill", .purple, detail: basalOpen ? "heute noch offen" : nil) { pick(.basal, .carbs) }
             }
         }
+        .frame(height: 226)
+        if !picks.isEmpty {
+            Text((model.quickPicks?.place?.name).map { "Schnellauswahl · \($0)" } ?? "Schnellauswahl").font(.subheadline).foregroundStyle(.secondary)
+            ScrollView(.horizontal) {
+                HStack {
+                    ForEach(picks) { dish in
+                        Button {
+                            pick(.meal, .dish(dish))
+                            dismiss()
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(dish.name).font(.headline).lineLimit(1)
+                                if let grams = dish.carbsG {
+                                    Text("\(dish.reason == "recent" ? "zuletzt" : "meist") \(model.units.number(grams, digits: 0)) g")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            .padding(.horizontal, 14).frame(maxWidth: 200, minHeight: 56, alignment: .leading)
+                            .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 16)).contentShape(.rect)
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }.scrollIndicators(.hidden).scrollClipDisabled()
+        }
+        }
         .padding()
-        .presentationDetents([.height(290)])
+        .task { await model.loadQuickPicks() }
+        .presentationDetents([.height(picks.isEmpty ? 290 : 390)])
         .presentationDragIndicator(.visible)
     }
 

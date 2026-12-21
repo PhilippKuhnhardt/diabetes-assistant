@@ -22,6 +22,16 @@ struct EditEntryView: View {
     @State private var text = ""
     @State private var notes = ""
     @State private var sportKind = "jogging"
+    @State private var sport = SportEffect()
+    /// "Nachbessern": the chat that goes on with this meal's estimate, and what was taken over from it.
+    @State private var chat: MealChat?
+    @State private var openChat: MealChat?
+    @State private var session: String?
+    @State private var portion: Double?
+    @State private var sentPhotos: (session: String, count: Int)?
+    /// There with an estimate: its calculated surcharge can stand in for the static one.
+    @State private var calculated: CalculatedSurcharge?
+    @State private var surchargeMode = "static"
     @State private var busy = false
     @State private var confirmDelete = false
     @State private var confirmClose = false
@@ -41,7 +51,7 @@ struct EditEntryView: View {
     private var valid: Bool {
         switch item.kind {
         case "basal": (EntryForm.number(units) ?? 0) > 0
-        case "exercise": (EntryForm.number(duration) ?? 0) >= 1
+        case "exercise": (EntryForm.number(duration) ?? 0) >= 1 && sport.valid
         default:
             [carbs, insulin].allSatisfy { $0.isEmpty || EntryForm.number($0) != nil }
                 && (EntryForm.number(carbs) ?? 0) + (EntryForm.number(insulin) ?? 0) > 0
@@ -86,6 +96,12 @@ struct EditEntryView: View {
             }
             .interactiveDismissDisabled(changed || busy)
             .onAppear(perform: fill)
+            .task { await loadEstimate() }
+            .sheet(item: $openChat) { chat in
+                MealChatView(chat: chat, at: at, place: place, surcharge: surchargeMode) { estimate, session in
+                    take(estimate, session, chat)
+                }
+            }
         }
     }
 
@@ -113,15 +129,31 @@ struct EditEntryView: View {
                     ForEach(Array(Set(model.sportKinds + [sportKind])).sorted(), id: \.self) { Text(model.sportName($0)).tag($0) }
                 }
                 number("Dauer", $duration, "min")
-                if let effect = item.sportEffectMgdl {
-                    LabeledContent("Wirkung", value: "\(model.units.change(-effect.value)) \(model.units.glucoseUnit)")
-                }
+                SportEffectFields(effect: $sport, kind: sportKind)
             }
             DatePicker("Zeit", selection: $at, displayedComponents: .hourAndMinute)
         }
+        if item.kind == "exercise", let shares = item.sportShares, let total = item.sportEffectMgdl?.value, total != 0 {
+            // As saved: the server spreads a changed effect anew.
+            Section("Verteilt auf") {
+                ForEach(shares, id: \.mealId) { LabeledContent($0.meal.name, value: model.units.change(-$0.effectMgdl.value)) }
+                if let rest = item.sportRestMgdl?.value, rest.rounded() != 0 {
+                    LabeledContent("Dazwischen oder danach", value: model.units.change(-rest))
+                }
+            }
+        }
         if eats {
             Section {
+                if let sentPhotos, sentPhotos.count > 0 {
+                    ScrollView(.horizontal) {
+                        HStack { ForEach(0..<sentPhotos.count, id: \.self) { SentPhoto(session: sentPhotos.session, number: $0) } }
+                    }.scrollIndicators(.hidden)
+                }
                 TextField("Was gab es?", text: $text, axis: .vertical)
+                Button("Nachbessern", systemImage: "camera.fill") {
+                    if chat == nil { chat = MealChat(event: item.eventId, text: text) }
+                    openChat = chat
+                }
                 TextField("Gericht", text: $dish)
                 Picker("KH-Sicherheit", selection: $certainty) {
                     if item.carbsCertainty == nil { Text("Nicht gesetzt").tag(Certainty?.none) }
@@ -129,7 +161,13 @@ struct EditEntryView: View {
                 }
                 Toggle("Wirkt schnell", isOn: $fast)
                 Toggle("Spätanstieg", isOn: $late)
-                if item.fpeLevel != nil {
+                if let calculated {
+                    Picker("Zuschlag Fett/Eiweiß", selection: $surchargeMode) {
+                        let fixed = item.fatProtein ? calculated.staticMgdl?.fat : calculated.staticMgdl?.plain
+                        Text("Fest" + (fixed.map { " \(model.units.glucose($0.value))" } ?? "")).tag("static")
+                        Text("Berechnet \(model.units.glucose(calculated.mgdl.value))").tag("fpe")
+                    }
+                } else if item.fpeLevel != nil {
                     Picker("Fett/Eiweiß", selection: $fatLevel) {
                         ForEach(FatLevel.allCases, id: \.self) { Text($0.name).tag(FatLevel?.some($0)) }
                     }
@@ -173,7 +211,40 @@ struct EditEntryView: View {
         text = item.description
         notes = item.notes
         sportKind = item.sportKind ?? "jogging"
+        sport = SportEffect(item, units: model.units)
+        surchargeMode = item.surcharge == nil ? "static" : "fpe"
         opened = payload
+    }
+
+    /// The photos and the calculated surcharge of the saved estimate. Without an answer both are only missing.
+    private func loadEstimate() async {
+        guard food, let event = item.eventId,
+            let answer: AgentSession = try? await model.call({ try await $0.get("/api/agent/session", ["event_id": event]) }),
+            let found = answer.session, session == nil
+        else { return }
+        let touched = changed
+        sentPhotos = (found.sessionId, found.photos)
+        calculated = found.fpe
+        if !touched { opened = payload }
+    }
+
+    /// Fills the fields; "Speichern" stores them with the estimate.
+    private func take(_ estimate: Estimate, _ session: String, _ chat: MealChat) {
+        let portion = chat.portion
+        carbs = typed(Portion(of: estimate, times: portion).carbs)
+        (certainty, fast, late) = (chat.certainty, chat.fast, chat.late)
+        dish = estimate.dish?.name ?? ""
+        text = estimate.description
+        (self.session, self.portion) = (session, portion)
+        sentPhotos = (session, chat.sentPhotos)
+        Task {
+            // New fat and protein give another calculated surcharge.
+            let asked = ["session_id": session, "portion": EntryForm.plain(portion)]
+            guard let answer: AgentSession = try? await model.call({ try await $0.get("/api/agent/session", asked) }),
+                self.session == session, self.portion == portion
+            else { return }
+            calculated = answer.session?.fpe
+        }
     }
 
     private var payload: JSONValue {
@@ -187,12 +258,11 @@ struct EditEntryView: View {
             body["units"] = value(units)
             body["event_id"] = .string(basalID)
         case "exercise":
-            // The session's own effect and duration stay; null means the kind's setting.
-            let sameKind = sportKind == item.sportKind
+            // null means the kind's setting.
             body["sport_kind"] = .string(sportKind)
             body["duration_minutes"] = value(duration)
-            body["sport_effect_change_mgdl"] = sameKind && item.sportEffectCustom == true ? .optional(item.sportEffectMgdl.map { -$0.value }) : .null
-            body["sport_minutes"] = sameKind && item.sportMinutesCustom == true ? .optional(item.sportMinutes.map { Int($0.value) }) : .null
+            body["sport_effect_change_mgdl"] = .optional(sport.change(mmol: model.units.mmol))
+            body["sport_minutes"] = .optional(sport.minutes.map { Int($0) })
         default:
             body["carbs"] = value(carbs)
             body["insulin"] = value(insulin)
@@ -203,9 +273,11 @@ struct EditEntryView: View {
             body["place_id"] = .optional(place)
             body["dish_name"] = .string(dish)
             body["description"] = .string(text)
-            body["surcharge_mode"] = .null
-            body["fpe_level"] = fatLevel == item.fpeLevel ? .null : .optional(fatLevel?.rawValue)
-            body["agent_session"] = .null
+            // Without an estimate the saved surcharge stays, unless the level was changed.
+            body["surcharge_mode"] = calculated == nil ? .null : .string(surchargeMode)
+            body["fpe_level"] = calculated != nil || fatLevel == item.fpeLevel ? .null : .optional(fatLevel?.rawValue)
+            body["agent_session"] = .optional(session)
+            if let portion { body["portion"] = .number(portion) }
             if let split = item.split, EntryForm.number(later) ?? 0 != split.units.value {
                 body["split_units"] = value(later)
                 body["split_delay_minutes"] = .number(Double(split.delayMinutes))
@@ -220,6 +292,7 @@ struct EditEntryView: View {
             do {
                 let edited: EntryEdited = try await model.call { try await $0.post("/api/entry/edit", payload) }
                 model.take(edited.dayView)
+                chat?.discard()
                 dismiss()
                 await model.changed()
             } catch { self.error = model.message(error) }
