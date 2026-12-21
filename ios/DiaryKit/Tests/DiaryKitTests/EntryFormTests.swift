@@ -356,3 +356,20 @@ private func session(_ kind: String, from start: Double, minutes: Int, notes: St
     #expect(dish.carbs(portions: 1.5) == 56)
     #expect(dish.carbs(grams: 200) == 25)
 }
+
+@Test func theDishCatalogDecodesWithItsMeals() throws {
+    let catalog = try JSONDecoder.diary.decode(DishCatalog.self, from: Data("""
+        {"days": 120, "categories": ["Mittag"], "dishes": [{"id": 3, "name": "Chili", "category": "Mittag",
+         "archived": false, "count": 4, "typical_carbs": 60, "last_at": null, "hint": "4× eingetragen",
+         "outcome": {"meals": 2, "valid": 1, "ratio": "1.12", "ratio_low": null, "ratio_high": null,
+          "effective_carbs": null, "effective_low": null, "effective_high": null, "delta_mgdl": -12, "end_mgdl": 118},
+         "history": [{"day": "2026-12-20", "meal": "lunch", "meal_id": "m1", "at": "2026-12-20T12:00:00Z",
+          "dish_id": 3, "carbs_g": "60", "rapid_units": "6.5", "factor": "1.08", "g0_mgdl": "130",
+          "g_end_mgdl": "118", "delta_mgdl": "-12", "excluded": false, "blocked_reason": null, "place": "Büro",
+          "ratio": "0.95"}]}]}
+        """.utf8))
+    let dish = try #require(catalog.dishes.first)
+    #expect(dish.outcome.deltaMgdl == -12)
+    #expect(dish.history.first?.ratioText == "−5 %")
+    #expect(dish.history.first?.rapidUnits == 6.5)
+}

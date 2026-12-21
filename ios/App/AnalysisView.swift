@@ -15,6 +15,7 @@ struct AnalysisView: View {
                 Picker("Zeitraum", selection: $days) {
                     ForEach([1, 3, 7, 14, 30], id: \.self) { Text("\($0) T.").tag($0) }
                 }.pickerStyle(.segmented)
+                NavigationLink { DishCatalogView() } label: { Label("Gerichte", systemImage: "fork.knife") }
                 if let error { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
                 if let summary, summary.days == days { content(summary) } else if error == nil {
                     HStack { ProgressView(); Text("Analyse wird geladen …") }

@@ -83,4 +83,8 @@ optional weight (POST /api/prepared); "Vorgekocht" lists the open pots, and pick
 (PreparedEatView), lets the server scale the pot (POST /api/prepared/take) and fills the meal form, which sends
 `prepared_id`/`prepared_share` on save. "Ist leer" closes a pot.
 
-Not in the app yet (use the web page): the dish catalogue, the analysis beyond the tab's summary, English texts.
+Analyse → Gerichte is the dish catalogue (ios/App/DishCatalogView.swift, GET/POST /api/dishes): each dish with its
+hint, outcome and main meals, and rename, category, archive, merge and delete; every change answers with the whole
+catalogue.
+
+Not in the app yet (use the web page): the analysis beyond the tab's summary, English texts.
