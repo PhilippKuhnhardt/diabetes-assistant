@@ -29,6 +29,17 @@ final class Locator: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// For the quick picks: never asks for permission and does not hold them up for long.
+    func soon() async -> Fix? {
+        guard [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) else { return nil }
+        let limit = Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            if !Task.isCancelled { finish(nil) }
+        }
+        defer { limit.cancel() }
+        return await current()
+    }
+
     private func finish(_ fix: Fix?) {
         if let fix { last = fix }
         let done = waiting

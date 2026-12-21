@@ -17,7 +17,8 @@ struct MealChatView: View {
     let surcharge: String
     let onTake: (Estimate, String) -> Void
     /// "Nur eintragen" handed the meal to the server: the entry form closes too.
-    let onFired: () -> Void
+    /// nil for a saved meal ("Nachbessern"): there is nothing to enter any more.
+    var onFired: (() -> Void)?
     @State private var voice = VoiceNote()
     @State private var transcribing = false
     @State private var picking = false
@@ -205,9 +206,11 @@ struct MealChatView: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(busy || (chat.estimate == nil && !chat.ready))
                 // Saves without the form: the server estimates and enters the meal without insulin on its own.
-                Button("Nur eintragen", action: fire)
-                    .buttonStyle(.bordered)
-                    .disabled(busy || (chat.estimate == nil && !chat.ready))
+                if onFired != nil {
+                    Button("Nur eintragen", action: fire)
+                        .buttonStyle(.bordered)
+                        .disabled(busy || (chat.estimate == nil && !chat.ready))
+                }
             }
             .controlSize(.large)
         }
@@ -259,7 +262,7 @@ struct MealChatView: View {
         Task {
             if await chat.fire(model, at: at, place: place, surcharge: surcharge) {
                 dismiss()
-                onFired()
+                onFired?()
             }
         }
     }

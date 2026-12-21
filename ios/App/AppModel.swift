@@ -6,8 +6,8 @@ import UIKit
 enum AppTab: Hashable { case today, history, analysis, more }
 extension EntryKind: @retroactive Identifiable { public var id: String { rawValue } }
 
-/// What the entry sheet opens with: the carb field, the meal chat or the dose for what was already eaten.
-enum EntryStart { case carbs, chat, dose }
+/// What the entry sheet opens with: the carb field, the meal chat, a dish or the dose for what was already eaten.
+enum EntryStart { case carbs, chat, dose, dish(QuickPick) }
 
 struct Notice: Identifiable {
     let id = UUID()
@@ -45,6 +45,11 @@ final class AppModel {
     var entryKind: EntryKind?
     private(set) var entryStart = EntryStart.carbs
     var quickAdd = false
+    /// The last quick picks, shown until the new ones are there. Kept across launches, so the "+" sheet opens at
+    /// its height and no tile moves under a finger when they arrive.
+    private(set) var quickPicks: QuickPicks? = UserDefaults.standard.data(forKey: "quickPicks").flatMap {
+        try? JSONDecoder.diary.decode(QuickPicks.self, from: $0)
+    }
     let chat = MealChat()
     let health = Health()
     let locator = Locator()
@@ -64,6 +69,10 @@ final class AppModel {
     /// What this device calculates with; nil until the server answered once.
     private var core: LocalCore?
     private(set) var coreFrom: Date?
+    /// Fresh inputs are on their way.
+    private(set) var loadingInputs = false
+    /// The app was opened with inputs older than a round of `follow`: their last reading says nothing about now.
+    var inputsOld: Bool { coreFrom.map { Date.now.timeIntervalSince($0) > 120 } ?? true }
     /// Sent changes the core's inputs do not hold yet.
     private var changes: [Change] = []
     private struct Change {
@@ -207,6 +216,8 @@ final class AppModel {
         changes = []
         days = [:]
         openDays = []
+        quickPicks = nil
+        UserDefaults.standard.removeObject(forKey: "quickPicks")
         do {
             try coreFile.remove()
             try settingsFile.remove()
@@ -258,6 +269,7 @@ final class AppModel {
 
     /// Everything at once; each answer shows as soon as it is there.
     func refresh() async {
+        loadingInputs = true
         await recompute()
         async let settingsError = attempt { [self] in
             let fresh: SettingsView = try await call { try await $0.get("/api/settings") }
@@ -287,6 +299,7 @@ final class AppModel {
     }
 
     private func loadInputs() async throws {
+        defer { loadingInputs = false }
         // Confirmed before this request started: the answer holds them.
         let held = Set(changes.filter(\.confirmed).map(\.pending.id))
         let loaded = try await call { try await $0.device() }
@@ -307,6 +320,16 @@ final class AppModel {
             for entry in entered {
                 await undo("/api/treatment/delete", ["id": .string(entry.id), "day": .string(entry.day)])
             }
+        }
+    }
+
+    /// The dishes for this time of day and place. They are a shortcut: without an answer the tiles are enough.
+    func loadQuickPicks() async {
+        let position = await locator.soon()
+        let body: JSONValue = ["position": position?.json ?? .null]
+        if let fresh: QuickPicks = try? await call({ try await $0.post("/api/dishes/quick", body, timeout: 15) }) {
+            quickPicks = fresh
+            UserDefaults.standard.set(try? JSONEncoder.diary.encode(fresh), forKey: "quickPicks")
         }
     }
 

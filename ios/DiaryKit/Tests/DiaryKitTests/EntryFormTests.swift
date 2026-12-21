@@ -276,3 +276,60 @@ private func session(_ kind: String, from start: Double, minutes: Int, notes: St
     form.useRecommendation()
     #expect(form.insulin == "2.5")
 }
+
+@Test func aQuickPickFillsTheDishAndItsCarbs() throws {
+    let pick = try JSONDecoder.diary.decode(QuickPick.self, from: Data(#"{"dish_id":7,"name":"Porridge","reason":"frequent","carbs_g":55}"#.utf8))
+    var form = EntryForm()
+    form.take(pick)
+    #expect(form.carbs == "55")
+    #expect(form.saveBody(day: "2026-12-19", now: now)["dish_id"] == .int(7))
+    form.carbs = ""
+    #expect(form.saveBody(day: "2026-12-19", now: now)["dish_id"] == nil)
+}
+
+@Test func aSportEffectIsTypedAsADropAndSentAsAChange() {
+    var form = EntryForm(kind: .exercise)
+    form.duration = "45"
+    var body = form.saveBody(day: "2026-12-19", now: now)
+    #expect(body["sport_effect_mgdl"] == .null)
+    #expect(body["sport_minutes"] == .null)
+    form.sportEffect.mode = .own
+    #expect(!form.canSave)
+    form.sportEffect.drop = "40"
+    form.sportEffect.ownMinutes = true
+    form.sportEffect.hours = "1,5"
+    body = form.saveBody(day: "2026-12-19", now: now)
+    #expect(form.canSave)
+    #expect(body["sport_effect_mgdl"] == "-40")
+    #expect(body["sport_minutes"] == .int(90))
+    form.sportEffect.mode = .none
+    body = form.saveBody(day: "2026-12-19", now: now)
+    #expect(body["sport_effect_mgdl"] == "0")
+    #expect(body["sport_minutes"] == .null)
+}
+
+@Test func aWindowsHandlesKeepTheServersLimitsAndSnap() throws {
+    let at = Date(timeIntervalSince1970: 1_797_000_000)
+    func text(_ minutes: Double) -> String { Instant.text(at.addingTimeInterval(minutes * 60)) }
+    let meal = try JSONDecoder.diary.decode(DayMeal.self, from: Data("""
+        {"id":"m","source_id":"s","at":"\(text(0))","meal":"lunch","notes":"","review":{"open":[],"excludable":true},
+         "calculation":{},"excluded":false,"vacation":false,
+         "window":{"start":"\(text(0))","end":"\(text(180))","auto_start":"\(text(0))","auto_end":"\(text(180))","manual":false}}
+        """.utf8))
+    let limits = try JSONDecoder.diary.decode(
+        WindowLimits.self, from: Data(#"{"lead_minutes":120,"lag_minutes":120,"min_minutes":30,"max_minutes":600}"#.utf8))
+    var draft = WindowDraft(meal: meal, limits: limits)
+    #expect(draft.isAutomatic)
+    draft.move(.start, to: at.addingTimeInterval(-300 * 60))
+    #expect(draft.start == at.addingTimeInterval(-120 * 60))
+    draft.move(.end, to: at)
+    #expect(draft.end == at.addingTimeInterval(30 * 60))
+    draft.move(.end, to: at.addingTimeInterval(178 * 60), targets: [.init(at: at.addingTimeInterval(180 * 60), label: "Standardende")], tolerance: 300)
+    #expect(draft.end == at.addingTimeInterval(180 * 60))
+    #expect(draft.snapped?.label == "Standardende")
+    draft.move(.start, to: at.addingTimeInterval(120 * 60))
+    draft.move(.end, to: at.addingTimeInterval(130 * 60))
+    #expect(draft.end == at.addingTimeInterval(150 * 60))
+    draft.reset()
+    #expect(draft.isAutomatic)
+}

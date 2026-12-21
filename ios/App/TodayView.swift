@@ -201,6 +201,13 @@ struct OnBoardSection: View {
                                 if let low = board.expectedLowMgdl, let high = board.expectedHighMgdl {
                                     Text("wahrscheinlich \(units.glucose(low.value))–\(units.glucose(high.value))").font(.footnote).foregroundStyle(.secondary)
                                 }
+                            } else if model.inputsOld {
+                                // The bar below may already show a new reading; the forecast waits for the same data.
+                                if model.loadingInputs {
+                                    HStack(spacing: 8) { ProgressView(); Text("Wird aktualisiert …").font(.headline) }
+                                } else {
+                                    Text("Nicht aktualisiert" + (model.coreFrom.map { ", Stand \(Day.clock($0))" } ?? "")).font(.headline)
+                                }
                             } else { Text("Kein aktueller CGM-Wert").font(.headline) }
                         }
                         Spacer()

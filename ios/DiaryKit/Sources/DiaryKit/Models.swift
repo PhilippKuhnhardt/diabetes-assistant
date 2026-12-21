@@ -65,6 +65,7 @@ public struct DayPayload: Codable, Sendable {
     public let targetBands: [TargetBand]
     public let placeOptions: [Named]
     public let dishOptions: [Named]
+    public let windowLimits: WindowLimits?
 }
 
 public struct DayReview: Codable, Sendable {
@@ -126,6 +127,8 @@ public struct MealCalculation: Codable, Sendable {
 public struct MealWindow: Codable, Sendable {
     public let start: Date
     public let end: Date
+    public let autoStart: Date?
+    public let autoEnd: Date?
     public let manual: Bool
 }
 
@@ -156,11 +159,38 @@ public struct TimelineItem: Codable, Sendable, Identifiable {
     public let sportEffectCustom: Bool?
     public let sportMinutes: Num?
     public let sportMinutesCustom: Bool?
+    public let sportShares: [SportShare]?
+    public let sportRestMgdl: Num?
+    public let sportEffectUntil: Date?
+    /// The calculated fat/protein surcharge the entry was saved with; nil means the static one.
+    public let surcharge: JSONValue?
 
     /// Blood glucose readings can only be deleted, entries of other tools only be read.
     public var editable: Bool { kind != "other" && kind != "finger" }
     /// Counted on the device but not yet numbered by Nightscout, so it cannot be changed for the moment.
     public var pending: Bool { id.hasPrefix("pending:") }
+}
+
+/// What a meal gets of a session's effect, as a drop.
+public struct SportShare: Codable, Sendable {
+    public let mealId: String
+    public let meal: MealKind
+    public let effectMgdl: Num
+}
+
+/// A dish "+" offers with one tap (core dishes.rs `quick_picks`).
+public struct QuickPick: Codable, Hashable, Sendable, Identifiable {
+    public let dishId: Int
+    public let name: String
+    public let reason: String
+    public let carbsG: Double?
+    public var id: Int { dishId }
+}
+
+public struct QuickPicks: Codable, Sendable {
+    public struct Place: Codable, Sendable { public let name: String? }
+    public let place: Place?
+    public let picks: [QuickPick]
 }
 
 public struct WeekView: Codable, Sendable {

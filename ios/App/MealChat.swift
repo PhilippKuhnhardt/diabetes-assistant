@@ -6,7 +6,7 @@ import Observation
 /// The meal chat's state. It outlives its sheet: a message on its way keeps being asked for, and what was
 /// typed, photographed or answered comes back until the meal is saved or the chat is started over.
 @MainActor @Observable
-final class MealChat {
+final class MealChat: Identifiable {
     private(set) var info: AgentInfo?
     private(set) var session: String?
     private(set) var sentPhotos = 0
@@ -22,9 +22,20 @@ final class MealChat {
     var late = false
     var error: String?
 
-    private let store = ChatDraftStore(file: URL.applicationSupportDirectory.appending(path: "meal-chat.json"))
+    private static let savedMeal = "meal-chat-"
+    private let store: ChatDraftStore
+    /// A saved meal whose estimate goes on ("Nachbessern"), by its entry's event id.
+    private let event: String?
+    /// What the entry already says: the first message when it has no estimate yet.
+    private let given: String
+    private var savedSession: String?
     private var restored = false
     private var waiting: Task<Void, Never>?
+
+    init(event: String? = nil, text: String = "") {
+        (self.event, given) = (event, text)
+        store = ChatDraftStore(file: .applicationSupportDirectory.appending(path: event.map { "\(Self.savedMeal)\($0).json" } ?? "meal-chat.json"))
+    }
 
     var ready: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !photos.isEmpty }
     var isEmpty: Bool { session == nil && job == nil && !ready }
@@ -39,7 +50,15 @@ final class MealChat {
             guard !restored else { return }
             loading = true
             defer { loading = false }
+            if event != nil { ChatDraftStore.purge(in: .applicationSupportDirectory, prefix: Self.savedMeal) }
             guard isEmpty, let draft = store.load() else {
+                if let event {
+                    let answer: AgentSession = try await model.call { try await $0.get("/api/agent/session", ["event_id": event]) }
+                    if let earlier = answer.session, earlier.canContinue, let estimate = earlier.estimate {
+                        take(session: earlier.sessionId, photos: earlier.photos, estimate, earlier.conversation)
+                        savedSession = earlier.sessionId
+                    } else if text.isEmpty { text = given }
+                }
                 restored = true
                 return
             }
@@ -220,6 +239,8 @@ final class MealChat {
     /// Writes the draft. Not before it was read, or an empty chat would overwrite it.
     func keep() {
         guard restored else { return }
+        // Only looked at: the server has the estimate, and the entry its text.
+        if event != nil, job == nil, photos.isEmpty, session == savedSession, text.isEmpty || text == given { return discard() }
         var draft = ChatDraft()
         draft.session = session
         draft.text = text
@@ -230,6 +251,9 @@ final class MealChat {
         }
         do { try store.save(draft) } catch { self.error = "Der Entwurf konnte nicht auf dem Gerät gesichert werden." }
     }
+
+    /// The saved meal holds everything now.
+    func discard() { try? store.save(ChatDraft()) }
 
     /// Signed out: the draft on the device stays and is read again at the next opening.
     func stop() {
