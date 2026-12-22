@@ -72,7 +72,17 @@ def catalogue(meals: list[dict], dish_ids: list[int], records: list[dict]) -> di
     return {row.pop("id"): row for row in result}
 
 
-def quick_picks(records: list[dict], dishes: list[dict], now, place_id: int | None) -> list[dict]:
-    """The dishes "+" offers to enter with one tap: the most frequent at about this time of day, then the last ones
-    (at the place when known), each with the carbs it fills in."""
-    return core.call("dishes.quick_picks", records=records, dishes=dishes, now=now, place_id=place_id)
+def quick_picks(
+    records: list[dict], dishes: list[dict], now, place_id: int | None, place_status: str, settings: dict
+) -> list[dict]:
+    """The dishes "+" offers to enter with one tap at a place a spot recognised, from the entries there at the meal
+    the clock gives now: the most frequent, then the last main meals, each with the carbs it fills in."""
+    return core.call(
+        "dishes.quick_picks",
+        records=records,
+        dishes=dishes,
+        now=now,
+        place_id=place_id,
+        place_status=place_status,
+        settings=settings,
+    )

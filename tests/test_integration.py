@@ -2766,37 +2766,45 @@ class IntegrationTests(ServerTestCase):
             self.request("/api/dishes", method="POST", body={"action": "delete", "id": dish_id})["dishes"], []
         )
 
-    def test_quick_picks_offer_the_frequent_and_the_last_dishes_at_the_place_of_the_position(self):
-        # User request 2026-12-21: the most frequent dishes and the last ones (at home) to enter with one tap.
+    def test_quick_picks_offer_the_frequent_dishes_and_the_last_main_meals_at_a_spot(self):
+        # User request 2026-12-21, feedback 2026-12-22: frequent dishes and the last main meals, only at a spot of
+        # the user's own (home), from the meal the clock gives now.
         self.request("/api/settings")
         view = self.request("/api/places", method="POST", body={"action": "create", "name": "Zuhause"})
         home = view["places"][0]["id"]
         self.request(
             "/api/places", method="POST", body={"action": "add_spot", "place_id": home, "coordinates": "49.0, 8.4"}
         )
+        # The entries lie within the last minute, so they share the meal of now (default meal times 11:00, 17:00)
+        # unless a meal has just begun: then wait until it is a minute old.
+        local = datetime.now(ZoneInfo("Europe/Berlin"))
+        since_boundary = min((local.hour * 60 + local.minute - edge) % 1440 for edge in (0, 660, 1020))
+        if since_boundary == 0:
+            time.sleep(61 - local.second)
         now = datetime.now(UTC).replace(microsecond=0)
         today = now.astimezone(ZoneInfo("Europe/Berlin")).date().isoformat()
 
-        def eat(minutes, dish, carbs, place):
-            at = (now - timedelta(minutes=minutes)).isoformat()
+        def eat(tenths, dish, carbs, place, kind):
+            at = (now - timedelta(seconds=10 * tenths)).isoformat()
             body = {"day": today, "at": at, "mode": "meal", "carbs": carbs, "dish_name": dish, "place_id": place}
-            self.request("/api/entry", method="POST", body=body)
+            self.request("/api/entry", method="POST", body={**body, "as": kind})
 
-        eat(4, "Porridge", "50", home)
-        eat(3, "Porridge", "60", home)
-        eat(2, "Skyr", "15", "none")
-        eat(1, "Cappuccino", "10", home)
+        eat(5, "Curry", "102", home, "meal")
+        eat(4, "Cappuccino", "10", home, "snack")
+        eat(3, "Cappuccino", "12", home, "snack")
+        eat(2, "Shake", "12", home, "snack")
+        eat(1, "Skyr", "15", "none", "snack")
         here = {"lat": 49.0005, "lon": 8.4, "accuracy_m": 20, "captured_at": now.isoformat()}
         answer = self.request("/api/dishes/quick", method="POST", body={"position": here})
         self.assertEqual(answer["place"], {"id": home, "name": "Zuhause"})
+        # A snack is no recent pick, so the shake does not push the curry out.
         self.assertEqual(
             [(pick["name"], pick["reason"], pick["carbs_g"]) for pick in answer["picks"]],
-            [("Porridge", "frequent", 55), ("Cappuccino", "recent", 10)],
+            [("Cappuccino", "frequent", 11), ("Curry", "recent", 102)],
         )
-        # Without a position the last dishes are wherever they were eaten.
+        # Without a position (or at the fallback place for elsewhere) there are none.
         answer = self.request("/api/dishes/quick", method="POST", body={})
-        self.assertIsNone(answer["place"])
-        self.assertEqual([pick["name"] for pick in answer["picks"]], ["Porridge", "Cappuccino", "Skyr"])
+        self.assertEqual((answer["place"], answer["picks"]), (None, []))
 
     def test_place_is_suggested_from_defined_spots_else_the_fallback_and_no_position_is_stored(self):
         self.request("/api/settings")

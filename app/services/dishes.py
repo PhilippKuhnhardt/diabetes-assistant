@@ -160,21 +160,32 @@ def save(payload: dict) -> dict:
 
 
 def quick_picks(payload: dict) -> dict:
-    """The dishes "+" offers to enter with one tap (core dishes.rs `quick_picks`): the most frequent at about this
-    time of day and the last ones, at the place the position suggests (as the entry form would) when there is one.
-    A pick only fills the entry form; the dose help calculates as always."""
+    """The dishes "+" offers to enter with one tap (core dishes.rs `quick_picks`): at a place one of the user's spots
+    recognises (as the entry form would), the most frequent there at about this time of day and the last main meals
+    there, both from the meal the clock gives now. A pick only fills the entry form; the dose help calculates as
+    always."""
     from app.services import places
 
-    zone = _zone()
+    _, settings = config.get_settings()
+    zone = local_zone(settings["timezone"])
     now = datetime.now(zone)
     place = places.chips(payload, now)
     place_id = place["place_id"]
-    located = places_store.entry_places()
-    records = [
-        {**row, "at": parse_instant(row["at"]).astimezone(zone).isoformat(), "place_id": located.get(row["event_id"])}
-        for row in store.dish_records(now - timedelta(days=core.call("dishes.pick_days")))
-    ]
-    picks = rules.quick_picks(records, store.all_dishes(), now, place_id)
+    picks = []
+    if place_id is not None:
+        located = places_store.entry_places()
+        # Whether an entry was a main meal comes from the stored days; the recent picks look only this far back.
+        kinds = {entry["event_id"]: entry["kind"] for entry in _rows(core.call("dishes.recent_days"))[1]}
+        records = [
+            {
+                **row,
+                "at": parse_instant(row["at"]).astimezone(zone).isoformat(),
+                "place_id": located.get(row["event_id"]),
+                "kind": kinds.get(row["event_id"]),
+            }
+            for row in store.dish_records(now - timedelta(days=core.call("dishes.pick_days")))
+        ]
+        picks = rules.quick_picks(records, store.all_dishes(), now, place_id, place["status"], settings)
     name = next((option["name"] for option in place["options"] if option["id"] == place_id), None)
     return {"place": {"id": place_id, "name": name} if place_id is not None else None, "picks": picks}
 
