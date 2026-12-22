@@ -9,7 +9,7 @@
 // Each view is shot on phone and desktop, light and dark, once per build right after each other; a view that
 // differs is shot again (a minute can turn between the two shots), and what still differs is written to the
 // out dir as base, candidate and a diff with the changed pixels in red. Exit code 1 when anything differs.
-import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { type Browser, type BrowserContextOptions, chromium, devices, type Page } from "@playwright/test";
 
@@ -259,7 +259,9 @@ async function diff(browser: Browser, a: Buffer, b: Buffer, out: string) {
   return result;
 }
 
-const browser = await chromium.launch();
+// The Chromium of Claude's cloud container, as in playwright.config.ts.
+const containerChromium = "/opt/pw-browsers/chromium";
+const browser = await chromium.launch(existsSync(containerChromium) ? { executablePath: containerChromium } : {});
 const differing: string[] = [];
 for (const [device, options] of SETUPS) {
   for (const scheme of ["light", "dark"] as const) {
