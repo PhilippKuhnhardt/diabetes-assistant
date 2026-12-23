@@ -128,6 +128,7 @@ struct GlucoseBar: View {
         HStack {
             GlucoseBadge()
             Spacer()
+            MarkButton(screen: model.screenName).padding(.horizontal, 8)
             Button { model.quickAdd = true } label: { Label("Eintragen", systemImage: "plus.circle.fill").font(.headline) }
         }
         .padding(.horizontal)

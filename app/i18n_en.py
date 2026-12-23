@@ -271,6 +271,7 @@ EN = {
     "Ungültiger Zeitpunkt": "Invalid instant",
     "Ungültiges Datum": "Invalid date",
     "Ungültiges Training": "Invalid workout",
+    "Ungültige Markierung": "Invalid mark",
     "Insulinfaktor muss positiv sein": "Insulin factor must be positive",
     "Nightscout-Verbindung und aktuelles Profil erfolgreich geprüft": "Nightscout connection and current profile checked successfully",
     "Nightscout-Profil synchronisiert": "Nightscout profile synced",

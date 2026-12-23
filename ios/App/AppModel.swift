@@ -229,6 +229,7 @@ final class AppModel {
         quickAdd = false
         toast = nil
         chat.stop()
+        forgetMarks()
     }
 
     /// Every call goes through here, so the offline banner and an ended session show everywhere.
@@ -291,6 +292,7 @@ final class AppModel {
         loadError = results.compactMap { $0 }.first.map(message)
         if loadError == nil { showWorkouts() }
         checkFired()
+        sendMarks()
     }
 
     private func attempt(_ action: @escaping @MainActor () async throws -> Void) async -> (any Error)? {

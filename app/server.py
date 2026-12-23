@@ -29,6 +29,7 @@ from app.services import (
     dishes,
     dose_help,
     entry,
+    feedback,
     health,
     notifications,
     places,
@@ -68,7 +69,7 @@ MAX_BODY = 64 * 1024
 # Photos and voice notes for the meal agent.
 # Ten photos of up to 3 MB each, base64-encoded.
 MAX_UPLOAD_BODY = 48 * 1024 * 1024
-UPLOAD_ROUTES = {"/api/agent/estimate", "/api/agent/transcribe"}
+UPLOAD_ROUTES = {"/api/agent/estimate", "/api/agent/transcribe", "/api/marks"}
 CSP = (
     "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; "
     "base-uri 'none'; frame-ancestors 'none'"
@@ -165,6 +166,7 @@ POST_ROUTES = {
     "/api/prepared/take": prepared.take,
     "/api/prepared/done": prepared.finish,
     "/api/health/workouts": health.save_workouts,
+    "/api/marks": feedback.save,
 }
 
 
@@ -404,12 +406,15 @@ class Handler(BaseHTTPRequestHandler):
             target = WEB / ("login.html" if path == "/login" else path.lstrip("/"))
             self._static(target, PUBLIC_FILES.get(path) or "text/html; charset=utf-8")
             return
-        if path in ("/api/v1/photo", "/api/agent/photo"):
-            # A photo of an agent estimate: the read key (scripts) or the browser login.
-            if not (self._check_api_access() if path == "/api/v1/photo" else self._check_auth()):
+        if path in ("/api/v1/photo", "/api/agent/photo", "/api/v1/marks/screenshot"):
+            # A photo of an agent estimate or a mark's screenshot: the read key (scripts) or the browser login.
+            if not (self._check_api_access() if path.startswith("/api/v1/") else self._check_auth()):
                 return
             params = parse_qs(urlparse(self.path).query)
-            data = agent.photo((params.get("session") or [""])[0], (params.get("n") or [""])[0])
+            if path == "/api/v1/marks/screenshot":
+                data = feedback.screenshot((params.get("id") or [""])[0])
+            else:
+                data = agent.photo((params.get("session") or [""])[0], (params.get("n") or [""])[0])
             if data is None:
                 self._response(404, {"error": tr("Nicht gefunden")})
                 return
