@@ -9,7 +9,7 @@
 // does (preview, dose, agent, save), entry-save.ts the save request. This file draws, one component per
 // part of the form: kind, chips, carbs, basal, sport, influences, dose, note and the save button.
 
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { QuickPick } from "../api.ts";
 import type { ChatResult } from "./agent-chat.tsx";
 import { DayTypeSwitch } from "./day.tsx";
@@ -27,7 +27,7 @@ import {
   submitLabel,
 } from "./entry-state.ts";
 import { t } from "./i18n.ts";
-import { names, num, sportOptions, timeOnly, UNIT } from "./lib.tsx";
+import { names, num, selectFilled, sportOptions, timeOnly, UNIT } from "./lib.tsx";
 import { CertaintySlider, FactorChips, FatLevel, SurchargeChoice } from "./meal-fields.tsx";
 import { SportEffectFields } from "./sport.tsx";
 import { glField, mmol } from "./units.ts";
@@ -119,6 +119,10 @@ function useEntryForm(props: EntryProps, control: EntryControl | undefined) {
   useEffect(() => {
     form.schedule(0);
   }, [props.day]);
+  const insulin = form.state().insulin;
+  useLayoutEffect(() => {
+    if (form.followsSuggestion()) selectFilled(refs.insulin.current);
+  }, [insulin]);
   return { form, refs };
 }
 

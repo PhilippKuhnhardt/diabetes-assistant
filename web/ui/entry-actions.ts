@@ -281,6 +281,9 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
     }));
   }
 
+  /** The field holds a suggestion (slider or option), not typed units. */
+  const followsSuggestion = () => store.doseChoice !== null || store.slider?.follow !== false;
+
   async function chooseDayType(value: DayTypeKey) {
     set({ dayTypeSaving: true });
     try {
@@ -609,6 +612,7 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
     zeroDose,
     divide,
     typeInsulin,
+    followsSuggestion,
     chooseDayType,
     openAgent,
     applyAgent,
