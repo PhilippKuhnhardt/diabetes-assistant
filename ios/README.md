@@ -30,7 +30,8 @@ server does not confirm it, an alert says so and it stays under "Nicht gespeiche
 
 Opened again after a while, the app first shows the last inputs, recalculated for now. As long as their last
 reading is too old for a forecast, "Wirkt noch" says "Wird aktualisiert …", or "Nicht aktualisiert, Stand 15:26"
-when the new inputs failed to load; "Kein aktueller CGM-Wert" means current inputs without a recent reading.
+when the new inputs failed to load; "Kein aktueller CGM-Wert" means current inputs without a recent reading. GET /api/device reads Nightscout first when
+the server's copy has no recent reading, so after a gap in the readings the card and the bar below show the same one.
 
 For a meal entered for now the app asks for one position (when in use only) and sends it with the preview and the
 save, so the place chip is preselected as on the web page (core places.rs); it is never kept. "Nur eintragen" in the
