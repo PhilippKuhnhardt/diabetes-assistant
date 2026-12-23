@@ -158,7 +158,7 @@ class UploadTest(Base):
         FakeS3.stored = {}
         FakeS3.refuse = False
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), FakeS3)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        threading.Thread(target=self.server.serve_forever, args=(0.01,), daemon=True).start()
         os.environ.update(
             {
                 "BACKUP_S3_ENDPOINT": f"http://127.0.0.1:{self.server.server_address[1]}",

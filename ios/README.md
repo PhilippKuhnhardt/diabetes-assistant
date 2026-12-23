@@ -44,6 +44,9 @@ uv run python tests/e2e/server.py          # synthetic data, http://127.0.0.1:87
 cd ios/DiaryKit && DIARY_TEST_SERVER=http://127.0.0.1:8765 swift test
 ```
 
+CI runs both and builds the app for the simulator on every push that touches ios/, core/ or app/ (job `ios`), so a change
+written without a Mac is compiled there.
+
 `DIARY_TEST_LOCKED_SERVER` and `DIARY_TEST_PASSWORD` add the sign-in test against a local server with a test password.
 
 The server address and the app password are typed on the sign-in screen. The password is not stored.

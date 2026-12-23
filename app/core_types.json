@@ -103,6 +103,7 @@
  },
  "dishes.pick_days": {},
  "dishes.quick_picks": {},
+ "dishes.recent_days": {},
  "dishes.reference_factor": {
   "$": [
    "float"

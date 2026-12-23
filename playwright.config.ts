@@ -2,7 +2,11 @@
 // tests/e2e/server.py (fake Nightscout + the app on http://127.0.0.1:8765, serving dist/).
 // No retries: a journey that fails once is a bug in the app or the test, not something to roll again
 // (user decision 2026-12-04: flaky tests are not acceptable, click tests only for critical journeys).
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+
+// Claude's cloud container brings its own Chromium and cannot download the one this Playwright version expects.
+const CONTAINER_CHROMIUM = "/opt/pw-browsers/chromium";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -19,6 +23,7 @@ export default defineConfig({
     timezoneId: "Europe/Berlin",
     locale: "de-DE",
     trace: "retain-on-failure",
+    launchOptions: existsSync(CONTAINER_CHROMIUM) ? { executablePath: CONTAINER_CHROMIUM } : {},
   },
   // The phone is where the app is used: most journeys run there. Each journey is tagged with the layouts
   // it runs in, and only one of them changes data, so no journey changes the shared data twice.
