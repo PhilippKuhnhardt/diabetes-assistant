@@ -332,14 +332,6 @@ label.chip input {
 .review-summary:empty {
   display: none;
 }
-.outlier-badge.certainty-unsure {
-  background: light-dark(#fdecea, #2f2625);
-  color: light-dark(#a8322a, #fa7d6f);
-}
-.outlier-badge.certainty-weighed {
-  background: var(--green-light);
-  color: var(--green);
-}
 
 /* Meal factors: one icon each, drawn in the current text colour. */
 .factor-icon {

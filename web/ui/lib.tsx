@@ -332,17 +332,6 @@ export const Icon = ({ name }: { name: IconName }) => (
   </svg>
 );
 
-export const GlucoseChange = ({ value }: { value: Num | null | undefined }) =>
-  value == null ? (
-    "—"
-  ) : (
-    <span
-      class={`${css.glucoseChange} ${Number(value) > 0 ? css.rising : Number(value) < 0 ? css.falling : css.steady}`}
-    >
-      {signedChange(value)}
-    </span>
-  );
-
 export function FactorIcons({ marks }: { marks: FactorMarks | null | undefined }) {
   const on = (Object.keys(MEAL_FACTORS) as MealFactor[]).filter(key => marks?.[key]);
   if (!on.length) return null;
@@ -355,21 +344,6 @@ export function FactorIcons({ marks }: { marks: FactorMarks | null | undefined }
     </span>
   );
 }
-
-export const DishBadge = ({ dish }: { dish: { name: string } | null | undefined }) =>
-  dish ? (
-    <span class={`place-badge ${css.dishBadge}`} title={t("common.dish")}>
-      {dish.name}
-    </span>
-  ) : null;
-export const PlaceBadge = ({ place }: { place: { name: string } | null | undefined }) =>
-  place ? (
-    <span class="place-badge" title={t("common.place")}>
-      {place.name}
-    </span>
-  ) : null;
-export const CertaintyBadge = ({ level }: { level: Certainty | null | undefined }) =>
-  level ? <span class={`outlier-badge certainty-${level}`}>{CERTAINTY_LABELS[level]}</span> : null;
 
 // Disables a button while its async action runs; errors become a toast.
 export async function busy<T>(

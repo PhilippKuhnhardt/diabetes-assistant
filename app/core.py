@@ -143,17 +143,6 @@ def update_in_place(items: list[dict], updated: list[dict]) -> None:
         item.update(new)
 
 
-def share_value(surcharge_share, carbs):
-    """dosing.suggest takes the share the entry's carbs add (a callable in the reference) as a value."""
-    if not callable(surcharge_share):
-        return surcharge_share
-    try:
-        grams = Decimal(str(carbs or 0))
-    except ArithmeticError:
-        return None
-    return surcharge_share(grams) if grams.is_finite() and grams > 0 else None
-
-
 def sources(
     *,
     treatments,
