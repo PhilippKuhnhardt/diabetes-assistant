@@ -55,6 +55,15 @@ private func form(_ answer: EntryPreview) -> EntryForm {
     #expect(form.insulin == "7,5")
 }
 
+@Test func onlyASuggestionIsMarkedForReplacing() throws {
+    var form = try form(preview())
+    #expect(form.followsSuggestion)
+    form.type(insulin: "1")
+    #expect(!form.followsSuggestion)
+    form.type(insulin: "")
+    #expect(form.followsSuggestion)
+}
+
 @Test func aFailedPreviewLeavesNoSuggestedDose() throws {
     var form = try form(preview())
     form.dropPreview()

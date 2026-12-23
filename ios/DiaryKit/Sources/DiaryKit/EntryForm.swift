@@ -228,6 +228,9 @@ public struct EntryForm: Sendable {
         }
     }
 
+    /// The field holds a suggestion (slider or option), not typed units.
+    public var followsSuggestion: Bool { doseChoice != nil || slider?.follow != false }
+
     private mutating func settle() {
         guard let dose else { return }
         if let help = dose.slider, slider?.follow != false {
