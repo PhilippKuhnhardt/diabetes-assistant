@@ -32,9 +32,36 @@ final class MealChat: Identifiable {
     private var restored = false
     private var waiting: Task<Void, Never>?
 
-    init(event: String? = nil, text: String = "") {
-        (self.event, given) = (event, text)
-        store = ChatDraftStore(file: .applicationSupportDirectory.appending(path: event.map { "\(Self.savedMeal)\($0).json" } ?? "meal-chat.json"))
+    /// "Vorkochen": the agent estimates the whole pot, which is kept for later meals instead of filling a form.
+    let prepare: Bool
+
+    init(event: String? = nil, text: String = "", prepare: Bool = false) {
+        (self.event, given, self.prepare) = (event, text, prepare)
+        let file = prepare ? "meal-chat-prepare.json" : event.map { "\(Self.savedMeal)\($0).json" } ?? "meal-chat.json"
+        store = ChatDraftStore(file: .applicationSupportDirectory.appending(path: file))
+    }
+
+    /// Keeps the pot with how many portions it holds and, optionally, its weight (POST /api/prepared).
+    func savePrepared(_ model: AppModel, portions: String, weight: String) async -> Bool {
+        guard let session, estimate != nil else { return false }
+        func number(_ text: String) -> Double? { Double(text.replacing(",", with: ".").trimmingCharacters(in: .whitespaces)) }
+        guard let count = number(portions) else {
+            error = "Bitte die Portionen im Topf angeben"
+            return false
+        }
+        let body: JSONValue = [
+            "session_id": .string(session), "portion": .number(portion), "certainty": .string(certainty.rawValue),
+            "fast": .bool(fast), "late": .bool(late), "portions": .number(count), "weight_g": .optional(number(weight)),
+        ]
+        do {
+            let list: PreparedList = try await model.call { try await $0.post("/api/prepared", body) }
+            model.takePrepared(list)
+            reset()
+            return true
+        } catch {
+            self.error = model.message(error)
+            return false
+        }
     }
 
     var ready: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !photos.isEmpty }
@@ -111,6 +138,7 @@ final class MealChat: Identifiable {
             "photos": .array(turn.photos.map { .string("data:image/jpeg;base64," + $0.base64EncodedString()) }),
         ]
         if let session { body["session_id"] = .string(session) }
+        if prepare { body["prepare"] = true }
         let request = JSONValue.object(body)
         waiting = Task {
             var posted: AgentJob?
