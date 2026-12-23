@@ -454,6 +454,38 @@ impl<'a> Factors<'a> {
         })
     }
 
+    /// The user's usual factor: the median of today's Automatik suggestions over the meal kinds (breakfast on
+    /// work and free days apart while day types are on). None while none has enough meals.
+    fn usual_factor(&self) -> Option<Decimal> {
+        let kinds = [
+            (MealKind::Breakfast, None),
+            (MealKind::Breakfast, Some(DayType::Work)),
+            (MealKind::Breakfast, Some(DayType::Free)),
+            (MealKind::Lunch, None),
+            (MealKind::Dinner, None),
+        ];
+        let mut found: Vec<Decimal> = kinds
+            .iter()
+            .filter_map(|key| self.prediction(key).units_per_ke)
+            .collect();
+        found.sort();
+        let middle = found.len() / 2;
+        match found.len() {
+            0 => None,
+            count if count % 2 == 1 => Some(found[middle]),
+            _ => Some((found[middle - 1] + found[middle]) / dec!(2)),
+        }
+    }
+
+    /// How fast a carb entry at `at` leaves the stomach (on_board::digestion_pace); 1 while a stand-in
+    /// factor values it, because Nightscout's I:C is meant for the whole meal.
+    pub fn pace(&self, at: Instant) -> f64 {
+        on_board::digestion_pace(
+            self.prediction(&self.key_at(at)).units_per_ke,
+            self.usual_factor(),
+        )
+    }
+
     /// The place factor of the place recorded for a diary entry.
     pub fn entry_scale(&self, item: &Treatment) -> Option<Decimal> {
         let place = self
@@ -468,6 +500,7 @@ impl<'a> Factors<'a> {
         let snapshot = self.snapshot;
         let settings = &snapshot.settings;
         let carb_factor = |at: Instant| self.carb_factor(at);
+        let pace = |at: Instant| self.pace(at);
         let with_surcharge = |at: Instant| self.with_surcharge(at);
         let entry_scale = |item: &Treatment| self.entry_scale(item);
         let insulin_scale = |at: Instant| self.insulin_scale(at);
@@ -475,6 +508,7 @@ impl<'a> Factors<'a> {
         let options = SourceOptions {
             insulin_scale: if ski { Some(&insulin_scale) } else { None },
             carb_factor: &carb_factor,
+            pace: Some(&pace),
             surcharge_mgdl: settings
                 .surcharge_method()
                 .then_some(settings.auto_surcharge_mgdl),

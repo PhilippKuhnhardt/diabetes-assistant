@@ -542,3 +542,60 @@ fn the_timeline_steps_every_five_minutes() {
     assert!(num(&rows[0]["lowering_per_hour"]) > dec("0"));
     assert!(num(&rows[0]["insulin_units"]) < dec("2"));
 }
+
+/// Carbs of 60 g eaten at 11:00 still to act at `now`, valued at `factor` with a usual factor of 0.6.
+fn carbs_left(factor: &str, usual: Value, now: &str) -> rust_decimal::Decimal {
+    let found = sources(
+        json!([meal("11:00", 60, "6")]),
+        "11:05",
+        json!({"carb_factors": [[at("11:00"), factor]], "usual_factor": usual}),
+    );
+    num(&call(
+        "on_board.effects_at",
+        json!({"found": found, "moment": at(now)}),
+    )["carbs_mgdl"])
+}
+
+#[test]
+fn the_rise_per_gram_does_not_follow_the_factor() {
+    let risen = |factor: &str, usual: Value| {
+        carbs_left(factor, usual.clone(), "11:00") - carbs_left(factor, usual, "11:30")
+    };
+    let usual = risen("0.6", json!("0.6"));
+    // The usual factor keeps the plain pace; without one every entry does.
+    assert_eq!(usual, risen("0.6", Value::Null));
+    // Half the factor: twice the pace. Before, glucose rose half as fast.
+    let low = risen("0.3", json!("0.6")) / usual;
+    assert!(dec("0.85") < low && low < dec("1.1"), "{low}");
+    let plain = risen("0.3", Value::Null) / usual;
+    assert!(dec("0.49") < plain && plain < dec("0.51"), "{plain}");
+    let high = risen("0.9", json!("0.6")) / usual;
+    assert!(dec("0.95") < high && high < dec("1.15"), "{high}");
+}
+
+#[test]
+fn the_pace_changes_neither_the_total_nor_the_surcharge() {
+    for usual in [Value::Null, json!("0.6"), json!("5")] {
+        // 60 g × 0.3 IE/KE × 40 mg/dL per IE / 10
+        assert_eq!(carbs_left("0.3", usual.clone(), "11:00"), dec("72"));
+        assert!(carbs_left("0.3", usual, "21:00") < dec("0.1"));
+    }
+    let rows = |usual: Value| {
+        sources(
+            json!([meal("11:00", 30, "3"), carbs_only("12:00", 30)]),
+            "12:05",
+            json!({"carb_factors": [[at("11:00"), "0.2"], [at("12:00"), "0.2"]],
+                   "surcharge_mgdl": 80, "usual_factor": usual}),
+        )["surcharges"]
+            .clone()
+    };
+    assert_eq!(rows(Value::Null), rows(json!("0.6")));
+}
+
+#[test]
+fn the_pace_stays_within_its_limits() {
+    let left = |usual: &str| carbs_left("0.3", json!(usual), "11:40");
+    assert_eq!(left("0.9"), left("5"));
+    assert_eq!(left("0.1"), left("0.01"));
+    assert!(left("0.9") < left("0.1"));
+}
