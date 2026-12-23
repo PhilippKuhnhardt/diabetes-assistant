@@ -90,8 +90,8 @@ Since 12 Dec (user decision after 108 g at 57 mg/dL): a low BG makes the first p
 
 ```text
 early   60 min after the meal until 15 min before the planned time:
-        BG ≥ 160 and rising ≥ 10 mg/dL in 15 min       → now (carbs act faster or were more;
-                                                           180 and 15 until 21 Dec)
+        BG ≥ 170 and rising ≥ 10 mg/dL in 15 min       → now (carbs act faster or were more;
+                                                           180 and 15 until 21 Dec, 160 until 23 Dec)
 due     from the planned time
 wait    from the planned time, BG < 110 or falling more than 5 mg/dL in 15 min
         → wait at most 60 min longer, then due (the first part still lowers enough)
