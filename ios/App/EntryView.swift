@@ -347,10 +347,10 @@ struct EntryView: View {
             }
         }
         .card()
-        // Numbers of the old input stay readable but do not look current.
-        .opacity(stale ? 0.4 : 1)
+        // Numbers of the old input stay readable but do not look current. Only the fade is animated: an animation on
+        // the whole card also moved the card's size and contents while it filled, most visibly behind the meal chat.
         // Calculated on this device the answer comes before the fade starts.
-        .animation(stale ? .default.delay(0.2) : nil, value: stale)
+        .animation(stale ? .default.delay(0.2) : nil) { $0.opacity(stale ? 0.4 : 1) }
     }
 
     private func surcharge(_ choice: SurchargeOffer.Choice) -> some View {
