@@ -57,6 +57,7 @@ The database lives in `APP_DATA_DIR` (default `./data`) as `app.sqlite3` and sur
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY` | Optional, provider for the meal agent; one is enough. |
 | `PUSHOVER_APP_TOKEN`, `PUSHOVER_USER_KEY` | Optional, reminders via Pushover. |
 | `APP_PUBLIC_URL` | Optional, HTTPS address of the app that push messages link to. |
+| `MARK_TRIGGER_URL`, `MARK_TRIGGER_TOKEN` | Optional, API trigger of a Claude Code scheduled task that every mark from the iPhone app wakes (docs/features.md "Marks"). |
 | `APP_HEARTBEAT_URL` | Optional, ping URL of an external monitor (e.g. Healthchecks.io) called after every good sync. |
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_KEY_ID`, `BACKUP_S3_SECRET` | Optional, S3-compatible storage for the nightly backup (a write-only key is enough). `BACKUP_S3_REGION` and `BACKUP_S3_PREFIX` (default `diabetes-assistant/`) are optional. |
 | `BACKUP_AGE_RECIPIENT` | Public `age1…` key the backup is encrypted for; without it nothing is uploaded. |
