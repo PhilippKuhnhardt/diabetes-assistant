@@ -18,7 +18,9 @@ open DiabetesDiary.xcodeproj
 ```
 
 The screens follow iOS, not the web page: "Eintragen" above the tab bar opens four tiles, the entry form starts with the
-number pad, marks are chips, the dose has the web page's corridor and coloured slider plus steps, "Berechnung" unfolds what it rests on, and a saved entry
+number pad, the marks that change the dose are chips (Schnell, Spätanstieg, Fett), what the app fills in by itself (time, place,
+"Zählt als" with ending the meal before it, day type, note) is one quiet line of menus below them, and split, basal, "BZ blutig"
+and "Eigene IE" sit in the dose card (user request 2026-12-21: too many chips stacked up), the dose has the web page's corridor and coloured slider plus steps, "Berechnung" unfolds what it rests on, and a saved entry
 shows a fading confirmation with undo. What needs a look (nothing saved, an old glucose value, an open second part) is
 never folded away or faded. "Verlauf" swipes week by week; an entry is deleted by swiping, after a question.
 
@@ -74,5 +76,27 @@ In "Verlauf" a tap on a meal's window opens "Zeitraum": both ends are dragged on
 window and to entries) or moved by minutes, within the day's `window_limits` (`WindowDraft`). The server counts each
 candidate (`/api/analysis/window/preview`) and saves it (`/api/analysis/window`, or `reset` for the standard).
 
-Not in the app yet (use the web page): the settings, the dish catalogue, the analysis beyond the tab's summary,
-English texts.
+Mehr → Einstellungen has the web page's settings as native screens (ios/App/SettingsScreens.swift): vacation, time
+zone, places, notifications, meal agent, backup, Nightscout status, the Nightscout profile's correction factor and
+I:C (saved to Nightscout) and target range, and the model pages Spritzhilfe, Mahlzeiten and Sport. `SettingsForm`
+sends only what was changed (the server lays it over the stored settings, POST /api/settings), so ranges and checks
+stay on the server; an unchanged glucose value keeps its stored mg/dL. Language and theme follow the phone.
+
+Cooking ahead ("Vorkochen", docs/features.md "Cooking ahead") sits under "+" like on the page: "Vorkochen" opens the meal
+chat in its own mode (draft meal-chat-prepare.json, turns carry `prepare: true`) and keeps the pot with its portions and
+optional weight (POST /api/prepared); "Vorgekocht" lists the open pots, and picking one asks for portions or grams
+(PreparedEatView), lets the server scale the pot (POST /api/prepared/take) and fills the meal form, which sends
+`prepared_id`/`prepared_share` on save. "Ist leer" closes a pot.
+
+Analyse → Gerichte is the dish catalogue (ios/App/DishCatalogView.swift, GET/POST /api/dishes): each dish with its
+hint, outcome and main meals, and rename, category, archive, merge and delete; every change answers with the whole
+catalogue.
+
+Analyse (ios/App/AnalysisScreens.swift) draws GET /api/summary in four parts like the page's "Werte" and
+"Automatik": Mahlzeiten (miss per meal kind, weekly trend, misses by carb certainty and "Schnell", every meal),
+Sport (assumed against measured per kind, with "Übernehmen" for a better standard), Basal (drift, nights, basal
+changes) and Automatik (how the factor is derived, the alternatives and each control tried alone, the stress
+surcharge). "Übernehmen" posts the change the server attached to /api/settings; the banner's "Rückgängig" sends the
+values it replaced. The page's full matrix of every combination stays on the page.
+
+Not in the app yet (use the web page): the matrix of all Automatik combinations, English texts.

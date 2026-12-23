@@ -439,6 +439,13 @@ public struct Summary: Codable, Sendable {
     public let night: NightOverview
     public let basalDrift: DriftOverview
     public let syncErrorDays: [String]
+    // The deeper analysis (web/ui/analysis.tsx); optional so an older server's answer still decodes.
+    public let profileSyncError: String?
+    public let trend: MissTrend?
+    public let misses: Misses?
+    public let sportAnalysis: SportAnalysis?
+    public let suggestionDerivation: Derivation?
+    public let dayTypeRatio: DayTypeRatios?
 }
 
 public struct MealGroup: Codable, Sendable {
@@ -468,6 +475,11 @@ public struct MealItem: Codable, Sendable, Identifiable {
     public let deviationMgdl: Num?
     public let dish: String?
     public let excluded: Bool
+    public let reason: String?
+    public let certainty: Certainty?
+    public let fast: Bool?
+    public let strongOutlier: Bool?
+    public let manualWindow: Bool?
 }
 
 public struct NightOverview: Codable, Sendable {
@@ -475,15 +487,55 @@ public struct NightOverview: Codable, Sendable {
     public let medianMinimumGlucose: Num?
     public let medianDropMgdl: Num?
     public let medianRiseMgdl: Num?
+    public let nights: [NightRow]?
+}
+
+/// One night (core analysis night.rs): complete with its low, drop and rise, or only the reason it is missing.
+public struct NightRow: Codable, Sendable, Identifiable {
+    public let day: String
+    public let reason: String?
+    public let basalUnits: Num?
+    public let carbsG: Num?
+    public let startGlucose: Num?
+    public let minimumGlucose: Num?
+    public let minimumAt: Date?
+    public let morningDoseAt: Date?
+    public let dropMgdl: Num?
+    public let riseMgdl: Num?
+    public var id: String { day }
+    public var complete: Bool { minimumGlucose != nil && startGlucose != nil }
 }
 
 public struct DriftOverview: Codable, Sendable {
     public struct Night: Codable, Sendable, Identifiable {
         public let morning: String
         public let rateMgdlPerHour: Num?
+        public let basalChanged: Bool?
+        public let basalUnits: Num?
+        public let deltaMgdl: Num?
+        public let hours: Num?
+        public let dayRateMgdlPerHour: Num?
         public var id: String { morning }
+    }
+    /// A change of the basal dose against the drift before and after it.
+    public struct Adjustment: Codable, Sendable, Identifiable {
+        public let day: String
+        public let fromUnits: Num
+        public let toUnits: Num
+        public let beforeRateMgdlPerHour: Num?
+        public let afterRateMgdlPerHour: Num?
+        public let afterCount: Int
+        public let needed: Int
+        /// fits, too_little, too_much or early.
+        public let verdict: String
+        public var id: String { day }
     }
     public let applied: Bool
     public let rateMgdlPerHour: Num?
     public let nights: [Night]
+    public let adjustments: [Adjustment]?
+    public let nightsPerDay: Int?
+    public let doseMgdl: Num?
+    public let doseMinutes: Int?
+    public let fitRateMgdlPerHour: Num?
 }

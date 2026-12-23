@@ -48,6 +48,10 @@ struct MainView: View {
             QuickAddView { picked = (kind: $0, start: $1) }
         }
         .sheet(item: $model.entryKind, onDismiss: model.entryClosed) { EntryView(kind: $0) }
+        // "Vorkochen": the whole pot is estimated and kept for later meals; nothing is entered here.
+        .sheet(isPresented: $model.preparing) {
+            MealChatView(chat: model.prepareChat, at: nil, place: nil, surcharge: "static") { _, _ in }
+        }
         .sheet(item: $model.editing, onDismiss: {
             if model.doseAfterEdit { model.enter(.meal, start: .dose) }
             model.doseAfterEdit = false

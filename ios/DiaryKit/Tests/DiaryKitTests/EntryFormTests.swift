@@ -333,3 +333,57 @@ private func session(_ kind: String, from start: Double, minutes: Int, notes: St
     draft.reset()
     #expect(draft.isAutomatic)
 }
+
+@Test func aShareOfADishCookedAheadIsRecordedWithTheEntry() throws {
+    let taken = try JSONDecoder.diary.decode(PreparedTaken.self, from: Data("""
+        {"session": "s2", "estimate": \(pasta), "carbs": 80, "portion": 1, "fat_g": 20, "protein_g": 25,
+         "certainty": "unsure", "fat_protein": false, "fast": true, "late": false, "prepared": {"id": "p1", "share": 0.25}}
+        """.utf8))
+    var form = EntryForm()
+    form.take(taken)
+    #expect(form.carbs == "80")
+    #expect(form.certainty == .unsure)
+    let body = form.saveBody(day: "2026-12-19", now: now)
+    #expect(body["agent_session"] == "s2")
+    #expect(body["prepared_id"] == "p1")
+    #expect(body["prepared_share"] == 0.25)
+    let dish = try JSONDecoder.diary.decode(PreparedDish.self, from: Data("""
+        {"id": "p1", "name": "Chili", "created_at": "2026-12-21T18:00:00Z", "description": "", "carbs_g": 75,
+         "portions": 2, "weight_g": 600, "carbs_per_portion_g": 38, "carbs_per_100g": 12.5, "left_portions": 2,
+         "left_g": 600, "certainty": "known", "fast": false, "late": true, "photo": null}
+        """.utf8))
+    #expect(dish.carbsPer100G == 12.5)
+    #expect(dish.carbs(portions: 1.5) == 56)
+    #expect(dish.carbs(grams: 200) == 25)
+}
+
+@Test func theDishCatalogDecodesWithItsMeals() throws {
+    let catalog = try JSONDecoder.diary.decode(DishCatalog.self, from: Data("""
+        {"days": 120, "categories": ["Mittag"], "dishes": [{"id": 3, "name": "Chili", "category": "Mittag",
+         "archived": false, "count": 4, "typical_carbs": 60, "last_at": null, "hint": "4× eingetragen",
+         "outcome": {"meals": 2, "valid": 1, "ratio": "1.12", "ratio_low": null, "ratio_high": null,
+          "effective_carbs": null, "effective_low": null, "effective_high": null, "delta_mgdl": -12, "end_mgdl": 118},
+         "history": [{"day": "2026-12-20", "meal": "lunch", "meal_id": "m1", "at": "2026-12-20T12:00:00Z",
+          "dish_id": 3, "carbs_g": "60", "rapid_units": "6.5", "factor": "1.08", "g0_mgdl": "130",
+          "g_end_mgdl": "118", "delta_mgdl": "-12", "excluded": false, "blocked_reason": null, "place": "Büro",
+          "ratio": "0.95"}]}]}
+        """.utf8))
+    let dish = try #require(catalog.dishes.first)
+    #expect(dish.outcome.deltaMgdl == -12)
+    #expect(dish.history.first?.ratioText == "−5 %")
+    #expect(dish.history.first?.rapidUnits == 6.5)
+}
+
+@Test func theAutomatikAlternativesKeepTheirSettingsChange() throws {
+    let trade = try JSONDecoder.diary.decode(Derivation.Tradeoffs.self, from: Data("""
+        {"meal_count": 12, "cloud": [{"below": 2, "above": 5, "variants": 3}],
+         "current": {"lookback_days": 30, "half_life_days": "7", "percentile": "37.5", "surcharge_mgdl": "0", "below": 2,
+          "in_range": 6, "above": 4, "median_abs_deviation": null, "median_glucose": "131", "changes": [], "variants": 1},
+         "line": [{"lookback_days": 30, "half_life_days": "7", "percentile": "30", "surcharge_mgdl": "0", "below": 1,
+          "in_range": 6, "above": 5, "median_abs_deviation": null, "median_glucose": "140", "changes": ["percentile"],
+          "variants": 1, "delta_below": -1, "delta_above": 1, "delta_median_glucose": "9", "apply": {"auto_percentile": "30"}}]}
+        """.utf8))
+    #expect(trade.current.range.inRange == 6)
+    #expect(trade.line.first?.changes == ["percentile"])
+    #expect(trade.line.first?.apply == .object(["auto_percentile": "30"]))
+}

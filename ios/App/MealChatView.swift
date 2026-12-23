@@ -25,6 +25,10 @@ struct MealChatView: View {
     @State private var camera = false
     @State private var picked: [PhotosPickerItem] = []
     @State private var confirmReset = false
+    /// "Vorkochen": how many portions the pot holds and, optionally, what it weighs.
+    @State private var portions = "2"
+    @State private var weight = ""
+    @State private var saving = false
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -35,7 +39,7 @@ struct MealChatView: View {
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) { footer.padding().background(.bar) }
-            .navigationTitle("Essen")
+            .navigationTitle(chat.prepare ? "Vorkochen" : "Essen")
             .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Schließen", systemImage: "xmark") { dismiss() } }
@@ -78,7 +82,9 @@ struct MealChatView: View {
             Label("Der Essens-Agent ist nicht eingerichtet. Wähle in den Einstellungen der WebApp Anbieter und Modell.", systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.orange)
         } else if chat.conversation.isEmpty && chat.job == nil && !chat.loading {
-            Text("Foto, Sprache oder Text, z. B. „Porridge wie immer, dazu eine Banane“.").foregroundStyle(.secondary)
+            Text(chat.prepare
+                ? "Vorkochen: den ganzen Topf schätzen lassen, z. B. „500 g Reis roh, 2 Dosen Kidneybohnen“. Später trägst du davon portionsweise ein."
+                : "Foto, Sprache oder Text, z. B. „Porridge wie immer, dazu eine Banane“.").foregroundStyle(.secondary)
         }
         let last = chat.conversation.lastIndex { $0.role == "assistant" }
         ForEach(Array(chat.conversation.enumerated()), id: \.offset) { index, row in
@@ -189,7 +195,8 @@ struct MealChatView: View {
                     Button("Aus Fotos wählen", systemImage: "photo.on.rectangle") { picking = true }
                 } label: { Label("Foto hinzufügen", systemImage: "camera.fill").labelStyle(.iconOnly).font(.title2).padding(6) }
                     .disabled(chat.photoRoom == 0)
-                TextField(chat.session == nil ? "Was und wie viel?" : "Ergänzen oder korrigieren", text: $chat.text, axis: .vertical)
+                TextField(chat.session != nil ? "Ergänzen oder korrigieren" : chat.prepare ? "Was kochst du? Zutaten oder der ganze Topf" : "Was und wie viel?",
+                    text: $chat.text, axis: .vertical)
                     .lineLimit(1...5).focused($typing).padding(10)
                     .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 18))
                 if chat.info?.transcribeAvailable == true {
@@ -204,9 +211,9 @@ struct MealChatView: View {
             HStack {
                 Button(action: main) { Text(mainTitle).frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent)
-                    .disabled(busy || (chat.estimate == nil && !chat.ready))
+                    .disabled(busy || saving || (chat.estimate == nil && !chat.ready))
                 // Saves without the form: the server estimates and enters the meal without insulin on its own.
-                if onFired != nil {
+                if onFired != nil, !chat.prepare {
                     Button("Nur eintragen", action: fire)
                         .buttonStyle(.bordered)
                         .disabled(busy || (chat.estimate == nil && !chat.ready))
@@ -242,6 +249,17 @@ struct MealChatView: View {
             }.pickerStyle(.segmented)
             Toggle("Wirkt schnell", isOn: $chat.fast)
             Toggle("Spätanstieg", isOn: $chat.late)
+            if chat.prepare {
+                LabeledContent("Portionen im Topf") {
+                    TextField("2", text: $portions).decimalInput().multilineTextAlignment(.trailing).frame(maxWidth: 80)
+                }
+                LabeledContent("Gewicht gesamt") {
+                    HStack(spacing: 4) {
+                        TextField("optional", text: $weight).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(maxWidth: 100)
+                        Text("g").foregroundStyle(.secondary)
+                    }
+                }
+            }
         }
     }
 
@@ -250,7 +268,8 @@ struct MealChatView: View {
         if chat.job != nil { return "Schätzt …" }
         guard let estimate = chat.estimate else { return "Einschätzen" }
         if chat.ready { return "Nachtrag senden" }
-        return "\(model.units.number(Portion(of: estimate, times: chat.portion).carbs, digits: 0)) g übernehmen"
+        let grams = model.units.number(Portion(of: estimate, times: chat.portion).carbs, digits: 0)
+        return chat.prepare ? "\(grams) g für später aufheben" : "\(grams) g übernehmen"
     }
 
     private var busy: Bool {
@@ -269,7 +288,16 @@ struct MealChatView: View {
 
     private func main() {
         typing = false
-        if let estimate = chat.estimate, let session = chat.session, !chat.ready {
+        if chat.prepare, chat.estimate != nil, !chat.ready {
+            saving = true
+            Task {
+                if await chat.savePrepared(model, portions: portions, weight: weight) {
+                    model.toast = Notice(text: "Für später aufgehoben")
+                    dismiss()
+                }
+                saving = false
+            }
+        } else if let estimate = chat.estimate, let session = chat.session, !chat.ready {
             onTake(estimate, session)
             dismiss()
         } else { chat.send(model, at: at, place: place) }
