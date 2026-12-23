@@ -14,6 +14,7 @@ import {
   settleDose,
   submitLabel,
 } from "../../web/ui/entry-state.ts";
+import { selectFilled } from "../../web/ui/lib.tsx";
 import { dropUnsent, keepUnsent, unsentEntries } from "../../web/ui/unsent.tsx";
 
 const DAY = "2026-12-04";
@@ -40,6 +41,33 @@ function withDose(dose: Partial<DoseView>, over: Partial<FormState> = {}, inputK
   const preview = { day: DAY, mode: "meal", inputKey, loadedAt: 0, dose: { options: [], slider: null, ...dose } };
   return { ...blank("meal"), carbs: "60", preview: preview as unknown as PreviewView, ...over };
 }
+
+describe("a suggestion filled into the field with the cursor", () => {
+  function field(value: string) {
+    const input = document.createElement("input");
+    input.value = value;
+    document.body.append(input);
+    let selected = 0;
+    input.select = () => {
+      selected += 1;
+    };
+    return { input, selected: () => selected };
+  }
+  it("is selected, so a typed digit replaces it", () => {
+    const { input, selected } = field("9");
+    input.focus();
+    selectFilled(input);
+    expect(selected()).toBe(1);
+  });
+  it("is left alone without the cursor or when empty", () => {
+    const unfocused = field("9");
+    selectFilled(unfocused.input);
+    const empty = field("");
+    empty.input.focus();
+    selectFilled(empty.input);
+    expect(unfocused.selected() + empty.selected()).toBe(0);
+  });
+});
 
 describe("the dose slider", () => {
   it("starts at the recommendation within its range", () => {

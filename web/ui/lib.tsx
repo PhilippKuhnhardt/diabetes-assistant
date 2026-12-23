@@ -392,3 +392,9 @@ export async function busy<T>(
 export function factorOf(calculation: MealCalculation): string | null {
   return "settings_version" in calculation ? calculation.factor_units_per_ke : null;
 }
+
+/** A recalculated suggestion written into the field while it has the cursor stays selected, so the next digit
+ * replaces it: typing 1 just as a suggestion of 9 arrived read 91 units (click test on main, 2026-12-23). */
+export function selectFilled(field: HTMLInputElement | null) {
+  if (field && field.value !== "" && document.activeElement === field) field.select();
+}
