@@ -127,8 +127,8 @@ public struct EntryForm: Sendable {
             "fast": .bool(eats && fast), "late": .bool(eats && late), "fpe_level": eats && estimate == nil ? .string(fatLevel.rawValue) : .null,
             "fat_g": eats ? .optional(estimate?.fatG) : .null, "protein_g": eats ? .optional(estimate?.proteinG) : .null,
             "surcharge_mode": eats ? .string(surchargeMode) : .null,
-            // A position only counts for an entry timed now (places.rs checks that again).
-            "position": eats && chosenTime == nil ? position?.json ?? .null : .null,
+            // places.rs decides whether the position fits the entry time (within 30 min of now and of the fix).
+            "position": eats ? position?.json ?? .null : .null,
             "place_id": !eats ? .null : noPlace ? "none" : .optional(selectedPlace),
         ]
     }

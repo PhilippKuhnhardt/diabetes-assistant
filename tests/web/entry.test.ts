@@ -11,6 +11,7 @@ import {
   keepFormDraft,
   loadFormDraft,
   type PreviewView,
+  previewBody,
   settleDose,
   submitLabel,
 } from "../../web/ui/entry-state.ts";
@@ -247,5 +248,13 @@ describe("a quick pick's dish", () => {
     localStorage.clear();
     keepFormDraft(DAY, { ...blank("meal"), carbs: "55", dish: pick });
     expect(loadFormDraft(DAY)?.dish).toEqual(pick);
+  });
+});
+
+describe("the place suggestion", () => {
+  it("keeps the position when the time is picked by hand; the core decides whether it fits", () => {
+    const position = { lat: 50, lon: 8, accuracy_m: 20, captured_at: "2026-12-04T19:40:00Z" };
+    const s: FormState = { ...blank("meal"), carbs: "9", at: "20:40", timeTouched: true, position };
+    expect(previewBody(s, { day: DAY, today: DAY }).position).toEqual(position);
   });
 });
