@@ -80,10 +80,12 @@ fn day(args: &Args, name: &str) -> Res<NaiveDate> {
 fn source_options<'a>(
     args: &Args,
     carb_factor: &'a dyn Fn(Instant) -> Option<Decimal>,
+    pace: Option<&'a dyn Fn(Instant) -> f64>,
     scale: Option<on_board::EntryScale<'a>>,
 ) -> Res<on_board::SourceOptions<'a>> {
     Ok(on_board::SourceOptions {
         carb_factor,
+        pace,
         scale,
         insulin_scale: None,
         surcharge_mgdl: args.dec("surcharge_mgdl"),
@@ -342,6 +344,9 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
                 .map(|(at, v)| (at, decimal_of(&v)))
                 .collect();
             let carb_factor = move |at: Instant| factors.get(&at).copied().flatten();
+            // usual_factor: the user's usual IE/KE for the pace of the carbs, null = every entry at pace 1.
+            let usual = a.dec("usual_factor");
+            let pace = |at: Instant| on_board::digestion_pace(carb_factor(at), usual);
             let scales: Option<Vec<Value>> = a.opt("scales")?;
             let by_item: HashMap<(String, Instant), Option<Decimal>> = treatments
                 .iter()
@@ -353,6 +358,7 @@ fn dispatch(name: &str, args: &Value) -> Res<Value> {
             let options = source_options(
                 &a,
                 &carb_factor,
+                Some(&pace),
                 if scales.is_some() { Some(&scale) } else { None },
             )?;
             out(on_board::sources(

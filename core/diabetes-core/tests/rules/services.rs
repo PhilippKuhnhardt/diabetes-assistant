@@ -641,3 +641,35 @@ fn open_insulin_is_offered_without_a_planned_split_and_the_dose_stays_the_full_o
     assert_eq!(dose(&food), num(&food["open_insulin"]["food_units"]));
     assert!(dose(&food) < dose(&usual));
 }
+
+#[test]
+fn a_meal_kind_with_a_low_factor_digests_faster() {
+    let dinners = |value: &str| -> Vec<Value> {
+        (1..=30)
+            .map(|ago| point(ago, json!(["dinner", null]), value))
+            .collect()
+    };
+    let left = |other: Option<&str>| {
+        let mut points: Vec<Value> = (1..=30)
+            .map(|ago| point(ago, json!(["lunch", null]), "0.5"))
+            .collect();
+        points.extend(other.map(dinners).unwrap_or_default());
+        let lunch = treatment(
+            0,
+            "11:00",
+            json!({"eventType": "Meal Bolus", "role": "meal", "carbs": 60, "insulin": 3}),
+        );
+        let result = help(snapshot(
+            "12:00",
+            150,
+            json!({"treatments": [lunch], "meal_points": points}),
+        ));
+        num(&result["on_board"]["carbs_mgdl"])
+    };
+    // The lunch's factor is the usual one while there is no other meal kind to compare it with.
+    let alone = left(None);
+    assert_eq!(alone, left(Some("0.5")));
+    // Usual factor (0.5 + 1.5) / 2 = 1: the lunch leaves the stomach twice as fast.
+    assert!(left(Some("1.5")) < alone * dec("0.7"));
+    assert!(left(Some("0.3")) > alone);
+}

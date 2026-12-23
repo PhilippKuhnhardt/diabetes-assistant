@@ -10,6 +10,17 @@
 //! and 90 % after 2.4 h, 120 g after 1.7 h and 3.6 h. Remaining effect = remaining KE × meal factor × KF at the
 //! entry (one KE raises glucose by factor × KF; the factor follows the clock time of the entry).
 //!
+//! Pace (user decision 2026-12-23): an entry leaves the stomach faster when its factor is below the user's
+//! usual one and slower when it is above (`digestion_pace`), so how fast glucose rises per gram no longer
+//! follows the factor; what the carbs do in total stays the same, and so do the surcharges and the dose for the carbs of a meal.
+//! Before, a low factor also meant a slow rise. Measured on 198 meals of 88 days up to the first later entry,
+//! glucose rose by a median 31 mg/dL in the first hour with factors below 0.37 (model −3) and by 4 with factors
+//! above 0.58 (model +22), alike in each month. Pulling the factors themselves together made the meal doses worse, so
+//! it is the speed, not the amount. With the pace the miss over the first 2 h fell from 30.5 to 28.7 mg/dL
+//! (at home 27.6 to 26.3) and simulated corrections to 120 ended below 70 less often by 1.2 points (at home
+//! 0.7) and in 70–180 more often by 0.5 (at home 0.5, both within chance). Found and tested on the same days: check
+//! it on new meals (docs/features.md).
+//!
 //! Surcharge (surcharge method only): each entry carries the share its carbs add to what is still in the
 //! stomach, of the full surcharge (plus the fat surcharge with the fat/protein mark, or the calculated
 //! fat/protein surcharge, fpe.rs), linearly from the entry over 5 h (6 h fat/protein, calculated: its own
@@ -46,6 +57,8 @@ pub const STOMACH_DELAY: i64 = 15;
 /// The stomach passes on STOMACH_RATE × S / (S + STOMACH_HALF_GRAMS) g/min for S g inside, shared by all entries.
 pub const STOMACH_RATE: f64 = 1.0;
 pub const STOMACH_HALF_GRAMS: f64 = 40.0;
+/// The pace of an entry stays within 1/PACE_LIMIT and PACE_LIMIT.
+pub const PACE_LIMIT: f64 = 3.0;
 pub const CARBS_LOOKBACK: Decimal = dec!(720);
 /// A carb entry with less than this left no longer shows as acting.
 pub const NEGLIGIBLE_GRAMS: Decimal = dec!(0.5);
@@ -72,8 +85,27 @@ pub const NEGLIGIBLE_MGDL: Decimal = dec!(5);
 pub const STEP_MINUTES: i64 = 5;
 pub const HORIZON_HOURS: i64 = 8;
 
+/// How much faster than usual an entry valued with `factor` (IE/KE) leaves the stomach, `usual` being the
+/// user's usual factor: the rise per gram and minute is then the same for every factor.
+pub fn digestion_pace(factor: Option<Decimal>, usual: Option<Decimal>) -> f64 {
+    match (
+        factor.and_then(|value| value.to_f64()),
+        usual.and_then(|value| value.to_f64()),
+    ) {
+        (Some(factor), Some(usual)) if factor > 0.0 && usual > 0.0 => {
+            (usual / factor).clamp(1.0 / PACE_LIMIT, PACE_LIMIT)
+        }
+        _ => 1.0,
+    }
+}
+
 /// Absorbed share of each (time, grams) entry, minute by minute from the first entry's time.
 pub fn stomach(entries: &[(Instant, Decimal)]) -> Vec<Vec<f64>> {
+    stomach_paced(entries, &vec![1.0; entries.len()])
+}
+
+/// `stomach` with the pace of each entry (`digestion_pace`).
+fn stomach_paced(entries: &[(Instant, Decimal)], paces: &[f64]) -> Vec<Vec<f64>> {
     if entries.is_empty() {
         return Vec::new();
     }
@@ -100,7 +132,7 @@ pub fn stomach(entries: &[(Instant, Decimal)]) -> Vec<Vec<f64>> {
         if total > 1e-9 {
             let share = total.min(STOMACH_RATE * total / (total + STOMACH_HALF_GRAMS)) / total;
             for index in 0..entries.len() {
-                let part = inside[index] * share;
+                let part = inside[index] * (share * paces[index]).min(1.0);
                 inside[index] -= part;
                 taken[index] += part;
             }
@@ -167,15 +199,20 @@ impl CarbRow {
 
 /// Curves for rows sharing one stomach.
 pub fn attach_stomach(rows: &mut [CarbRow]) {
+    attach_paced(rows, &vec![1.0; rows.len()]);
+}
+
+fn attach_paced(rows: &mut [CarbRow], paces: &[f64]) {
     if rows.is_empty() {
         return;
     }
     let first = rows.iter().map(|row| row.at).min().unwrap();
-    let curves = stomach(
+    let curves = stomach_paced(
         &rows
             .iter()
             .map(|row| (row.at, row.grams))
             .collect::<Vec<_>>(),
+        paces,
     );
     for (row, curve) in rows.iter_mut().zip(curves) {
         row.absorbed = curve;
@@ -357,6 +394,8 @@ impl DriftRow {
 pub struct SourceOptions<'a> {
     /// IE/KE that values a carb entry made at an instant.
     pub carb_factor: &'a dyn Fn(Instant) -> Option<Decimal>,
+    /// The pace of a carb entry made at an instant (`digestion_pace`). None = 1.
+    pub pace: Option<&'a dyn Fn(Instant) -> f64>,
     /// The meal surcharge (surcharge method only).
     pub surcharge_mgdl: Option<Decimal>,
     pub fat_surcharge_mgdl: Decimal,
@@ -565,7 +604,13 @@ pub fn sources(
     for ((row, _), curve) in stomach_rows.iter_mut().zip(rows) {
         *row = curve;
     }
-    for (row, item) in &stomach_rows {
+    // The surcharges below keep the plain curves: the pace moves only when the carbs act.
+    let mut paced: Vec<CarbRow> = stomach_rows.iter().map(|(row, _)| row.clone()).collect();
+    if let Some(pace) = options.pace {
+        let paces: Vec<f64> = paced.iter().map(|row| pace(row.at)).collect();
+        attach_paced(&mut paced, &paces);
+    }
+    for (row, (_, item)) in paced.iter().zip(&stomach_rows) {
         if !options.keep_all && row.grams * row.left(now) < NEGLIGIBLE_GRAMS {
             continue;
         }
