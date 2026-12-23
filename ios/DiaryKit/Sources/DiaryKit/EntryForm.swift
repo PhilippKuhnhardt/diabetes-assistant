@@ -168,6 +168,14 @@ public struct EntryForm: Sendable {
         self.estimate = TakenEstimate(estimate, session: session, portion: portion)
     }
 
+    /// A share of a dish cooked ahead fills the form like an estimate from the chat.
+    public mutating func take(_ taken: PreparedTaken) {
+        let estimate = taken.estimate
+        take(estimate, session: taken.session, portion: taken.portion, certainty: estimate.certainty, fast: estimate.fast,
+            late: estimate.late ?? false)
+        self.estimate?.prepared = taken.prepared
+    }
+
     /// A quick pick fills the dish and its usual carbs; the dose help calculates as always.
     public mutating func take(_ pick: QuickPick) {
         carbs = pick.carbsG.map(Self.plain) ?? ""
@@ -278,6 +286,10 @@ public struct EntryForm: Sendable {
             body["description"] = .string(estimate.description)
             body["agent_session"] = .string(estimate.session)
             body["portion"] = .number(estimate.portion)
+            if let prepared = estimate.prepared {
+                body["prepared_id"] = .string(prepared.id)
+                body["prepared_share"] = .number(prepared.share)
+            }
         } else if let dish, carbGrams > 0 {
             body["dish_id"] = .int(dish.dishId)
         }

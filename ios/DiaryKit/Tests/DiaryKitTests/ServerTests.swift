@@ -26,6 +26,14 @@ extension OnServer {
         #expect(week.days.count == 7)
         let summary: Summary = try await api.get("/api/summary", ["days": "7"], timeout: 120)
         #expect(summary.groups["lunch"]?.calculations.isEmpty == false)
+        #expect(summary.suggestionDerivation?.tuning.isEmpty == false)
+        #expect(summary.sportAnalysis?.kinds.isEmpty == false)
+        #expect(summary.trend?.kinds["lunch"] != nil)
+        #expect(summary.dayTypeRatio != nil)
+        #expect(summary.night.nights?.isEmpty == false)
+        let dishes: DishCatalog = try await api.get("/api/dishes")
+        #expect(dishes.days > 0)
+        let _: PreparedList = try await api.get("/api/prepared")
         for offset in -3...0 {
             let payload: DayPayload = try await api.get("/api/day", ["date": day(offset)])
             #expect(payload.day == day(offset))
@@ -65,6 +73,22 @@ extension OnServer {
         let moved: DayPayload = try await api.get("/api/day", ["date": payload.day])
         #expect(moved.meals.first?.window.manual == true)
         try await api.send("/api/analysis/window", ["meal_id": .string(meal.id), "day": .string(payload.day), "reset": true])
+    }
+
+    @Test func aSettingChangedThroughTheFormIsStored() async throws {
+        struct Raw: Decodable { let settings: [String: JSONValue] }
+        let before: Raw = try await api.get("/api/settings")
+        var form = SettingsForm(settings: before.settings, fields: [.init("split_delay_minutes", "Split", .number(whole: true))], units: Units())
+        #expect(form.sports.contains { $0.key == "light_cardio" })
+        let old = form.text["split_delay_minutes"]
+        form.text["split_delay_minutes"] = "105"
+        try await api.send("/api/settings", .object(try form.changes()))
+        let after: Raw = try await api.get("/api/settings")
+        #expect(after.settings["split_delay_minutes"] == .int(105))
+        try await api.send("/api/settings", ["split_delay_minutes": .int(Int(old ?? "120") ?? 120)])
+        for path in ["/api/notifications", "/api/places", "/api/backup", "/api/agent"] {
+            let _: JSONValue = try await api.get(path)
+        }
     }
 
     @Test func quickPicksDecode() async throws {
