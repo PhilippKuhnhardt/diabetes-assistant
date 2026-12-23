@@ -83,6 +83,8 @@
    "/api/v1/data": "alle Tabellen auf einmal",
    "/api/v1/dishes": "Gerichte-Katalog: je Gericht Einträge, übliche KH, Ergebnis (ratio = Mahlzeitfaktor ÷ üblicher Faktor der Mahlzeitenart in den 30 Tagen davor, effective_carbs = übliche KH × ratio) und die letzten Hauptmahlzeiten; ?days=N",
    "/api/v1/entries": "Spalten: at, sgv",
+   "/api/v1/marks": "Markierungen aus der iPhone-App (Zeitpunkt, Seite, Notiz, was die App zeigte, Kontext des Servers, Auslöser), neueste zuerst; ?id= eine Markierung, ?days=N",
+   "/api/v1/marks/screenshot": "Screenshot einer Markierung als JPEG, ?id=",
    "/api/v1/meal-records": "Spalten: event_id, at, dish, dish_id, description, carbs_g, insulin_units, kind, place, carbs_certainty, fat_protein, fast, late, meal_id, meal, own_meal, meal_carbs_total_g, factor_ie_per_ke, g0_mgdl, g_end_mgdl, delta_mgdl, excluded, blocked_reason, agent_carbs_g, agent_carbs_low_g, agent_carbs_high_g, agent_history_adjustment_g, agent_fat_g, agent_protein_g, agent_items, agent_model, agent_user_turns, photos",
    "/api/v1/meals": "Spalten: day, day_type, vacation, meal, meal_id, at, window_start, window_end, end_reason, manual_window, excluded, sport_status, sport_effect_mgdl, g0_mgdl, g_end_mgdl, delta_mgdl, carbs_meal_g, carbs_total_g, extra_carb_count, carbs_times_isf, rapid_units, insulin_effect_mgdl, meal_isf, factor_ie_per_ke, blocked_reason, carbs_certainty, fat_protein, alcohol, fast, late, place, dish",
    "/api/v1/profile": "Einstellungen und aktuelles Nightscout-Profil",

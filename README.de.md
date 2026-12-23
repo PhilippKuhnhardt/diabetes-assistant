@@ -57,6 +57,7 @@ Die Datenbank liegt als `app.sqlite3` in `APP_DATA_DIR` (Standard `./data`) und 
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY` | Optional: Anbieter für den Essens-Agenten; einer genügt. |
 | `PUSHOVER_APP_TOKEN`, `PUSHOVER_USER_KEY` | Optional: Erinnerungen per Pushover. |
 | `APP_PUBLIC_URL` | Optional: HTTPS-Adresse der App, auf die Push-Nachrichten verlinken. |
+| `MARK_TRIGGER_URL`, `MARK_TRIGGER_TOKEN` | Optional: API-Auslöser einer geplanten Aufgabe in Claude Code, den jede Markierung aus der iPhone-App weckt (docs/features.md „Marks“). |
 | `APP_HEARTBEAT_URL` | Optional: Ping-Adresse eines externen Wächters (z. B. Healthchecks.io), aufgerufen nach jedem fehlerfreien Abgleich. |
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_KEY_ID`, `BACKUP_S3_SECRET` | Optional: S3-kompatibler Speicher für das nächtliche Backup (ein Schlüssel, der nur schreiben darf, genügt). Optional dazu `BACKUP_S3_REGION` und `BACKUP_S3_PREFIX` (Standard `diabetes-assistant/`). |
 | `BACKUP_AGE_RECIPIENT` | Öffentlicher `age1…`-Schlüssel, für den das Backup verschlüsselt wird; ohne ihn wird nichts hochgeladen. |

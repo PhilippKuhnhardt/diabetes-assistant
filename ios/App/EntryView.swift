@@ -50,6 +50,7 @@ struct EntryView: View {
                     Button("Abbrechen", systemImage: "xmark") { if touched { confirmClose = true } else { dismiss() } }.disabled(saving)
                 }
                 ToolbarItem(placement: .principal) { GlucoseBadge() }
+                ToolbarItem(placement: .primaryAction) { MarkButton(screen: "Eintragen (\(form.kind.rawValue))") }
             }
             .safeAreaInset(edge: .bottom) {
                 Button(action: save) {

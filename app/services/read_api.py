@@ -69,6 +69,9 @@ def api_read(path: str, query: str) -> dict:
                     for name, table in API_TABLES.items()
                 },
                 "/api/v1/profile": "Einstellungen und aktuelles Nightscout-Profil",
+                "/api/v1/marks": "Markierungen aus der iPhone-App (Zeitpunkt, Seite, Notiz, was die App zeigte, "
+                "Kontext des Servers, Auslöser), neueste zuerst; ?id= eine Markierung, ?days=N",
+                "/api/v1/marks/screenshot": "Screenshot einer Markierung als JPEG, ?id=",
                 "/api/v1/dishes": "Gerichte-Katalog: je Gericht Einträge, übliche KH, Ergebnis (ratio = "
                 "Mahlzeitfaktor ÷ üblicher Faktor der Mahlzeitenart in den 30 Tagen davor, "
                 "effective_carbs = übliche KH × ratio) und die letzten Hauptmahlzeiten; ?days=N",
@@ -81,6 +84,19 @@ def api_read(path: str, query: str) -> dict:
         from app.services import dishes
 
         return dishes.view(parse_qs(query))
+    if path == "/api/v1/marks":
+        from app.services import feedback
+
+        params = parse_qs(query)
+        first, last = api_day_range({key: value for key, value in params.items() if key != "id"}, today)
+        between = (
+            datetime.combine(first, time.min, tzinfo=zone),
+            datetime.combine(last + timedelta(days=1), time.min, tzinfo=zone),
+        )
+        try:
+            return feedback.read(params, between)
+        except LookupError:
+            raise ApiNotFound(path) from None
     name = path.removeprefix("/api/v1/")
     if name != "data" and name not in API_TABLES:
         raise ApiNotFound(path)

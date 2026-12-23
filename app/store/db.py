@@ -532,6 +532,21 @@ def _prepared_dishes(db: sqlite3.Connection) -> None:
     )""")
 
 
+def _feedback_marks(db: sqlite3.Connection) -> None:
+    """Marks set in the iPhone app (app/services/feedback.py): what the app sent, the server's context at that
+    moment and the answer of the Claude trigger; screenshots lie beside the database in marks/."""
+    db.execute("""CREATE TABLE IF NOT EXISTS feedback_marks (
+        id TEXT PRIMARY KEY,
+        at TEXT NOT NULL,
+        received_at TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        screenshot INTEGER NOT NULL DEFAULT 0,
+        server_context TEXT,
+        trigger TEXT
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS feedback_marks_at ON feedback_marks(at)")
+
+
 MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _base_schema,
     _day_results,
@@ -560,6 +575,7 @@ MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _vacation_kind,
     _backups,
     _prepared_dishes,
+    _feedback_marks,
 ]
 
 

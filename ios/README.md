@@ -100,3 +100,6 @@ surcharge). "Übernehmen" posts the change the server attached to /api/settings;
 values it replaced. The page's full matrix of every combination stays on the page.
 
 Not in the app yet (use the web page): the matrix of all Automatik combinations, English texts.
+
+The flag beside the glucose (and in the entry sheet's toolbar) marks a moment: it takes a screenshot at the tap, asks for an
+optional note and sends both with what the app showed to POST /api/marks, which wakes Claude (docs/features.md "Marks").

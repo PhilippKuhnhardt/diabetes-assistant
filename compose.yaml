@@ -27,5 +27,7 @@ services:
       PUSHOVER_USER_KEY: ${PUSHOVER_USER_KEY:-}
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:-}
       APP_HEARTBEAT_URL: ${APP_HEARTBEAT_URL:-}
+      MARK_TRIGGER_URL: ${MARK_TRIGGER_URL:-}
+      MARK_TRIGGER_TOKEN: ${MARK_TRIGGER_TOKEN:-}
     volumes:
       - ${APP_DATA_DIR:-./data}:/data
