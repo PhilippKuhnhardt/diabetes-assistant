@@ -185,11 +185,11 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
     schedule(delay);
   };
 
-  // The position only picks the place chip, asked for while a meal is entered for now.
+  // The position only picks the place chip, asked for while a meal is entered today; a time picked by hand keeps
+  // it, the core decides whether it is close enough to now.
   function requestPosition() {
     const s = store;
-    if (s.kind !== "meal" || !(Number(s.carbs) > 0) || s.timeTouched || !isToday(formDay()) || s.positionPending)
-      return;
+    if (s.kind !== "meal" || !(Number(s.carbs) > 0) || !isToday(formDay()) || s.positionPending) return;
     if (s.position && Date.now() - s.positionAt < POSITION_MAX_AGE_MS) return;
     set({ positionPending: true });
     currentPosition()

@@ -179,3 +179,19 @@ class DeviceTests(ServerTestCase):
     def test_inputs_of_another_day_are_refused(self):
         with self.assertRaises(ValueError):
             core.call("device.view", device=self.device(), now=self.now + timedelta(days=1))
+
+    def test_a_reading_after_a_gap_reaches_the_inputs_before_the_next_round(self):
+        # The sensor lost its connection for 20 minutes; the copy was mirrored just before its readings came back.
+        FakeNightscout.entries = FakeNightscout.entries[4:]
+        self.request(f"/api/day?date={self.today()}&refresh=1")
+        FakeNightscout.entries = [
+            {
+                "_id": "back",
+                "date": int((self.now - timedelta(minutes=1)).timestamp() * 1000),
+                "type": "sgv",
+                "sgv": 204,
+            },
+            *FakeNightscout.entries,
+        ]
+        view = core.call("device.view", device=self.request("/api/device"), now=self.now)
+        self.assertEqual((view["on_board"]["glucose_mgdl"], view["on_board"]["glucose_fresh"]), ("204", True))
