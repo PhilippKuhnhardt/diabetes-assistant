@@ -182,28 +182,35 @@ fn the_band_widens_with_what_still_acts() {
             "on_board.forecast_band",
             json!({"lowering_mgdl": 100, "raising_mgdl": 60})
         ),
-        json!(["75", "90"])
+        json!(["105", "95"])
     );
     assert_eq!(
         call(
             "on_board.forecast_band",
             json!({"lowering_mgdl": 30, "raising_mgdl": 10})
         ),
-        json!(["50", "60"])
+        json!(["75", "65"])
+    );
+    assert_eq!(
+        call(
+            "on_board.forecast_band",
+            json!({"lowering_mgdl": 10, "raising_mgdl": 5})
+        ),
+        json!(["65", "40"])
     );
     assert_eq!(
         call(
             "on_board.forecast_band",
             json!({"lowering_mgdl": 0, "raising_mgdl": 0})
         ),
-        json!(["30", "30"])
+        json!(["35", "30"])
     );
     assert_eq!(
         call(
             "on_board.forecast_band",
             json!({"lowering_mgdl": -10, "raising_mgdl": 0})
         ),
-        json!(["30", "30"])
+        json!(["35", "30"])
     );
 }
 

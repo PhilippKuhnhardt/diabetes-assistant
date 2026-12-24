@@ -16,6 +16,10 @@
 //! absolute error 63 → 57 (corrections) and 53 → 51 (meals, 4 h). Both halves of the period
 //! (to 30 Nov / from 1 Dec) moved the same way. Saved meals keep their stored duration.
 //!
+//! Shorter still (× 0.75, × 0.5) was checked on 2026-12-24 with 192 corrections since 1 Oct and left
+//! alone: it lowers the later corrections exactly as a higher target would. At the same time below 70
+//! the time in range was the same (× 0.75: +0.1 points, 90 % −1.3 to +1.7).
+//!
 //! For now the user picks per meal whether the dose uses this or the static surcharge (80, +120
 //! with the fat/protein mark); a meal saved with the calculated one carries [DAZ:<mg/dL>@<minutes>]
 //! in its note, so "Wirkt noch", the second split part and the Automatik's factor history use the

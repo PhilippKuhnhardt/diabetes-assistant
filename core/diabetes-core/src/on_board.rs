@@ -34,8 +34,15 @@
 //! the glucose fell about 130 mg/dL more than on days without sport by 6 h after the start, mostly 1–5 h after
 //! the end. A session entered ahead counts already.
 //!
-//! FORECAST_SPREAD_MGDL comes from 11 post-meal corrections (analysis 2026-10-08); FORECAST_BAND (P10..P90 of
-//! the miss) was estimated offline from 23 days of the author's data.
+//! FORECAST_SPREAD_MGDL comes from 11 post-meal corrections (analysis 2026-10-08).
+//!
+//! FORECAST_BAND holds P10 and P90 of the miss at the time the band is shown for (`settled_at`, here 1 to 4 h
+//! ahead). Recalibrated 2026-12-24 on 83 days (6,594 moments every 10 min, 1 Oct to 24 Dec, home and away) with
+//! today's rules; what was entered afterwards is taken out by its modelled effect, and moments followed by a
+//! new meal are left out. Counting only moments without a later entry would favour the days that went low: a
+//! high one gets corrected. The first band (−30/+30, −50/+60, −75/+90, from 23 days) held 70 % of the
+//! moments instead of 80, with 18 % below it; this one holds 79 %, 10 % below, and 77 and 82 % in the two
+//! halves of the period. It is only shown, no dose or warning reads it.
 //!
 //! These are model assumptions for a rough forecast, not physiological facts or dosing advice.
 
@@ -73,11 +80,14 @@ pub const SPORT_AHEAD_HOURS: i64 = 6;
 /// Typical forecast miss after a post-meal correction.
 pub const FORECAST_SPREAD_MGDL: Decimal = dec!(60);
 /// Likely range of the expected value by how much still acts: (from, below, above).
-pub const FORECAST_BAND: [(Decimal, Decimal, Decimal); 3] = [
-    (dec!(150), dec!(75), dec!(90)),
-    (dec!(40), dec!(50), dec!(60)),
-    (dec!(0), dec!(30), dec!(30)),
+pub const FORECAST_BAND: [(Decimal, Decimal, Decimal); 4] = [
+    (dec!(150), dec!(105), dec!(95)),
+    (dec!(40), dec!(75), dec!(65)),
+    (dec!(15), dec!(65), dec!(40)),
+    (dec!(0), dec!(35), dec!(30)),
 ];
+/// The sensor reports no lower value.
+pub const SENSOR_FLOOR_MGDL: Decimal = dec!(40);
 /// Within this time after a main meal the carbs still rise and the forecast is least certain.
 pub const FRESH_MEAL_MINUTES: Decimal = dec!(90);
 /// An effect counts as finished once less than this is left.
@@ -714,7 +724,12 @@ pub fn forecast_band(lowering: Decimal, raising: Decimal) -> (Decimal, Decimal) 
         .iter()
         .find(|(start, _, _)| acting >= *start)
         .map(|(_, below, above)| (*below, *above))
-        .unwrap_or((FORECAST_BAND[2].1, FORECAST_BAND[2].2))
+        .unwrap_or((FORECAST_BAND[3].1, FORECAST_BAND[3].2))
+}
+
+/// The lower end of the band as shown: not below what the sensor measures, never above the expected value.
+pub fn band_low(expected: Decimal, below: Decimal) -> Decimal {
+    (expected - below).max(expected.min(SENSOR_FLOOR_MGDL))
 }
 
 /// First 5-minute step from now at which less than NEGLIGIBLE_MGDL of one side is left.
@@ -850,4 +865,16 @@ pub fn timeline(
         moment += step;
     }
     rows
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_band_ends_at_the_sensor_floor() {
+        assert_eq!(band_low(dec!(188), dec!(105)), dec!(83));
+        assert_eq!(band_low(dec!(100), dec!(105)), dec!(40));
+        assert_eq!(band_low(dec!(30), dec!(35)), dec!(30));
+    }
 }
