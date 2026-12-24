@@ -155,7 +155,6 @@ export const FatLevel = ({
 
 // Static or calculated fat/protein surcharge (app/fpe.py). `calculated` is fpe.view from the server
 // ({fpe, mgdl, minutes, fat_g, protein_g}); `staticMgdl` the static surcharge with the fat mark as set.
-// The entry form adds that a split then gives the carbs now and the surcharge later.
 export type SurchargeMode = "static" | "fpe";
 /** The calculated fat/protein surcharge as the server shows it (fpe.view). */
 export interface SurchargeView {
@@ -171,14 +170,12 @@ export function SurchargeChoice({
   calculated,
   staticMgdl,
   fat,
-  splitNote,
   onChange,
 }: {
   mode: SurchargeMode | null | undefined;
   calculated: SurchargeView;
   staticMgdl?: Num | null;
   fat?: boolean;
-  splitNote?: boolean;
   onChange: (mode: SurchargeMode) => void;
 }) {
   return (
@@ -209,7 +206,6 @@ export function SurchargeChoice({
           ["fpe", t("surcharge.calculated", { mgdl: glNum(calculated.mgdl, 0) })],
         ]}
       />
-      {splitNote && mode === "fpe" && <small class="hint">{t("surcharge.splitNote")}</small>}
     </div>
   );
 }

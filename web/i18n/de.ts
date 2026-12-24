@@ -934,7 +934,6 @@ export default {
     label: "Zuschlag für Fett und Eiweiß",
     levelTitle: "Fett/Eiweiß",
     levels: { fat: "Fett", none: "Nichts", normal: "Normal" },
-    splitNote: "Split: KH jetzt, Zuschlag später",
     static: "Fest",
     title: "Zuschlag Fett/Eiweiß",
   },

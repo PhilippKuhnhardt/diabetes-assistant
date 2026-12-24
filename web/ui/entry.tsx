@@ -615,7 +615,6 @@ function DoseCard({ form, s, refs, hidden, fingerOpen }: Part & { hidden: boolea
           mode={choice.mode}
           staticMgdl={choice.static_mgdl}
           fat={choice.static_fat}
-          splitNote
           calculated={{
             fpe: choice.fpe,
             mgdl: choice.fpe_mgdl,

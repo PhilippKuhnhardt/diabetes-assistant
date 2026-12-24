@@ -60,7 +60,8 @@ pub const SURCHARGE_MGDL: Decimal = dec!(40);
 pub const SURCHARGE_FULL_GRAMS: Decimal = dec!(40);
 /// Size surcharge (user decision 2026-12-13): on top of the meal surcharge, every gram of a meal
 /// beyond SIZE_SURCHARGE_FROM_GRAMS adds SIZE_SURCHARGE_PER_GRAM mg/dL, acting linearly over
-/// SIZE_SURCHARGE_MINUTES from the entry; with a split it belongs to the second part.
+/// SIZE_SURCHARGE_MINUTES from the entry; a split divides it like the carbs (split.rs later_part,
+/// user decision 2026-12-24; until then it went entirely into the second part).
 ///
 /// Why: the meal surcharge is full from 40 g and then stays flat. Over 237 meals (15 Sep–13 Dec
 /// 2026) the Automatik dose left meals from 120 g a median 40 mg/dL short of their measured need
@@ -71,15 +72,15 @@ pub const SURCHARGE_FULL_GRAMS: Decimal = dec!(40);
 /// absolute miss of all meals from 69.4 to 65.1 mg/dL, with no more meals ending over 60 mg/dL
 /// low (14 %). Thresholds of 60 and 100 g did slightly worse. The late arrival matches Cordon et
 /// al. 2021 (Diabetic Medicine, randomised, 20–150 g breakfasts: insulin need not linear in the
-/// carbs, a second rise from 2 h to 5 h after 150 g), hence the long duration and the second
-/// part. Analysis note grosse-mahlzeiten-2026-12-13.md in the project folder.
+/// carbs, a second rise from 2 h to 5 h after 150 g), hence the long duration. Analysis note grosse-mahlzeiten-2026-12-13.md in the project folder.
 pub const SIZE_SURCHARGE_FROM_GRAMS: Decimal = dec!(80);
 pub const SIZE_SURCHARGE_PER_GRAM: Decimal = dec!(1);
 pub const SIZE_SURCHARGE_MINUTES: Decimal = dec!(360);
 /// "Spätanstieg" (late rise, user decision 2026-12-20): a main meal marked late (chip, or the meal
 /// agent for pasta and dishes rich in cheese, cream, bacon or similar fat) carries LATE_SURCHARGE_MGDL
 /// more on top of every other surcharge, acting linearly from LATE_SURCHARGE_FROM_MINUTES to
-/// LATE_SURCHARGE_UNTIL_MINUTES after the entry, so it belongs to the second part of a split.
+/// LATE_SURCHARGE_UNTIL_MINUTES after the entry; a split divides it like the carbs (split.rs
+/// later_part, user decision 2026-12-24).
 ///
 /// Why: after every pasta meal at home that could be evaluated (5) and three very fatty dishes, the
 /// model was right 2 h after the meal (residual −25 to +29 mg/dL) and then glucose rose 70–105 mg/dL

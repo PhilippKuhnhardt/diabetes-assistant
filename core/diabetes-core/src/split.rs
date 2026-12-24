@@ -92,8 +92,18 @@ pub fn worth_it(full_units: Option<Decimal>, settings: &Settings) -> bool {
     full_units.is_none_or(|units| units >= settings.split_min_units)
 }
 
-/// The later part of the usual split: the carbs' dose (no correction) beyond `first_percent`, in half units.
-/// The correction belongs to the first part (user decision 2026-12-12).
+/// The later part of a split: the carbs' dose with all its surcharges (no correction) beyond `first_percent`,
+/// in half units. The correction belongs to the first part (user decision 2026-12-12).
+///
+/// User decision 2026-12-24: the surcharges (meal, size, calculated fat/protein, late rise) are divided like the
+/// carbs instead of going entirely into the second part. Analysis note `eigene-eingriffe-2026-12-24.md` in the
+/// project files: on 65 split meals from 80 g at home (21.09.–23.12.), same total, all own rapid insulin of the
+/// 5 h after the meal replaced by the plan (the app's Fiasp curve and KF), the surcharges in the second part put
+/// a median 55 % of the dose now and left 55.3 % of those 5 h in range, 1.4 % below 70, 0.4 % below 54 (with the
+/// user's own total); dividing them like the rest gave 59.1 / 2.1 / 0.5 %, in December (15 meals) 63.0 / 1.2 /
+/// 0.0 % instead of 54.2 / 0.5 / 0.0 % (with the model's total 67.6 / 2.1 / 0.6 instead of 58.3 / 2.0 / 0.7). 70 %
+/// now gained more time in range at clearly more lows (December 70.5 / 3.1 / 0.2). The user had moved more into
+/// the first part by hand at such meals and fared better (24 of 29 decided cases from 80 g).
 pub fn later_part(carb_units: Decimal, first_percent: i64) -> Decimal {
     let carb_units = carb_units.max(Decimal::ZERO);
     carb_units - half_units(carb_units * Decimal::from(first_percent) / dec!(100))

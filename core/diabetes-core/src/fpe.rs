@@ -19,8 +19,9 @@
 //! For now the user picks per meal whether the dose uses this or the static surcharge (80, +120
 //! with the fat/protein mark); a meal saved with the calculated one carries [DAZ:<mg/dL>@<minutes>]
 //! in its note, so "Wirkt noch", the second split part and the Automatik's factor history use the
-//! same surcharge. With it the split is "carbs now, surcharge later": the second part is the
-//! surcharge's IE.
+//! same surcharge. With it a meal below split_min_grams splits once the surcharge reaches
+//! SPLIT_LATER_MIN_UNITS; the division is the usual one (split.rs later_part; until 2026-12-24 the
+//! second part was the surcharge's IE, "carbs now, surcharge later").
 
 use crate::model::{Settings, decimal_of};
 use rust_decimal::prelude::ToPrimitive;
@@ -46,7 +47,7 @@ const LEGACY_MAX_MINUTES: Decimal = dec!(480);
 pub const LEVELS: [(&str, Decimal); 3] =
     [("none", dec!(0)), ("normal", dec!(4)), ("fat", dec!(10))];
 pub const DEFAULT_LEVEL: &str = "normal";
-/// With the calculated surcharge a split is offered once the later part (the surcharge) reaches
+/// With the calculated surcharge a meal below split_min_grams splits once the surcharge reaches
 /// this.
 pub const SPLIT_LATER_MIN_UNITS: Decimal = dec!(2);
 
