@@ -396,3 +396,12 @@ private func session(_ kind: String, from start: Double, minutes: Int, notes: St
     #expect(trade.line.first?.changes == ["percentile"])
     #expect(trade.line.first?.apply == .object(["auto_percentile": "30"]))
 }
+
+@Test func aTimePickedByHandKeepsThePosition() {
+    // places.rs decides whether the fix fits the entry time; the form must not drop it (mark 2026-12-23).
+    var form = EntryForm()
+    form.carbs = "9"
+    form.position = Fix(lat: 50, lon: 8, accuracy: 20, at: now)
+    form.chosenTime = now
+    #expect(form.previewBody(day: "2026-12-19", now: now)["position"] != .null)
+}

@@ -270,8 +270,8 @@ export function previewBody(s: FormState, at: FormDay) {
     fat_g: carbs && s.agent?.fat_g != null ? s.agent.fat_g : null,
     protein_g: carbs && s.agent?.protein_g != null ? s.agent.protein_g : null,
     surcharge_mode: carbs ? s.surchargeMode : null,
-    // A position only rides along while the entry is "now" and only picks the chip; the server checks that again.
-    position: !s.timeTouched && s.position ? s.position : null,
+    // A position only picks the chip; the core uses it only for an entry timed within 30 min of now.
+    position: s.position,
     place_id: placeId(s, day),
   };
 }

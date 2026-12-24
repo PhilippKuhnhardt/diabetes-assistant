@@ -81,9 +81,10 @@ struct EntryView: View {
             .onChange(of: form.insulin) { markSuggestion() }
             .onAppear(perform: open)
             .task(id: PreviewKey(body: inputs, tick: tick)) { await loadPreview() }
-            // Where the phone is picks the place chip of a meal eaten now, as soon as there are carbs.
-            .task(id: form.kind == .meal && form.carbGrams > 0 && !ownTime) {
-                guard form.kind == .meal, form.carbGrams > 0, !ownTime, form.position == nil else { return }
+            // Where the phone is picks the place chip as soon as there are carbs; places.rs only uses it for an entry
+            // timed within 30 min of now, so picking the time by hand keeps it.
+            .task(id: form.kind == .meal && form.carbGrams > 0) {
+                guard form.kind == .meal, form.carbGrams > 0, form.position == nil else { return }
                 if let fix = await model.locator.current(), !Task.isCancelled { form.position = fix }
             }
             .task {
