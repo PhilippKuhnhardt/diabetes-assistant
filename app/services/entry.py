@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import uuid
 from datetime import UTC, date, datetime
 
@@ -12,12 +13,13 @@ from app.common import local_zone, parse_instant
 from app.i18n import tr
 from app.ingestion import nightscout
 from app.services import basal, day_view, diary, dose_help, places, prepared
-from app.store import config, marks
+from app.store import config, dose_records, marks
 
 # The rules of the form (assignment, closing a meal, basal chip, split chip, dose options, slider, what a
 # save stores) are in the Rust core (core/diabetes-core/src/entry.rs). This module reads what they need,
 # hashes the dose check, and writes the entry.
 DOSE_VARIANTS = tuple(core.call("entry.dose_variants"))
+LOG = logging.getLogger(__name__)
 DOSE_CHANGED = tr("Empfehlung neu berechnet. Bitte den neuen Wert prüfen und neu antippen.")
 
 
@@ -76,6 +78,57 @@ def preview(payload: dict) -> dict:
     return result
 
 
+# What a dose record keeps of the dose help's answer (app/store/dose_records.py).
+OPTION_KEYS = ("variant", "units", "later_units", "full_units", "expected_mgdl")
+SLIDER_KEYS = ("recommended_units", "min_units", "max_units", "later_units")
+OPEN_KEYS = ("units", "state", "planned_units", "food_units", "total_units", "with_rest")
+DOSE_KEYS = ("glucose_mgdl", "glucose_fresh", "glucose_source", "isf_mgdl_per_unit", "target_mgdl", "forecast_mgdl")
+
+
+def _pick(value: dict | None, keys: tuple[str, ...]) -> dict | None:
+    return {key: value.get(key) for key in keys} if value else None
+
+
+def _recommended(inputs: dict) -> dict | None:
+    """The dose help as the form shows it for this entry right now, or None where it shows none (another day,
+    no options). Only recorded: a failure here must never keep an entry from being saved."""
+    if inputs["snapshot"] is None or inputs["payload"].get("mode", "meal") != "meal":
+        return None
+    try:
+        dose = core.call("entry.preview", **inputs).get("dose") or {}
+    except Exception:
+        LOG.exception("dose record: preview failed")
+        return None
+    if not dose.get("options"):
+        return None
+    return {
+        "options": [_pick(option, OPTION_KEYS) for option in dose["options"]],
+        "slider": _pick(dose.get("slider"), SLIDER_KEYS),
+        "open_insulin": _pick(dose.get("open_insulin"), OPEN_KEYS),
+        **{key: dose.get(key) for key in DOSE_KEYS},
+    }
+
+
+def _record(event_id: str, at: datetime, plan: dict, payload: dict, recommended: dict | None) -> None:
+    if recommended is None:
+        return
+    record = {
+        "kind": plan["kind"],
+        "carbs": plan["carbs"],
+        "insulin": plan["insulin"],
+        "later_units": plan.get("split_units"),
+        "tapped": bool(plan["tapped"]),
+        "variant": payload.get("dose_variant"),
+        "total_units": payload.get("dose_total_units"),
+        "recommended": recommended,
+    }
+    try:
+        dose_records.save(event_id, at, record)
+    except Exception:
+        # The entry is already in Nightscout; a lost record only leaves a gap in the comparison.
+        LOG.exception("dose record: not stored")
+
+
 def save(payload: dict) -> dict:
     """Save a diary entry with the basal riding along in one call."""
     inputs = _inputs(payload)
@@ -109,12 +162,15 @@ def save(payload: dict) -> dict:
         raise DoseChanged(DOSE_CHANGED)
     kind, carbs, insulin = plan["kind"], calculation.dec(plan["carbs"]), calculation.dec(plan["insulin"])
     split_units = plan["split_units"]
+    # What the dose help shows for this entry now, before the entry itself counts in it.
+    recommended = _recommended(inputs)
     merge = plan["merge"]
     if merge and nightscout.is_configured():
         # Insulin close to a food entry without insulin completes it (core entry.rs MERGE_MINUTES).
         event_id = str(uuid.UUID(str(payload.get("event_id") or uuid.uuid4())))
         day = at.astimezone(local_zone(inputs["settings"]["timezone"])).date().isoformat()
         if diary.merge_insulin(merge["id"], day, str(insulin), event_id):
+            _record(event_id, at, plan, payload, recommended)
             return {
                 "day": day,
                 "kind": kind,
@@ -132,6 +188,7 @@ def save(payload: dict) -> dict:
     agent_keys = ("dish_id", "dish_name", "description", "agent_session", "portion") if carbs > 0 else ()
     saved = diary.save_diary_treatment({**plan["diary"], **{key: payload[key] for key in agent_keys if key in payload}})
     day = saved["day"]
+    _record(saved["event_id"], at, plan, payload, recommended)
     if plan["close"]:
         # The preceding meal ends at this snack, exactly like "Zeitraum anpassen" in "Verlauf".
         marks.set_analysis_window(
