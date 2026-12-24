@@ -78,6 +78,7 @@ struct EntryView: View {
             .interactiveDismissDisabled(touched || saving)
             .onChange(of: ownTime) { syncTime() }
             .onChange(of: time) { syncTime() }
+            .onChange(of: form.insulin) { markSuggestion() }
             .onAppear(perform: open)
             .task(id: PreviewKey(body: inputs, tick: tick)) { await loadPreview() }
             // Where the phone is picks the place chip of a meal eaten now, as soon as there are carbs.
@@ -151,6 +152,16 @@ struct EntryView: View {
             Text(unit).font(.title2).foregroundStyle(.secondary)
         }
         .contentShape(.rect).onTapGesture { focus = field }
+    }
+
+    /// A recalculated suggestion that arrives while the field has the cursor is marked whole, so the next digit replaces
+    /// it: on the web page a 1 typed over a 9 read 91 units (2026-12-23). The task runs once the field shows the value.
+    private func markSuggestion() {
+        guard focus == .insulin, form.followsSuggestion, !form.insulin.isEmpty else { return }
+        Task {
+            guard focus == .insulin, form.followsSuggestion else { return }
+            UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
+        }
     }
 
     private func amount(_ title: String, _ text: Binding<String>, _ unit: String, _ field: Field) -> some View {
