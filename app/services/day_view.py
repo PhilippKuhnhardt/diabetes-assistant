@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from app import core, diabetes_core, episodes, i18n, insulin
+from app import core, diabetes_core, episodes, glucose, i18n, insulin
 from app.common import json_safe, local_day_range, local_zone, parse_instant
 from app.ingestion import nightscout, sync
 from app.store import (
@@ -88,6 +88,21 @@ def recent(now: datetime, refresh: bool = False) -> dict:
     ]
     joined = core.call("day.recent", days=rows, now=now, timezone=timezone_name)
     return {**joined, "today": payloads[-1][1], "earlier": rows[:-1]}
+
+
+def recent_now(now: datetime) -> dict:
+    """recent() for a request about now: from the local copy while it is current and holds a current reading,
+    else today is first mirrored. The header reads its glucose from Nightscout itself (sync.current_glucose):
+    after a gap in the CGM readings (a lost sensor connection) they arrive between two background rounds, and
+    "Wirkt noch" said "Kein aktueller CGM-Wert" beside the new reading until the next round (mark 2026-12-23).
+    Without a current reading in Nightscout either, each such request reads Nightscout once."""
+    _, settings = config.get_settings()
+    today = now.astimezone(local_zone(settings["timezone"])).date().isoformat()
+    if mirror_current(today):
+        current = recent(now)
+        if not nightscout.is_configured() or glucose.current_status(current["entries"], settings, now)["fresh"]:
+            return current
+    return recent(now, refresh=True)
 
 
 def mirror_current(day: str) -> bool:

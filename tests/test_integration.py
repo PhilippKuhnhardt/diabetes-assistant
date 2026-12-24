@@ -1332,6 +1332,9 @@ class IntegrationTests(ServerTestCase):
 
         today = datetime.now(ZoneInfo("Europe/Berlin")).date()
         self.assertIsNone(mirror.synced_at(today.isoformat()))
+        # A current reading: without one a request about now reads Nightscout first (day_view.recent_now).
+        now_ms = int(datetime.now(UTC).timestamp() * 1000)
+        FakeNightscout.entries.append({"_id": "glucose-now", "date": now_ms - 180_000, "type": "sgv", "sgv": 130})
         background._last_inputs = None
         self.assertEqual(background.run_once(), {"errors": {}, "computed": True})
         for day in (today, today - timedelta(days=1)):
@@ -1367,6 +1370,7 @@ class IntegrationTests(ServerTestCase):
             )
             fetch.assert_not_called()
             compute_day.assert_not_called()
+        FakeNightscout.entries.pop()
         # "Aktualisieren" and a write to Nightscout ask Nightscout again.
         with patch("app.ingestion.nightscout.fetch_range", return_value=([], [])) as fetch:
             self.request("/api/day?date=" + today.isoformat() + "&refresh=1")

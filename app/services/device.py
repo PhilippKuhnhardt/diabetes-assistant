@@ -21,7 +21,7 @@ def inputs(params: dict | None = None) -> dict:
     now = datetime.now(UTC)
     _, settings = config.get_settings()
     today = now.astimezone(local_zone(settings["timezone"])).date().isoformat()
-    current = day_view.recent(now, refresh=not day_view.mirror_current(today))
+    current = day_view.recent_now(now)
     snapshot = dose_help.snapshot({}, now, current)
     return core.encode(
         {

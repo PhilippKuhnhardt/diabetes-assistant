@@ -24,7 +24,7 @@ def snapshot(payload: dict, now: datetime, current: dict | None = None) -> dict:
     _, settings = config.get_settings()
     today = now.astimezone(local_zone(settings["timezone"])).date()
     # A rolling span, not the calendar day: just after midnight last evening's doses, carbs and split still act.
-    current = current or day_view.recent(now, refresh=not day_view.mirror_current(today.isoformat()))
+    current = current or day_view.recent_now(now)
     overrides, periods = marks.analysis_day_types(), marks.vacation_periods()
     mode = factors.vacation_mode(settings)
     back = max(int(settings["auto_lookback_days"]) + PLACE_DAYS, MIN_DAYS) + MARGIN_DAYS
