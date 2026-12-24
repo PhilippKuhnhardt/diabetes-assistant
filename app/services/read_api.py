@@ -9,7 +9,7 @@ from app import tables as api_tables
 from app.common import local_zone, parse_instant, zone_name_at
 from app.i18n import tr
 from app.services import day_view, health
-from app.store import config, marks, mirror
+from app.store import config, dose_records, marks, mirror
 
 
 class ApiNotFound(Exception):
@@ -24,6 +24,7 @@ API_TABLES = {
     "basal": "basal",
     "meal-records": "meal_records",
     "workouts": "workouts",
+    "dose-records": "dose_records",
 }
 API_MAX_DAYS = 3650
 
@@ -45,6 +46,30 @@ def api_day_range(params: dict, today: date) -> tuple[date, date]:
     if first > last or (last - first).days >= API_MAX_DAYS:
         raise ValueError(tr("Ungültiger Zeitraum"))
     return first, last
+
+
+def _dose_row(row: dict, zone) -> dict:
+    """One dose record as a flat row: the normal option is the recommendation."""
+    recommended = row.get("recommended") or {}
+    options = {option["variant"]: option for option in recommended.get("options") or []}
+    normal, carbs_only = options.get("normal") or {}, options.get("carbs") or {}
+    slider, open_insulin = recommended.get("slider") or {}, recommended.get("open_insulin") or {}
+    return {
+        **row,
+        "at": row["at"].astimezone(zone).isoformat(timespec="seconds"),
+        "recorded_at": row["recorded_at"].astimezone(zone).isoformat(timespec="seconds"),
+        "recommended_units": normal.get("units"),
+        "recommended_later_units": normal.get("later_units"),
+        "recommended_total_units": normal.get("full_units") or normal.get("units"),
+        "recommended_expected_mgdl": normal.get("expected_mgdl"),
+        "carbs_only_units": carbs_only.get("units"),
+        "slider_min_units": slider.get("min_units"),
+        "slider_max_units": slider.get("max_units"),
+        "open_units": open_insulin.get("units"),
+        **{
+            key: recommended.get(key) for key in ("glucose_mgdl", "glucose_fresh", "isf_mgdl_per_unit", "forecast_mgdl")
+        },
+    }
 
 
 def api_read(path: str, query: str) -> dict:
@@ -115,6 +140,13 @@ def api_read(path: str, query: str) -> dict:
         datetime.combine(last + timedelta(days=1), time.min, tzinfo=zone),
         lambda moment: moment.astimezone(zone).isoformat(timespec="seconds"),
     )
+    tables["dose_records"] = [
+        _dose_row(row, zone)
+        for row in dose_records.between(
+            datetime.combine(first, time.min, tzinfo=zone),
+            datetime.combine(last + timedelta(days=1), time.min, tzinfo=zone),
+        )
+    ]
     tables = {table: api_tables.rows_for(table, rows) for table, rows in tables.items()}
     result = {"from": first.isoformat(), "to": last.isoformat(), "timezone": settings["timezone"]}
     if name == "data":

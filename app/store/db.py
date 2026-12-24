@@ -547,6 +547,18 @@ def _feedback_marks(db: sqlite3.Connection) -> None:
     db.execute("CREATE INDEX IF NOT EXISTS feedback_marks_at ON feedback_marks(at)")
 
 
+def _dose_records(db: sqlite3.Connection) -> None:
+    """What the dose help recommended when an entry was saved (app/store/dose_records.py), beside what was
+    injected, to compare the user's own choices with the model's. Recorded only, no calculation reads it."""
+    db.execute("""CREATE TABLE IF NOT EXISTS dose_records (
+        event_id TEXT PRIMARY KEY,
+        at TEXT NOT NULL,
+        recorded_at TEXT NOT NULL,
+        payload TEXT NOT NULL
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS dose_records_at ON dose_records(at)")
+
+
 MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _base_schema,
     _day_results,
@@ -576,6 +588,7 @@ MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _backups,
     _prepared_dishes,
     _feedback_marks,
+    _dose_records,
 ]
 
 

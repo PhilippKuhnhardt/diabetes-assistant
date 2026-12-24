@@ -122,6 +122,30 @@ WORKOUT_COLUMNS = [
     "heart_rate",
     "received_at",
 ]
+DOSE_RECORD_COLUMNS = [
+    "event_id",
+    "at",
+    "recorded_at",
+    "kind",
+    "carbs",
+    "insulin",
+    "later_units",
+    "tapped",
+    "variant",
+    "total_units",
+    "recommended_units",
+    "recommended_later_units",
+    "recommended_total_units",
+    "recommended_expected_mgdl",
+    "carbs_only_units",
+    "slider_min_units",
+    "slider_max_units",
+    "open_units",
+    "glucose_mgdl",
+    "glucose_fresh",
+    "isf_mgdl_per_unit",
+    "forecast_mgdl",
+]
 TABLE_COLUMNS = {
     "meals": MEAL_COLUMNS,
     "window_events": WINDOW_EVENT_COLUMNS,
@@ -130,6 +154,7 @@ TABLE_COLUMNS = {
     "basal": BASAL_COLUMNS,
     "meal_records": MEAL_RECORD_COLUMNS,
     "workouts": WORKOUT_COLUMNS,
+    "dose_records": DOSE_RECORD_COLUMNS,
 }
 
 README = """# Lese-API Diabetes-Tagebuch
@@ -186,6 +211,18 @@ entsprechen der App zum Abrufzeitpunkt (aktuelles Nightscout-Profil für alle Ta
   energy_kcal = aktive Energie, average_/max_heart_rate in Schlägen je Minute, heart_rate = Liste
   [Minute seit Start, mittlerer Puls dieser Minute], Minuten ohne Messung fehlen. Ob ein Training auch als
   Sport im Tagebuch steht, zeigt treatments (Notiz „Apple Health“ bei automatisch eingetragenen).
+- dose_records: was die Spritzhilfe beim Speichern eines Eintrags empfahl, neben dem, was gespeichert
+  wurde (seit 24.12.2026, Webseite, iPhone und MCP; nur hier gespeichert, keine Rechnung nutzt es). Zeitraum
+  nach dem Eintragszeitpunkt at; recorded_at = wann gespeichert wurde (ein offline gespeicherter Eintrag kommt
+  später an und wird mit dem Stand beim Eintreffen verglichen). event_id passt zum [DAE:…] in treatments.notes;
+  fehlt der Eintrag dort, wurde er rückgängig gemacht oder gelöscht. kind = meal, snack oder correction;
+  insulin = jetzt gespritzt, later_units = geplanter zweiter Teil. tapped = ein Vorschlag wurde angetippt,
+  variant = gewählte Option, total_units = am Schieber gewählte Gesamtdosis eines Splits.
+  recommended_* = Option normal (die Empfehlung des Schiebers): units jetzt, later_units zweiter Teil, total_units
+  beides, expected_mgdl erwarteter BZ in 4 h. carbs_only_units = Option „Nur KH“. slider_min/max_units =
+  Spanne des Schiebers. open_units = offenes Insulin. glucose_mgdl / glucose_fresh = Start-BZ der Empfehlung,
+  forecast_mgdl = erwarteter BZ ohne diesen Eintrag. Nur Einträge von heute, für die die Spritzhilfe eine
+  Empfehlung zeigte.
 - profile: Einstellungen und Nightscout-Profil (Korrekturfaktor, I:C, Zielbereich).
 """
 
