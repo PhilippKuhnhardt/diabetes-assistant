@@ -571,7 +571,7 @@ fn a_meal_marked_late_adds_the_late_surcharge_to_the_second_part() {
 }
 
 #[test]
-fn a_large_meal_adds_the_size_surcharge_to_the_dose_and_the_second_part() {
+fn a_large_meal_adds_the_size_surcharge_to_the_dose_and_the_split_divides_it_like_the_carbs() {
     let method = json!({"auto_method": "surcharge", "auto_surcharge_mgdl": 40});
     let result = help(snapshot(
         "11:00",
@@ -588,7 +588,7 @@ fn a_large_meal_adds_the_size_surcharge_to_the_dose_and_the_second_part() {
     ));
     assert!(small["auto_size_surcharge_units"].is_null());
     close(&small["auto_surcharge_units"], "1");
-    // The entry form puts the size surcharge's IE into the second part, the carbs split as usual.
+    // The split divides the size surcharge like the carbs (user decision 2026-12-24).
     let snap = snapshot(
         "11:00",
         100,
@@ -605,9 +605,9 @@ fn a_large_meal_adds_the_size_surcharge_to_the_dose_and_the_second_part() {
     let carb_units = num(&result["auto_carbs_entry_units"]);
     let usual = call(
         "split.later_part",
-        json!({"carb_units": (carb_units - dec("1")).to_string(), "first_percent": 60}),
+        json!({"carb_units": carb_units.to_string(), "first_percent": 60}),
     );
-    assert_eq!(num(&split["later_units"]), num(&usual) + dec("1"));
+    assert_eq!(num(&split["later_units"]), num(&usual));
 }
 
 #[test]

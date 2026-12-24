@@ -3428,7 +3428,7 @@ class IntegrationTests(ServerTestCase):
         self.assertIn("[DA2:snack]", note)
         self.assertIn(episodes.split_tag(unit_text(later), 120), note)
 
-    def test_calculated_fat_protein_surcharge_can_be_chosen_and_splits_carbs_now_surcharge_later(self):
+    def test_calculated_fat_protein_surcharge_can_be_chosen_and_splits_a_smaller_meal_like_any_split(self):
         # Transition phase: static surcharge or one calculated from the agent's estimate.
         self.request("/api/settings")
         self.request("/api/settings", method="POST", body={"auto_method": "surcharge", "split_min_units": 1})
@@ -3465,9 +3465,12 @@ class IntegrationTests(ServerTestCase):
             dose = chosen["dose"]
             self.assertEqual(dose["surcharge_choice"]["mode"], "fpe")
             self.assertGreater(Decimal(dose["auto_surcharge_units"]), Decimal(static["dose"]["auto_surcharge_units"]))
-            # Carbs now, the surcharge later.
-            later = dosing.half_units(Decimal(dose["auto_surcharge_units"]))
-            normal = dose["options"][0]
+            # Split below split_min_grams for the surcharge, divided like every split: 60 % of the carbs' dose
+            # with its surcharges now (user decision 2026-12-24; before, the surcharge was the second part).
+            normal, carbs_only = dose["options"]
+            carbs_full = Decimal(carbs_only["full_units"])
+            later = carbs_full - dosing.half_units(carbs_full * Decimal("0.6"))
+            self.assertLess(later, dosing.half_units(Decimal(dose["auto_surcharge_units"])))
             self.assertEqual(Decimal(normal["later_units"]), later)
             self.assertEqual(Decimal(normal["units"]) + later, Decimal(normal["full_units"]))
             self.assertEqual(Decimal(dose["slider"]["later_units"]), later)
@@ -3519,8 +3522,8 @@ class IntegrationTests(ServerTestCase):
                 method="POST",
                 body={**entry, "fpe_level": "fat", "insulin": normal["units"], "dose_variant": "normal"},
             )
-            # Too little surcharge for "carbs now, surcharge later": a large meal splits by the usual share,
-            # never "100/0" (user report 2026-12-12).
+            # Too little surcharge to split for: a large meal splits all the same, never "100/0" (user report
+            # 2026-12-12).
             large = self.request(
                 "/api/entry/preview", method="POST", body={**entry, "carbs": "108", "fpe_level": "none"}
             )["split"]

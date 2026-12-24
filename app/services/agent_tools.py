@@ -177,7 +177,7 @@ class EntryArgs(Args):
         Field(
             description=tr(
                 "Zuschlag der Hauptmahlzeit: static = fest (Mahlzeitzuschlag, mit fat_protein plus Fett-Zuschlag), fpe = aus fat_g "
-                "und protein_g berechnet (dann Split: KH jetzt, Zuschlag später). Weglassen = static."
+                "und protein_g berechnet. Weglassen = static."
             )
         ),
     ] = None
