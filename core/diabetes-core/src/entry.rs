@@ -229,10 +229,14 @@ impl<'a> Form<'a> {
     }
 
     fn before_breakfast_end(&self) -> bool {
-        self.inputs.at.is_some_and(|at| {
-            local_zone(&self.settings().timezone).minute_of_day(&at)
-                < self.settings().breakfast_end_minute
-        })
+        self.local_minute()
+            .is_some_and(|minute| minute < self.settings().breakfast_end_minute)
+    }
+
+    /// The local clock's minute of the day at the entry's time.
+    fn local_minute(&self) -> Option<i64> {
+        let zone = local_zone(&self.settings().timezone);
+        self.inputs.at.map(|at| zone.minute_of_day(&at))
     }
 }
 
@@ -408,13 +412,23 @@ fn closing(form: &Form, root: Option<&Root>, mut result: Assignment) -> Assignme
     result
 }
 
-/// Before breakfast end, while the day has no basal yet, the usual dose rides along.
+/// The local minute from which the entry form offers the usual basal dose: 06:00. User report 2026-12-26
+/// (a mark from the iPhone app at 00:08, "Bitte kein Basal vor 6"): a late-evening correction just after
+/// midnight belongs to a day without basal yet, so the chip came preselected and the basal of the new
+/// day was nearly saved a few hours after the last one. An entry between midnight and 06:00 is still the
+/// evening's; the basal belongs to the morning.
+const BASAL_OFFER_FROM_MINUTE: i64 = 6 * 60;
+
+/// From 06:00 to breakfast end, while the day has no basal yet, the usual dose rides along.
 fn basal_units(form: &Form) -> Decimal {
     let units = form.settings().basal_default_units;
     if form.mode != "meal"
         || units <= Decimal::ZERO
         || form.inputs.basal_today
         || !form.before_breakfast_end()
+        || form
+            .local_minute()
+            .is_none_or(|minute| minute < BASAL_OFFER_FROM_MINUTE)
     {
         return Decimal::ZERO;
     }

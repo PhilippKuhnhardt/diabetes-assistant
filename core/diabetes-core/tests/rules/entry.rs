@@ -1,7 +1,7 @@
 //! The entry form (entry.rs) and the diary records (diary.rs): an insulin-only entry close to a food entry
 //! without insulin completes that entry.
 
-use crate::common::{at, call, settings};
+use crate::common::{at, call, on, settings};
 use serde_json::{Value, json};
 
 const FOOD_ID: &str = "11111111-1111-1111-1111-111111111111";
@@ -151,4 +151,37 @@ fn day_type_is_offered_with_every_food_entry_before_breakfast_end() {
     assert_eq!(later["value"], "free");
     // After breakfast end it is changed in "Verlauf" only.
     assert!(preview_day_type("15:00", vec![]).is_null());
+}
+
+fn preview_basal(instant: String) -> Value {
+    let mut merged_settings = call("settings.defaults", json!({}));
+    if let (Value::Object(merged), Value::Object(own)) = (
+        &mut merged_settings,
+        settings(json!({"basal_default_units": "17"})),
+    ) {
+        merged.extend(own);
+    }
+    call(
+        "entry.preview",
+        json!({
+            "payload": {"mode": "meal", "carbs": "", "insulin": "3"},
+            "settings": merged_settings,
+            "at": instant,
+            "day": "2026-09-23",
+            "today": "2026-09-23",
+            "treatments": [],
+        }),
+    )["basal_units"]
+        .clone()
+}
+
+#[test]
+fn basal_is_offered_only_from_six_until_breakfast_end() {
+    // Times are UTC; Berlin is two hours ahead in September.
+    // 00:30 local: the evening's correction just after midnight, not the morning's basal.
+    assert_eq!(preview_basal(on("2026-09-22", "22:30")), "0");
+    assert_eq!(preview_basal(at("03:59")), "0"); // 05:59 local
+    assert_eq!(preview_basal(at("04:00")), "17"); // 06:00 local
+    assert_eq!(preview_basal(at("08:30")), "17"); // 10:30 local
+    assert_eq!(preview_basal(at("09:00")), "0"); // 11:00 local, breakfast end
 }
