@@ -1010,7 +1010,7 @@ fn on_board_view(
             .collect(),
         carbs_remaining_g: active.carbs.iter().map(|row| row.remaining_grams).sum(),
         expected_mgdl: expected,
-        expected_low_mgdl: expected.map(|x| x - below),
+        expected_low_mgdl: expected.map(|x| on_board::band_low(x, below)),
         expected_high_mgdl: expected.map(|x| x + above),
         expected_at: active.settled_at,
         fresh_meal_at: active.fresh_meal_at,

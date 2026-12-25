@@ -378,10 +378,10 @@ class OnBoardTests(unittest.TestCase):
 
 class ForecastBandTests(unittest.TestCase):
     def test_band_widens_with_what_still_acts(self):
-        self.assertEqual(on_board.forecast_band(Decimal(0), Decimal(0)), (Decimal(30), Decimal(30)))
-        self.assertEqual(on_board.forecast_band(Decimal(20), Decimal(19)), (Decimal(30), Decimal(30)))
-        self.assertEqual(on_board.forecast_band(Decimal(30), Decimal(10)), (Decimal(50), Decimal(60)))
-        self.assertEqual(on_board.forecast_band(Decimal(100), Decimal(60)), (Decimal(75), Decimal(90)))
+        self.assertEqual(on_board.forecast_band(Decimal(0), Decimal(0)), (Decimal(35), Decimal(30)))
+        self.assertEqual(on_board.forecast_band(Decimal(20), Decimal(19)), (Decimal(65), Decimal(40)))
+        self.assertEqual(on_board.forecast_band(Decimal(30), Decimal(10)), (Decimal(75), Decimal(65)))
+        self.assertEqual(on_board.forecast_band(Decimal(100), Decimal(60)), (Decimal(105), Decimal(95)))
 
 
 class TimelineTests(unittest.TestCase):
