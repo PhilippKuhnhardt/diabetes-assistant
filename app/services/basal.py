@@ -8,7 +8,7 @@ from app import calculation, core
 from app.common import local_day_range, local_zone, parse_instant, unit_text
 from app.i18n import tr
 from app.ingestion import basal_sync, nightscout
-from app.store import basal_doses, config, mirror
+from app.store import basal_doses, config, mirror, undone
 
 
 def save_basal(payload: dict) -> dict:
@@ -34,24 +34,26 @@ def save_basal(payload: dict) -> dict:
 
 
 def delete_basal(dose_id: str) -> None:
+    """Deletes a basal dose here and its note in Nightscout. The id is remembered (app/store/undone.py), so a
+    note Nightscout does not serve yet, or failed to delete, is deleted on a later read instead of being adopted
+    again as a dose; an undo whose save answer never arrived names a dose this server may not hold."""
+    undone.remember(dose_id)
+    mirror.delete_cached_event(dose_id)
     dose = basal_doses.basal_dose(dose_id)
-    if dose is None:
-        raise ValueError(tr("Basal-Eintrag nicht gefunden"))
-    if nightscout.is_configured():
-        try:
-            _, settings = config.get_settings()
-            day = dose["at"].astimezone(local_zone(settings["timezone"])).date().isoformat()
-            start, end = local_day_range(day, settings["timezone"])
-            _, remote = nightscout.fetch_range(start, end)
-            for item in remote:
-                if basal_sync.basal_event_id(item) == dose_id and item.get("_id"):
-                    nightscout.delete_treatment(str(item["_id"]))
-                    mirror.delete_cached_treatment(str(item["_id"]))
-        except nightscout.NightscoutError:
-            # A dose Nightscout never received can still be removed locally.
-            if dose["nightscout_synced"]:
-                raise
     basal_doses.delete_basal_dose(dose_id)
+    if dose is None or not nightscout.is_configured():
+        return
+    try:
+        _, settings = config.get_settings()
+        day = dose["at"].astimezone(local_zone(settings["timezone"])).date().isoformat()
+        start, end = local_day_range(day, settings["timezone"])
+        _, remote = nightscout.fetch_range(start, end)
+        for item in remote:
+            if basal_sync.basal_event_id(item) == dose_id and item.get("_id"):
+                nightscout.delete_treatment(str(item["_id"]))
+                mirror.delete_cached_treatment(str(item["_id"]))
+    except nightscout.NightscoutError:
+        pass  # Remembered: the next read of the day deletes the note (app/ingestion/sync.py).
 
 
 def delete_basal_entry(payload: dict) -> dict:

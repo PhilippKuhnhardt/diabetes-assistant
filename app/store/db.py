@@ -559,6 +559,15 @@ def _dose_records(db: sqlite3.Connection) -> None:
     db.execute("CREATE INDEX IF NOT EXISTS dose_records_at ON dose_records(at)")
 
 
+def _undone_events(db: sqlite3.Connection) -> None:
+    """Event ids of entries the app deleted (app/store/undone.py), so a copy Nightscout still serves is
+    deleted again instead of coming back."""
+    db.execute("""CREATE TABLE IF NOT EXISTS undone_events (
+        event_id TEXT PRIMARY KEY,
+        deleted_at TEXT NOT NULL
+    )""")
+
+
 MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _base_schema,
     _day_results,
@@ -589,6 +598,7 @@ MIGRATIONS: list[Callable[[sqlite3.Connection], None]] = [
     _prepared_dishes,
     _feedback_marks,
     _dose_records,
+    _undone_events,
 ]
 
 

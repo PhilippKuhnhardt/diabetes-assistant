@@ -14,7 +14,7 @@ from app.ingestion import nightscout
 from app.services import basal, day_view, dishes, places
 from app.services.annotations import set_sport_session
 from app.store import agent as agent_store
-from app.store import config, marks, mirror
+from app.store import config, dose_records, marks, mirror, undone
 from app.store import dishes as dish_store
 
 KINDS = {"meal", "snack", "carbs", "correction", "exercise"}
@@ -288,21 +288,59 @@ def save_glucose_check(at: datetime, mgdl: Decimal, event_id: str) -> None:
 
 
 def delete_treatment(payload: dict) -> dict:
+    """Deletes one entry in Nightscout, named by its Nightscout `id` or by the app's own `event_id`. An undo names
+    the event id the client gave the entry, so it works also when the save's answer lacked the Nightscout id or
+    never arrived. The event id is remembered (app/store/undone.py): an entry Nightscout does not serve yet, or
+    that it failed to delete, is deleted on a later read instead of coming back."""
     if not nightscout.is_configured():
         raise ValueError(tr("Zuerst Nightscout verbinden"))
     record_id = payload.get("id")
+    event_id = payload.get("event_id")
     day = payload.get("day")
-    if not isinstance(record_id, str) or not record_id or len(record_id) > 200 or not isinstance(day, str):
+    if event_id is not None:
+        try:
+            event_id = str(uuid.UUID(str(event_id)))
+        except ValueError:
+            raise ValueError(tr("Ungültiger Eintrag")) from None
+    elif not isinstance(record_id, str) or not record_id or len(record_id) > 200:
+        raise ValueError(tr("Ungültiger Eintrag"))
+    if not isinstance(day, str):
         raise ValueError(tr("Ungültiger Eintrag"))
     date.fromisoformat(day)
     _, settings = config.get_settings()
     start, end = local_day_range(day, settings["timezone"])
+    if event_id is not None:
+        undone.remember(event_id)
+        mirror.delete_cached_event(event_id)
+        dish_store.delete_record(event_id)
+        dose_records.delete(event_id)
+        try:
+            _, treatments = nightscout.fetch_range(start, end)
+        except nightscout.NightscoutError:
+            # Remembered: the next read of the day deletes it (app/ingestion/sync.py).
+            return {"id": None, "event_id": event_id, "pending": True}
+        found = [
+            item
+            for item in treatments
+            if item.get("_id") and (episodes.event_id(item) == event_id or item.get("identifier") == event_id)
+        ]
+        for item in found:
+            try:
+                nightscout.delete_treatment(str(item["_id"]))
+            except nightscout.NightscoutError:
+                return {"id": str(item["_id"]), "event_id": event_id, "pending": True}
+            mirror.delete_cached_treatment(str(item["_id"]))
+        return {"id": found[0]["_id"] if found else None, "event_id": event_id, "pending": not found}
+    assert isinstance(record_id, str)  # checked above
     _, treatments = nightscout.fetch_range(start, end)
     found = next((item for item in treatments if item.get("_id") == record_id), None)
     if found is None:
         raise ValueError(tr("Eintrag in Nightscout nicht gefunden"))
+    if own_id := episodes.event_id(found):
+        undone.remember(own_id)
     nightscout.delete_treatment(record_id)
-    if event_id := episodes.event_id(found):
-        dish_store.delete_record(event_id)
+    if own_id:
+        dish_store.delete_record(own_id)
+        dose_records.delete(own_id)
     mirror.delete_cached_treatment(record_id)
     return {"id": record_id}

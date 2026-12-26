@@ -408,13 +408,15 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
     schedule(0);
   }
 
-  // Undo deletes the just-saved Nightscout entry and puts its values back into the form for correction.
+  // Undo deletes the just-saved Nightscout entry and puts its values back into the form for correction. It names
+  // the entry by the event id this form gave it: the answer's Nightscout id is missing when Nightscout did not
+  // serve the new entry yet, and the undo then left it standing (2026-12-25).
   async function undoEntry(
-    id: string,
+    eventId: string,
     restore: { day: string; time: string; carbs: string; insulin: string; notes: string },
   ) {
     try {
-      await post("/api/treatment/delete", { id, day: restore.day });
+      await post("/api/treatment/delete", { event_id: eventId, day: restore.day });
       if (props().day === restore.day) {
         await props().onReloadDay();
         const s = store;
@@ -573,15 +575,17 @@ export function createEntryForm(props: () => EntryProps, refs: EntryRefs, redraw
         return;
       }
       const basal = result.basal;
+      // A blood glucose check alone is no Nightscout entry of its own.
+      const entry = result.kind !== "finger";
       const undo = async () => {
         if (basal) await deleteBasal(basal.id).catch(error => toast(errorText(error), true));
-        if (result.id) await undoEntry(result.id, restore);
+        if (entry) await undoEntry(result.event_id, restore);
         else if (basal) await props().onReloadDay();
       };
       toast(
         savedMessage(result, carbs, insulin),
         Boolean(result.basal_error),
-        result.id || basal ? { label: t("common.undo"), run: undo } : null,
+        entry || basal ? { label: t("common.undo"), run: undo } : null,
       );
     } catch (error) {
       toast(errorText(error), true);

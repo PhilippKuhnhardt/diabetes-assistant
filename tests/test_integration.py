@@ -2052,6 +2052,40 @@ class IntegrationTests(ServerTestCase):
             self.request("/api/treatment/delete", method="POST", body={"id": dose_id, "day": "2026-09-23"})
         self.assertEqual(error.exception.code, 400)
 
+    def test_undo_by_event_id_holds_when_nightscout_serves_the_entry_late(self):
+        meal_id, correction_id, basal_id = (str(uuid.uuid4()) for _ in range(3))
+        self.request(
+            "/api/treatment",
+            method="POST",
+            body={"kind": "meal", "at": MEAL_AT, "carbs": "40", "insulin": "4", "event_id": meal_id},
+        )
+        gone = self.request("/api/treatment/delete", method="POST", body={"event_id": meal_id, "day": "2026-09-23"})
+        self.assertEqual((gone["event_id"], gone["pending"]), (meal_id, False))
+        self.assertEqual(FakeNightscout.treatments, [])
+        self.request(
+            "/api/treatment",
+            method="POST",
+            body={"kind": "correction", "at": "2026-09-23T12:30:00Z", "insulin": "2", "event_id": correction_id},
+        )
+        self.request(
+            "/api/basal", method="POST", body={"at": "2026-09-23T12:30:00Z", "units": "17", "event_id": basal_id}
+        )
+        self.assertEqual(len(FakeNightscout.treatments), 2)
+        # Nightscout does not serve the new entries yet when they are undone.
+        served, FakeNightscout.treatments = FakeNightscout.treatments, []
+        gone = self.request(
+            "/api/treatment/delete", method="POST", body={"event_id": correction_id, "day": "2026-09-23"}
+        )
+        self.assertTrue(gone["pending"])
+        self.request("/api/basal/delete", method="POST", body={"id": basal_id})
+        FakeNightscout.treatments = served
+        day = self.request("/api/day?date=2026-09-23")
+        # The next read deletes both in Nightscout and neither comes back, the basal note not as a dose either.
+        self.assertEqual(FakeNightscout.treatments, [])
+        self.assertEqual(day["basal"], [])
+        self.assertEqual(day["timeline"], [])
+        self.assertEqual(self.request("/api/v1/basal?from=2026-09-23&to=2026-09-23")["rows"], [])
+
     def test_night_starts_three_hours_after_last_rapid_injection(self):
         dinner = datetime(2026, 9, 22, 18, tzinfo=UTC)
         correction = datetime(2026, 9, 22, 22, tzinfo=UTC)

@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
+
+from app import episodes
 from app.common import local_day_range
 from app.i18n import tr
 from app.ingestion import basal_sync, nightscout
-from app.store import config, mirror
+from app.store import config, mirror, undone
 
 # Per local day: the Nightscout write count when it was last mirrored in this process.
 _mirrored: dict[str, int] = {}
@@ -26,6 +29,24 @@ def sync_profile_cache(force: bool = False) -> None:
     config.mirror_nightscout_profiles(profiles)
 
 
+def without_undone(treatments: list[dict]) -> list[dict]:
+    """The fetched treatments without the app's deleted entries; a copy Nightscout still serves is deleted again
+    (app/store/undone.py). A failed deletion is tried on the next read."""
+    gone = undone.event_ids()
+    if not gone:
+        return treatments
+    kept = []
+    for item in treatments:
+        event_id = episodes.event_id(item) or str(item.get("identifier") or "")
+        if event_id not in gone:
+            kept.append(item)
+            continue
+        if item.get("_id"):
+            with contextlib.suppress(nightscout.NightscoutError):
+                nightscout.delete_treatment(str(item["_id"]))
+    return kept
+
+
 def sync_day(day: str) -> dict:
     """Refresh the profile cache (with cooldown), mirror one local day and reconcile its basal doses.
     Errors are returned, not raised, so the day can still be shown from the local copy."""
@@ -41,6 +62,7 @@ def sync_day(day: str) -> dict:
     writes = nightscout.write_count()
     try:
         raw_entries, raw_treatments = nightscout.fetch_range(start, end)
+        raw_treatments = without_undone(raw_treatments)
         mirror.mirror_day(day, raw_entries, raw_treatments, start, end)
         _mirrored[day] = writes
     except nightscout.NightscoutError as error:
@@ -61,6 +83,7 @@ def mirror_days(days: list[str], timezone_name: str) -> tuple[int, list[dict]]:
         writes = nightscout.write_count()
         try:
             entries, treatments = nightscout.fetch_range(start, end)
+            treatments = without_undone(treatments)
             mirror.mirror_day(day, entries, treatments, start, end)
             _mirrored[day] = writes
             synced += 1

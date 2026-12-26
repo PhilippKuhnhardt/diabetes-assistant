@@ -320,10 +320,21 @@ impl State {
                 if basal {
                     day.basal_doses.retain(|dose| text(dose, "id") != id);
                 } else {
-                    day.raw_treatments.retain(|row| text(row, "_id") != id);
+                    // An undo names the entry by the event id the client gave it (its [DAE:…] marker), which
+                    // also holds for the entry this device added itself; a deletion in the diary by its
+                    // Nightscout id.
+                    let event = text(payload, "event_id");
+                    let marker = format!("[DAE:{event}]");
+                    let gone = |row: &Value, key: &str| {
+                        (!id.is_empty() && text(row, key) == id)
+                            || (!event.is_empty()
+                                && (text(row, "identifier") == event
+                                    || text(row, "notes").contains(&marker)))
+                    };
+                    day.raw_treatments.retain(|row| !gone(row, "_id"));
                     // Yesterday's range reaches to 13:00 today, so its rows can hold the entry too.
                     for stored in &mut self.device.earlier {
-                        stored.treatments.retain(|row| text(row, "id") != id);
+                        stored.treatments.retain(|row| !gone(row, "id"));
                     }
                 }
                 self.compute()?;

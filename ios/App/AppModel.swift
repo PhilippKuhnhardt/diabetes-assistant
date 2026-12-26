@@ -490,6 +490,13 @@ final class AppModel {
             case .basal: LocalCore.Saved(nil)
             }
         }
+
+        var day: String? {
+            switch self {
+            case .entry(let saved): saved.day
+            case .basal(let basal): basal.day
+            }
+        }
     }
 
     /// Sends an entry after those before it. nil: it stays on the device, and the user was told.
@@ -561,25 +568,43 @@ final class AppModel {
         return text
     }
 
+    /// Undo names the entry by the ids this phone gave it, not by the answer's Nightscout id: that is missing when
+    /// Nightscout did not serve the new entry yet, and the undo then left it standing (2026-12-25, 01:41). Without
+    /// an answer the entry may have been saved all the same, so the server deletes it too if it holds it.
     private func undo(_ answer: Answer?, _ entry: UnsentEntry) async {
-        switch answer {
-        case nil:
-            // Counted again: whether the server has it is not known.
+        var failure: (any Error)?
+        for removal in Self.removals(answer, entry) {
+            do { try await remove(removal) } catch { failure = failure ?? error }
+        }
+        if let failure {
+            // Counted again: the server may still hold it.
             undone.remove(entry.id)
             await recompute()
-            notice = Notice(text: "Der Eintrag ist noch nicht gesendet. Unter „Heute“ kannst du ihn verwerfen.")
-        case .basal(let basal): await undo("/api/basal/delete", ["id": .string(basal.id)])
-        case .entry(let saved):
-            if let basal = saved.basal { await undo("/api/basal/delete", ["id": .string(basal.id)]) }
-            if let merged = saved.merged {
-                await undo("/api/entry/unmerge", [
-                    "id": .string(merged.id), "day": .string(saved.day), "event_id": .string(saved.eventId),
-                    "units": .string(EntryForm.plain(saved.insulin.value)),
-                ])
-            } else if let id = saved.id {
-                await undo("/api/treatment/delete", ["id": .string(id), "day": .string(saved.day)])
-            }
+            let kept = answer == nil ? " Er steht unter „Heute“." : ""
+            notice = Notice(text: "Rückgängig hat nicht geklappt: \(message(failure)).\(kept)")
+        } else if answer == nil {
+            dropUnsent(entry.id)
         }
+        await changed()
+    }
+
+    private static func removals(_ answer: Answer?, _ entry: UnsentEntry) -> [Pending] {
+        if entry.path == "/api/basal" { return [Pending(path: "/api/basal/delete", payload: ["id": .string(entry.id)])] }
+        let day = JSONValue.string(answer?.day ?? entry.payload["day"]?.text ?? "")
+        if case .entry(let saved) = answer, let merged = saved.merged {
+            return [Pending(path: "/api/entry/unmerge", payload: [
+                "id": .string(merged.id), "day": day, "event_id": .string(saved.eventId),
+                "units": .string(EntryForm.plain(saved.insulin.value)),
+            ])]
+        }
+        var removals: [Pending] = []
+        if let basal = entry.payload["basal_event_id"]?.text {
+            removals.append(Pending(path: "/api/basal/delete", payload: ["id": .string(basal)]))
+        }
+        // A blood glucose check alone is no Nightscout entry of its own.
+        if case .entry(let saved) = answer, saved.kind == "finger" { return removals }
+        removals.append(Pending(path: "/api/treatment/delete", payload: ["event_id": .string(entry.id), "day": day]))
+        return removals
     }
 
     private func undo(_ path: String, _ body: [String: JSONValue]) async {
