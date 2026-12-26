@@ -22,8 +22,12 @@ public final class API: Sendable {
     public let base: URL
     private let session: URLSession
 
-    public init(base: URL, configuration: URLSessionConfiguration = .default) {
+    public init(
+        base: URL, configuration: URLSessionConfiguration = .default,
+        retryDelays: [Duration] = [.milliseconds(500), .milliseconds(1500), .seconds(3)]
+    ) {
         self.base = base
+        self.retryDelays = retryDelays
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.urlCache = nil
         session = URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
@@ -80,17 +84,41 @@ public final class API: Sendable {
         return URLRequest(url: parts.url!, timeoutInterval: timeout)
     }
 
+    /// Waits before each further try of a request that never got through.
+    let retryDelays: [Duration]
+
     private func perform(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        do {
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else { throw APIError.badResponse(0) }
-            return (data, http)
-        } catch let error as URLError {
-            switch error.code {
-            case .cancelled: throw CancellationError()
-            case .timedOut: throw APIError.timeout
-            default: throw APIError.offline
+        var delays = retryDelays[...]
+        while true {
+            do {
+                let (data, response) = try await session.data(for: request)
+                guard let http = response as? HTTPURLResponse else { throw APIError.badResponse(0) }
+                return (data, http)
+            } catch let error as URLError {
+                if Self.worthRetrying(error.code, method: request.httpMethod), let delay = delays.popFirst() {
+                    try await Task.sleep(for: delay)
+                    continue
+                }
+                switch error.code {
+                case .cancelled: throw CancellationError()
+                case .timedOut: throw APIError.timeout
+                default: throw APIError.offline
+                }
             }
+        }
+    }
+
+    /// Opened again after a while, the first requests often fail at once: the network is not up yet, or the
+    /// connection kept from before is gone (mark 2026-12-26: "Keine Verbindung zum Server" on every opening).
+    /// Such a request is tried again. A lost connection may have delivered a POST already, so only a read
+    /// is repeated then; the other errors mean the request never left the phone.
+    static func worthRetrying(_ code: URLError.Code, method: String?) -> Bool {
+        switch code {
+        case .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .dataNotAllowed:
+            true
+        case .networkConnectionLost, .secureConnectionFailed:
+            (method ?? "GET") == "GET"
+        default: false
         }
     }
 
