@@ -38,10 +38,14 @@ carb rest      = Σ carbs in g × (1 − t / absorption time) × A / 10 × KF at
 surcharge rest = Σ Z × share × still open(t)                              (surcharge method only, per main meal)
 sport rest     = Σ sport effect × (1 − minutes since end / effect duration) (per session, full before its end)
 drift          = D × minutes left of the next 180 / 60       (setting basal_drift only; D < 0 lowers, D > 0 raises)
-lowers         = insulin rest + sport rest     (a negative sport effect such as racing counts as "raises")
-G normal       = G − lowers + carb rest + surcharge rest
-G cautious     = max(G − max(0, lowers − carb rest − surcharge rest), G normal − 60)
+net            = carb rest + surcharge rest + drift − insulin rest − sport rest
+weight         = 0.75 for corrections without new carbs (including open insulin), 1 with new carbs
+start          = G + newly entered activity change
+G normal       = start + weight × net
+G cautious     = max(start + min(0, weight × net), G normal − 60)
 ```
+
+For example, with 160 mg/dL, 120 still to rise and 40 still to fall, the diary projects 240. A correction starts from 220 (160 + 0.75 × 80). For a net fall of 80, it starts from 100. The new dose acts at the full KF in both cases. The weight is a forecasting assumption and does not change the stored insulin, the underlying action curves or the sensor value.
 
 - still active: exponential Fiasp curve as in Loop (peak 55 min after a 10 min delay, 6 h duration): 100 % up to 15 min, 75 % after 1 h, 36 % after 2 h, 14 % after 3 h, 4 % after 4 h.
 - Digestion (stomach, since 21 Nov: carbs are digested, insulin lowers, BG is the sum, without rules for meals, snacks or time windows): every carb entry, whether meal, snack or plain carbs, enters a shared stomach 15 min after the entry. It releases at most 1 g/min, less when little is in it (rate = 1 × S / (S + 40) with S g in the stomach). Alone, 40 g are half digested after about 1 h and 90 % after 2.4 h, 120 g after 1.7 h and 3.6 h. A second meal while the first is still in the stomach digests more slowly. **Pace** (since 23 Dec 2026, user decision): what leaves the stomach of an entry per minute is multiplied by `usual factor / A`, kept between 1/3 and 3, so glucose rises equally fast per gram whatever the factor; the usual factor is the median of today's Automatik suggestions over the meal kinds (breakfast on work and free days apart), and an entry valued with the Nightscout I:C value keeps pace 1. Only the timing changes: total effect, surcharges and the dose for the carbs of a meal stay the same. Example: usual 0.45, breakfast on a free day 0.20: pace 2.25. Reason: with a low factor glucose rose much faster in the first hour than calculated (factor below 0.37: +31 instead of −3 mg/dL), with a high one more slowly; numbers in core on_board.rs, analysis note `split-erinnerung-2026-12-23.md` in the project folder. `A` is the Automatik factor of the meal kind by the entry's time of day, else the Nightscout I:C value.

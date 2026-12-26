@@ -43,6 +43,7 @@ DOSE_KEYS = (
     "target_mgdl",
     "cautious_target_mgdl",
     "forecast_mgdl",
+    "correction_rest",
     "cautious_forecast_mgdl",
     "recent_rapid_doses",
     "auto_meal",

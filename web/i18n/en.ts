@@ -477,6 +477,8 @@ export default {
     noInsulin: "No insulin",
     noInsulinShort: "no insulin",
     noInsulinTitle: "No insulin (0 {unit})",
+    rawOnBoard: "On board {value}",
+    correctionRest: "Correction uses {percent}% of the net effect including drift: {value}",
     onBoard: "On board {value} · included",
     optionTitle: "{label}: save {units} {unit} directly to Nightscout",
     planned: "planned {units} {unit} at {time}",

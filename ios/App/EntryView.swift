@@ -663,7 +663,6 @@ struct DoseHelpView: View {
 
     /// What changes how the dose is to be read stays in sight.
     private var alerts: [String] {
-        let units = model.units
         var lines: [String] = []
         if dose.glucoseFresh != true {
             lines.append(dose.glucoseAt.map { "BZ von \(Day.clock($0)) ist veraltet und nicht eingerechnet" } ?? "Kein aktueller BZ eingerechnet")
@@ -694,15 +693,19 @@ struct DoseHelpView: View {
         }
         if let sport = dose.activityChangeMgdl, sport.value != 0 { lines.append("Sport \(units.change(sport.value))" + insulin(dose.activityUnits)) }
         if let drift = dose.basalDrift, abs(drift.mgdl.value) >= 1 {
-            lines.append("Basal-Drift in \(units.number(drift.minutes.value / 60, digits: 0)) h \(units.change(drift.mgdl.value))" + insulin(drift.units))
+            lines.append("Basal-Drift in \(units.number(drift.minutes.value / 60, digits: 0)) h \(units.change(drift.mgdl.value))" + insulin(dose.correctionRest == nil ? drift.units : nil))
         }
         if let board = dose.onBoard, board.loweringUntil != nil || board.raisingUntil != nil {
             // The drift has its own line above.
             let lowering = board.loweringMgdl.value - max(-board.driftMgdl.value, 0)
             let raising = board.raisingMgdl.value - max(board.driftMgdl.value, 0)
             if lowering >= 0.5 || raising >= 0.5 {
-                lines.append("Wirkt noch −\(units.glucose(lowering)) / +\(units.glucose(raising)) · eingerechnet")
+                let suffix = dose.correctionRest == nil ? " · eingerechnet" : ""
+                lines.append("Wirkt noch −\(units.glucose(lowering)) / +\(units.glucose(raising))" + suffix)
             }
+        }
+        if let rest = dose.correctionRest {
+            lines.append("Korrektur mit \(rest.percent) % der Nettowirkung inkl. Drift: \(units.change(rest.appliedMgdl.value))")
         }
         return lines
     }

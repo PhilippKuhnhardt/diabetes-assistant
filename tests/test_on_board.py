@@ -135,7 +135,7 @@ class OnBoardTests(unittest.TestCase):
         self.assertEqual(active["insulin_units"], 2)
         self.assertEqual(active["lowering_mgdl"], 70)
         result = dosing.suggest("0", self.settings, [{"at": self.now, "sgv": 170}], doses, self.now, on_board=active)
-        self.assertEqual(Decimal(result["forecast_mgdl"]), 100)
+        self.assertEqual(Decimal(result["forecast_mgdl"]), Decimal("117.5"))
         self.assertEqual(Decimal(result["entry_units"]), 0)
         self.assertEqual(Decimal(result["cautious_entry_units"]), 0)
         plain = dosing.suggest("0", self.settings, [{"at": self.now, "sgv": 170}], doses, self.now)
@@ -146,9 +146,9 @@ class OnBoardTests(unittest.TestCase):
         result = dosing.suggest(
             "0", self.settings, [{"at": self.now, "sgv": 170}], doses, self.now, on_board=self.active(doses)
         )
-        self.assertEqual(Decimal(result["entry_units"]), Decimal("0.5"))
+        self.assertEqual(Decimal(result["entry_units"]), Decimal("1"))
 
-    def test_meal_rest_cancels_bolus_but_only_normal_adds_insulin_for_it(self):
+    def test_remaining_net_fall_moves_both_correction_starts(self):
         meal = [{"id": "m", "at": self.now - timedelta(hours=1), "eventType": "Meal Bolus", "carbs": 60, "insulin": 7}]
         active = self.active(meal)
         self.assertAlmostEqual(float(active["insulin_units"]), 5.27, places=2)
@@ -159,8 +159,8 @@ class OnBoardTests(unittest.TestCase):
 
         self.assertEqual(active["fresh_meal_at"], meal[0]["at"])
         result = dosing.suggest("0", self.settings, [{"at": self.now, "sgv": 170}], meal, self.now, on_board=active)
-        self.assertEqual(Decimal(result["entry_units"]), Decimal(1))  # forecast ≈ 162 → (162 − 120) / 35
-        self.assertAlmostEqual(float(result["cautious_forecast_mgdl"]), 162, places=0)  # rests only cancel the bolus
+        self.assertEqual(Decimal(result["entry_units"]), Decimal("1.5"))
+        self.assertAlmostEqual(float(result["cautious_forecast_mgdl"]), 164, places=0)
         self.assertEqual(Decimal(result["cautious_entry_units"]), Decimal("0.5"))
 
     def test_cautious_counts_a_large_meal_rest_minus_the_typical_miss(self):
@@ -177,9 +177,9 @@ class OnBoardTests(unittest.TestCase):
         ]
         active = self.active(meal, factor=Decimal("0.9"))
         result = dosing.suggest("0", self.settings, [{"at": self.now, "sgv": 165}], meal, self.now, on_board=active)
-        full = 165 - active["lowering_mgdl"] + active["raising_mgdl"]
-        self.assertEqual(Decimal(result["forecast_mgdl"]), full)
-        self.assertEqual(Decimal(result["cautious_forecast_mgdl"]), full - Decimal(60))
+        full = 165 + Decimal(result["correction_rest"]["applied_mgdl"])
+        self.assertAlmostEqual(Decimal(result["forecast_mgdl"]), full, places=20)
+        self.assertAlmostEqual(Decimal(result["cautious_forecast_mgdl"]), full - Decimal(60), places=20)
         # Clearly more than the 0.5 IE of rests that only cancel the bolus (shorter carbs since 2026-10-22: 2 IE;
         # fat surcharge from the meal start since 2026-11-14, a quarter of it has acted by now: 1.5 IE).
         self.assertGreaterEqual(Decimal(result["cautious_entry_units"]), Decimal("1.5"))
@@ -202,7 +202,7 @@ class OnBoardTests(unittest.TestCase):
         active = self.active(meal)
         result = dosing.suggest("0", self.settings, [{"at": self.now, "sgv": 65}], meal, self.now, on_board=active)
         self.assertAlmostEqual(
-            Decimal(result["forecast_mgdl"]), 65 - active["lowering_mgdl"] + active["raising_mgdl"], places=20
+            Decimal(result["forecast_mgdl"]), 65 + Decimal(result["correction_rest"]["applied_mgdl"]), places=20
         )
         self.assertGreater(Decimal(result["entry_units"]), 0)
         self.assertAlmostEqual(
@@ -230,7 +230,7 @@ class OnBoardTests(unittest.TestCase):
         self.assertEqual((active["lowering_mgdl"], active["raising_mgdl"], active["insulin_units"]), (56, 0, 0))
         self.assertEqual(active["lowering_until"], self.now + timedelta(minutes=220))  # less than 5 mg/dL left
         result = dosing.suggest("0", self.settings, [{"at": self.now, "sgv": 200}], [gym], self.now, on_board=active)
-        self.assertEqual(Decimal(result["forecast_mgdl"]), 144)
+        self.assertEqual(Decimal(result["forecast_mgdl"]), 158)
         # The user's own value for the session wins; 0 leaves it out.
         found = on_board.sources([gym], self.now, self.settings, lambda at: None, None, sport_overrides={"g": "30"})
         self.assertEqual(on_board.summary(found, self.now)["sport_mgdl"], 24)

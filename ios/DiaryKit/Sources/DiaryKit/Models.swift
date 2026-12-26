@@ -306,6 +306,7 @@ public struct Dose: Codable, Sendable {
     public let openInsulin: OpenInsulin?
     public let activityChangeMgdl: Num?
     public let activityUnits: Num?
+    public let correctionRest: CorrectionRest?
     public let basalDrift: BasalDriftHelp?
     public let onBoard: OnBoard?
     public let reason: String?
@@ -358,6 +359,11 @@ public struct DoseSlider: Codable, Sendable {
     public let firstPercent: Num?
     public let laterAt: Date?
     public let laterUnits: Num?
+}
+
+public struct CorrectionRest: Codable, Sendable {
+    public let percent: Int
+    public let appliedMgdl: Num
 }
 
 public struct BasalDriftHelp: Codable, Sendable {

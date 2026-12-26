@@ -472,6 +472,8 @@ export default {
     noInsulin: "Kein Insulin",
     noInsulinShort: "kein Insulin",
     noInsulinTitle: "Kein Insulin (0 {unit})",
+    rawOnBoard: "Wirkt noch {value}",
+    correctionRest: "Korrektur mit {percent} % der Nettowirkung inkl. Drift: {value}",
     onBoard: "Wirkt noch {value} · eingerechnet",
     optionTitle: "{label}: {units} {unit} direkt in Nightscout speichern",
     planned: "geplant {units} {unit} um {time}",

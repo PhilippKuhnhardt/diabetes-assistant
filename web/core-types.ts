@@ -520,6 +520,12 @@ export interface QuickPick {
   last_at: string;
 }
 
+/** dosing.rs */
+export interface CorrectionRest {
+  percent: number;
+  applied_mgdl: string;
+}
+
 /** The dose suggestion for some carbs now: the inputs read, then each dose and its expected glucose. The optional amounts are left out of the JSON when they do not apply. (dosing.rs) */
 export type DoseSuggestion = Trend & {
   carbs_g: string;
@@ -548,6 +554,7 @@ export type DoseSuggestion = Trend & {
   auto_carbs_entry_units?: string;
   auto_carbs_expected_glucose_mgdl?: string;
   forecast_mgdl?: string;
+  correction_rest?: CorrectionRest;
   cautious_forecast_mgdl?: string;
   correction_units?: string;
   total_units?: string;

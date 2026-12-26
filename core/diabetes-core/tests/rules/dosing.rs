@@ -65,6 +65,41 @@ fn what_still_acts_moves_the_start() {
 }
 
 #[test]
+fn corrections_weight_the_signed_rest_before_rounding_and_keep_new_activity_in_full() {
+    for (lowering, raising, applied, start, cautious, entry) in [
+        (20, 100, "60", "240", "180", "3.5"),
+        (100, 20, "-60", "120", "120", "0.5"),
+    ] {
+        let dose = suggest(
+            0,
+            readings("11:50", &[200, 200, 200]),
+            json!({
+                "on_board":{"lowering_mgdl":lowering,"raising_mgdl":raising},
+                "activity_change":-20
+            }),
+        );
+        close(&dose["correction_rest"]["applied_mgdl"], applied);
+        assert_eq!(dose["correction_rest"]["percent"], 75);
+        close(&dose["forecast_mgdl"], start);
+        close(&dose["cautious_forecast_mgdl"], cautious);
+        close(&dose["entry_units"], entry);
+        close(&dose["expected_glucose_mgdl"], "100");
+    }
+}
+
+#[test]
+fn meal_balanced_and_stale_inputs_do_not_report_a_weighted_correction() {
+    for (carbs, raising, values) in [(1, 100, vec![200]), (0, 20, vec![200]), (0, 100, vec![])] {
+        let dose = suggest(
+            carbs,
+            readings("12:00", &values),
+            json!({"on_board":{"lowering_mgdl":20,"raising_mgdl":raising}}),
+        );
+        assert!(dose.get("correction_rest").is_none());
+    }
+}
+
+#[test]
 fn an_open_split_only_corrects_downwards() {
     let dose = suggest(
         20,

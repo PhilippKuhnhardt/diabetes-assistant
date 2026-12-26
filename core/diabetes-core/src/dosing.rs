@@ -2,9 +2,9 @@
 //!
 //! `suggest` gives, for each factor, a correction to the normal target, one to the cautious target and carbs
 //! only (plus sport, no BG correction; needs no fresh CGM value). What still acts (on_board.rs) moves the
-//! start glucose: normal and carbs only use the full forecast (− remaining insulin + remaining carbs and
-//! surcharge); cautious uses that forecast minus its typical miss (FORECAST_SPREAD_MGDL), but never less than
-//! letting the remaining carbs and surcharge only cancel active insulin. Below 70 mg/dL the same forecast
+//! start glucose. A correction without food uses a fraction of the signed net effect. Meals and snacks
+//! keep the full effect. Cautious uses the same weighted start minus FORECAST_SPREAD_MGDL, bounded
+//! below by the start with only the negative part of the weighted effect. Below 70 mg/dL the same forecast
 //! applies (no special rule, user request 2026-10-23). A finger-stick value newer than the latest CGM value is
 //! the start glucose instead (same 15-minute freshness, no trend). `hold_rise`: while a split's second part is
 //! open and the carbs' dose leaves it for later (split::with_second_part) the forecast's rise above a target
@@ -20,6 +20,19 @@ use chrono::Duration;
 use rust_decimal::{Decimal, RoundingStrategy};
 use rust_decimal_macros::dec;
 use serde::{Deserialize, Serialize};
+
+/// A retrospective comparison of correction-only forecasts favored partial weight over full
+/// weight in both later periods, especially after a planned split. Half weight lowered the mean
+/// error further but traded away more simulated time in range. The 75% compromise still missed
+/// lows and sometimes increased large errors. This is a forecast assumption, not a measured
+/// improvement in therapy. Keep the current reading, new activity and new dose at full strength.
+const CORRECTION_REST_PERCENT: u32 = 75;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct CorrectionRest {
+    pub percent: u32,
+    pub applied_mgdl: Decimal,
+}
 
 /// Round to the next injectable 0.5 IE step (halves up).
 pub fn half_units(units: Decimal) -> Decimal {
@@ -116,6 +129,8 @@ pub struct DoseSuggestion {
     pub auto_carbs_expected_glucose_mgdl: Option<Decimal>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forecast_mgdl: Option<Decimal>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub correction_rest: Option<CorrectionRest>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cautious_forecast_mgdl: Option<Decimal>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -264,8 +279,16 @@ pub fn suggest(
     let mut starts = None;
     if fresh {
         let glucose = latest.unwrap().1;
-        let guarded = glucose + activity - (lowering - raising).max(Decimal::ZERO);
-        let full = glucose + activity - lowering + raising;
+        let mut net = raising - lowering;
+        if grams.is_zero() && !net.is_zero() {
+            net *= Decimal::from(CORRECTION_REST_PERCENT) / dec!(100);
+            result.correction_rest = Some(CorrectionRest {
+                percent: CORRECTION_REST_PERCENT,
+                applied_mgdl: net,
+            });
+        }
+        let guarded = glucose + activity + net.min(Decimal::ZERO);
+        let full = glucose + activity + net;
         // Cautious starts from the lower edge of the forecast's typical miss.
         let mut cautious_start = guarded.max(full - FORECAST_SPREAD_MGDL);
         // The rise an open second part covers is left to it.

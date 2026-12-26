@@ -282,6 +282,20 @@ fn a_typed_finger_value_counts_before_it_is_saved() {
 }
 
 #[test]
+fn corrections_weight_drift_but_the_diary_and_food_keep_the_full_effect() {
+    let changes = json!({"settings": settings(json!({"basal_drift":true})), "basal_drift_rate":8});
+    let mut snap = snapshot("11:00", 160, changes);
+    let correction = help(snap.clone());
+    close(&correction["on_board"]["expected_mgdl"], "184");
+    close(&correction["correction_rest"]["applied_mgdl"], "18");
+    close(&correction["forecast_mgdl"], "178");
+    snap["payload"] = json!({"carbs":30});
+    let meal = help(snap);
+    close(&meal["forecast_mgdl"], "184");
+    assert!(meal.get("correction_rest").is_none());
+}
+
+#[test]
 fn sport_overrides_and_the_basal_drift_reach_what_still_acts() {
     let gym = treatment(
         0,

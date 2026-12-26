@@ -2,8 +2,8 @@
 // buttons or, for a meal, the dose slider: one scale from little to much need,
 // the recommendation flagged, and where glucose likely ends for the chosen dose (the expected value of the
 // normal dose moved by the KF, with the corridor past doses showed around it: dark = every second case,
-// line = 8 of 10). The headline value is the model's own expected value, the same number "Wirkt noch"
-// shows after saving; the corridor's median offset only shapes the bands (user decision 2026-12-01). The component only draws; app.tsx keeps the choice, fills the insulin field and saves.
+// line = 8 of 10). The headline uses the dose forecast, which weights the existing net effect for
+// corrections. The diary shows the raw effect after saving; the corridor's median offset only shapes the bands (user decision 2026-12-01). The component only draws; app.tsx keeps the choice, fills the insulin field and saves.
 
 import type { ComponentChildren } from "preact";
 import type { DoseView, DoseOption as Option, Slider } from "../api.ts";
@@ -408,18 +408,27 @@ export function DoseHelp({
         <p class={css.doseFactor}>
           {t("dose.basalDrift", { hours: num(help.basal_drift.minutes / 60, 0) })}{" "}
           <strong>{signedChange(help.basal_drift.mgdl, 0)}</strong>
-          {help.basal_drift.units != null &&
+          {!help.correction_rest &&
+            help.basal_drift.units != null &&
             ` · ${(Number(help.basal_drift.units) > 0 ? "+" : "") + num(help.basal_drift.units, 2)} ${UNIT.insulin}`}
         </p>
       )}
       {rest && (
         <p class={css.doseFactor}>
-          {tx("dose.onBoard", {
+          {tx(help.correction_rest ? "dose.rawOnBoard" : "dose.onBoard", {
             value: (
               <strong>
                 −{glNum(rest.lowering, 0)} / +{glNum(rest.raising, 0)} {UNIT.glucose}
               </strong>
             ),
+          })}
+        </p>
+      )}
+      {help.correction_rest && (
+        <p class={css.doseFactor}>
+          {t("dose.correctionRest", {
+            percent: help.correction_rest.percent,
+            value: signedChange(help.correction_rest.applied_mgdl, 0),
           })}
         </p>
       )}
