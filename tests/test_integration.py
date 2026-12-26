@@ -3430,6 +3430,10 @@ class IntegrationTests(ServerTestCase):
 
     def test_calculated_fat_protein_surcharge_can_be_chosen_and_splits_a_smaller_meal_like_any_split(self):
         # Transition phase: static surcharge or one calculated from the agent's estimate.
+        # One KF all day, so the numbers below hold at any hour: with the morning's KF of 50 the surcharge's
+        # 105 mg/dL are 2.1 IE, its half-unit (2) equals the later part, and the check below failed before noon.
+        FakeNightscout.profile["store"]["Default"]["sens"] = [{"time": "00:00", "timeAsSeconds": 0, "value": 45}]
+        self.request("/api/profile/sync", method="POST", body={})
         self.request("/api/settings")
         self.request("/api/settings", method="POST", body={"auto_method": "surcharge", "split_min_units": 1})
         now = datetime.now(UTC)
