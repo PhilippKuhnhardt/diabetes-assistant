@@ -28,6 +28,11 @@ An entry is kept on the device, counted and shown at once, then sent in the back
 server does not confirm it, an alert says so and it stays under "Nicht gespeichert". The app opens with its last state
 (inputs, settings and glucose value, as files protected until the first unlock, deleted on signing out).
 
+A read that fails before reaching the server (no network yet, or the connection kept from before is gone, as after
+reopening the app) is tried again after 0.5, 1.5 and 3 s; a write only when it surely never left the phone. Only then,
+and only when no newer request got an answer meanwhile, does "Keine Verbindung zum Server" show (mark 2026-12-26: it
+showed on every opening).
+
 Opened again after a while, the app first shows the last inputs, recalculated for now. As long as their last
 reading is too old for a forecast, "Wirkt noch" says "Wird aktualisiert …", or "Nicht aktualisiert, Stand 15:26"
 when the new inputs failed to load; "Kein aktueller CGM-Wert" means current inputs without a recent reading. GET /api/device reads Nightscout first when

@@ -35,6 +35,8 @@ final class AppModel {
     private(set) var today: DayPayload?
     private(set) var onBoard: OnBoard?
     private(set) var offline = false
+    /// When the server last answered, so a request older than that answer cannot show the offline banner.
+    private var lastAnswer: Date?
     private(set) var loadError: String?
     private(set) var openDays: [OpenDay] = []
     private(set) var unsent: [UnsentEntry] = []
@@ -238,12 +240,15 @@ final class AppModel {
     @discardableResult
     func call<T>(_ action: (API) async throws -> T) async throws -> T {
         guard let api else { throw APIError.unauthorized }
+        let started = Date.now
         do {
             let result = try await action(api)
             offline = false
+            lastAnswer = .now
             return result
         } catch let error as APIError {
-            offline = error.noAnswer
+            // A request that started before the last answer says nothing new: the server answers.
+            if error.noAnswer { offline = lastAnswer.map { $0 < started } ?? true } else { offline = false }
             if error == .unauthorized { forgetSession() }
             throw error
         }
