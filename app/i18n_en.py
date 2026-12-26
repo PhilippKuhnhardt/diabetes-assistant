@@ -206,7 +206,6 @@ EN = {
     "Hintergrund-Sync mit Fehlern für {days}": "Background sync with errors for {days}",
     "Benachrichtigung fehlgeschlagen: {error}": "Notification failed: {error}",
     "Hintergrund-Sync fehlgeschlagen: {error}": "Background sync failed: {error}",
-    "Basal-Eintrag nicht gefunden": "Basal entry not found",
     "Ungültiger Eintrag": "Invalid entry",
     "Ohne Fett/Eiweiß-Schätzung des Agenten gibt es keinen berechneten Zuschlag": "Without the agent's fat/protein estimate there is no calculated surcharge",
     "Zuerst Nightscout verbinden": "Connect Nightscout first",

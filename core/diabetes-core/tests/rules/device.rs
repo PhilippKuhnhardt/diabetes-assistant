@@ -114,6 +114,20 @@ fn a_deletion_takes_the_entry_out() {
     assert_eq!(gone["day"]["meals"], json!([]));
 }
 
+/// An undo names the entry by the event id the client gave it: the server's answer may lack the Nightscout id.
+#[test]
+fn an_undo_takes_the_entry_out_by_its_event_id() {
+    let saved = entry("11:00", json!({"insulin": "3"}));
+    let event_id = saved["event_id"].clone();
+    let alone = view(json!([{"path": "/api/entry", "payload": saved.clone()}]));
+    assert_ne!(alone["on_board"], view(json!([]))["on_board"]);
+    let both = view(json!([
+        {"path": "/api/entry", "payload": saved},
+        {"path": "/api/treatment/delete", "payload": {"event_id": event_id, "day": "2026-09-23"}},
+    ]));
+    assert_eq!(both["on_board"], view(json!([]))["on_board"]);
+}
+
 /// Yesterday's range reaches to 13:00 today, so its calculated rows hold a morning entry as well: deleted on the
 /// phone, it must not come back from there into "Wirkt noch".
 #[test]

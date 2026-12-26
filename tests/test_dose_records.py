@@ -54,6 +54,17 @@ class DoseRecordTests(ServerTestCase):
         self.request("/api/entry", method="POST", body=entry)
         self.assertEqual(self.records(), first)
 
+    def test_an_undone_entry_takes_its_record_along(self):
+        kept, undone = (
+            self.form(insulin="3.5"),
+            self.form(insulin="3.5", with_basal=True, basal_event_id=str(uuid.uuid4())),
+        )
+        self.request("/api/entry", method="POST", body=kept)
+        saved = self.request("/api/entry", method="POST", body=undone)
+        self.assertEqual(len(self.records()), 2)
+        self.request("/api/treatment/delete", method="POST", body={"event_id": undone["event_id"], "day": saved["day"]})
+        self.assertEqual([row["event_id"] for row in self.records()], [kept["event_id"]])
+
     def test_an_entry_of_another_day_records_nothing(self):
         yesterday = (self.now - timedelta(days=1)).astimezone(ZoneInfo("Europe/Berlin"))
         entry = {**self.form(insulin="2"), "day": yesterday.date().isoformat(), "at": yesterday.isoformat()}

@@ -84,6 +84,15 @@ def delete_cached_treatment(record_id: str) -> None:
         db.execute("DELETE FROM treatments WHERE id=?", (record_id,))
 
 
+def delete_cached_event(event_id: str) -> None:
+    """Drops every mirrored copy of the app's entry with this event id (its [DAE:…] marker or identifier)."""
+    with connect() as db:
+        db.execute(
+            "DELETE FROM treatments WHERE instr(payload, ?) > 0 OR json_extract(payload, '$.identifier') = ?",
+            (f"[DAE:{event_id}]", event_id),
+        )
+
+
 def never_synced(days: list[str]) -> list[str]:
     """The given days that were never mirrored from Nightscout, in the given order."""
     with connect() as db:

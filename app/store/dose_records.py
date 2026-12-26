@@ -20,6 +20,12 @@ def save(event_id: str, at: datetime, record: dict) -> None:
         )
 
 
+def delete(event_id: str) -> None:
+    """An entry undone or deleted takes its record along: it was never injected (user report 2026-12-26)."""
+    with connect() as db:
+        db.execute("DELETE FROM dose_records WHERE event_id=?", (event_id,))
+
+
 def between(start: datetime, end: datetime) -> list[dict]:
     """Records of entries timed in [start, end), oldest first."""
     with connect() as db:
