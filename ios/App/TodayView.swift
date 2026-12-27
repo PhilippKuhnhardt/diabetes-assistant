@@ -54,11 +54,16 @@ struct TodayView: View {
                         Button { model.editing = EditTarget(item: item, day: day) } label: {
                             HStack(alignment: .firstTextBaseline) {
                                 Text(Day.clock(item.at)).monospacedDigit().foregroundStyle(.secondary)
-                                Text(item.kind == "basal" || item.kind == "exercise" || item.kind == "finger"
-                                    ? "\(item.title(in: day, model: model)) \(item.amounts(model.units))" : item.amounts(model.units)).font(.headline)
-                                if let dish = item.dish?.name { Text(dish).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
-                                Spacer(minLength: 4)
-                                Text(ago(item.at)).font(.footnote).monospacedDigit().foregroundStyle(.secondary).layoutPriority(1)
+                                // The amounts have the first line to themselves; a long dish name would squeeze them into two.
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(alignment: .firstTextBaseline) {
+                                        Text(item.kind == "basal" || item.kind == "exercise" || item.kind == "finger"
+                                            ? "\(item.title(in: day, model: model)) \(item.amounts(model.units))" : item.amounts(model.units)).font(.headline)
+                                        Spacer(minLength: 4)
+                                        Text(ago(item.at)).font(.footnote).monospacedDigit().foregroundStyle(.secondary).layoutPriority(1)
+                                    }
+                                    if let dish = item.dish?.name { Text(dish).font(.footnote).foregroundStyle(.secondary).lineLimit(2) }
+                                }
                             }.contentShape(.rect)
                         }.buttonStyle(.plain).disabled(item.kind == "other" || item.pending)
                     }
