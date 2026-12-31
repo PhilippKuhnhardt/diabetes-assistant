@@ -46,7 +46,7 @@ jobs:
           xcrun simctl ui "$id" appearance dark
           xcrun simctl install "$id" /tmp/dd/Build/Products/Debug-iphonesimulator/DiabetesDiary.app
           curl -fsS --retry 100 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/health 2>/dev/null
-          for v in 0 1 4 5 0; do
+          for v in 0 4 5 0 4; do
             python3 ios/Repro/prep.py
             SIMCTL_CHILD_STRIP=$v perl -e 'alarm 90; exec @ARGV' xcrun simctl launch --console-pty --terminate-running-process "$id" de.diabetesdiary.app \
               -server http://127.0.0.1:8765 -signedIn YES 2>&1 | grep STRIP || true
