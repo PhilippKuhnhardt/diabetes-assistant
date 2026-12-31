@@ -46,15 +46,4 @@ targets:
           NSAllowsLocalNetworking: true
     scheme:
       testTargets:
-        - StripUITests
         - package: DiaryKit/DiaryKitTests
-  StripUITests:
-    type: bundle.ui-testing
-    platform: iOS
-    sources: [{path: Repro, excludes: ["*.py"]}]
-    dependencies:
-      - target: DiabetesDiary
-    settings:
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: de.diabetesdiary.strip

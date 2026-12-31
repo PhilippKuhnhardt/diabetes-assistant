@@ -19,8 +19,9 @@ struct HistoryView: View {
             // Above the list, not a bar over it: iOS 26 blurs the list's edge over a bar that scrolls itself.
             VStack(spacing: 0) {
                 if variant == "1" { Color.clear.frame(height: 1) }
-                if !model.openDays.isEmpty { openDays }
+                if variant != "3", !model.openDays.isEmpty { openDays }
                 if variant == "2" { weekStrip.id(model.openDays.isEmpty) } else { weekStrip }
+                if variant == "3", !model.openDays.isEmpty { openDays }
                 List {
                     if let error { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
                     if let payload, payload.day == day { content(payload) } else if error == nil { ProgressView().frame(maxWidth: .infinity) }
@@ -34,7 +35,7 @@ struct HistoryView: View {
                 ToolbarItem { Button("Datum wählen", systemImage: "calendar") { choosing = true } }
             }
             .refreshable { await load() }
-            .task { await logScrollViews() }
+            .task { await repro() }
             .sheet(isPresented: $choosing) { dayPicker }
             .sheet(item: $editingWindow) { meal in
                 if let payload, let limits = payload.windowLimits {
@@ -277,20 +278,53 @@ struct CountBadge: View {
     }
 }
 
-/// Temporary: every scroll view's geometry, once a second.
-@MainActor private func logScrollViews() async {
-    guard let file = ProcessInfo.processInfo.environment["STRIP_LOG"] else { return }
-    var lines = ""
-    func walk(_ view: UIView) {
-        if let s = view as? UIScrollView {
-            lines += "\(type(of: s)) frame \(s.convert(s.bounds, to: nil)) offset \(s.contentOffset) size \(s.contentSize) inset \(s.contentInset) adjusted \(s.adjustedContentInset) alpha \(s.alpha) hidden \(s.isHidden) subviews \(s.subviews.count)\n"
+extension HistoryView {
+    /// Temporary: checks each open day as "Alle passen" does and logs what the top of the screen shows.
+    private func repro() async {
+        guard ProcessInfo.processInfo.environment["STRIP"] != nil else { return }
+        print("STRIP variant \(variant)")
+        for _ in 0..<60 where model.openDays.isEmpty { try? await Task.sleep(for: .seconds(0.5)) }
+        try? await Task.sleep(for: .seconds(2))
+        look("start, open \(model.openDays.map(\.day))")
+        for row in model.openDays {
+            day = row.day
+            try? await Task.sleep(for: .seconds(3))
+            look("\(row.day) before")
+            post("/api/review/day", ["day": .string(row.day), "checked": true])
+            for wait in [1, 4] {
+                try? await Task.sleep(for: .seconds(wait))
+                look("\(row.day) after +\(wait) s, open \(model.openDays.count), monday \(monday ?? "nil")")
+            }
         }
-        view.subviews.forEach(walk)
+        print("STRIP done")
+        exit(0)
     }
-    while !Task.isCancelled {
-        lines += "== \(Date.now)\n"
-        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes { scene.windows.forEach(walk) }
-        try? lines.write(toFile: file, atomically: true, encoding: .utf8)
-        try? await Task.sleep(for: .seconds(1))
+
+    private func look(_ name: String) {
+        guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow) else { return }
+        let (w, h) = (Int(window.bounds.width), 300)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
+        }
+        var pixels = [UInt8](repeating: 0, count: w * h)
+        pixels.withUnsafeMutableBytes { raw in
+            let context = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            if let cg = image.cgImage { context?.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h)) }
+        }
+        print("STRIP \(name)")
+        print("STRIP   bright per 10 pt: " + (0..<30).map { band in
+            String(pixels[(band * 10 * w)..<((band + 1) * 10 * w)].count { $0 > 110 })
+        }.joined(separator: " "))
+        func walk(_ view: UIView) {
+            if let s = view as? UIScrollView {
+                let text = s.subviews.map { "\(type(of: $0)) \($0.frame)" }.prefix(3).joined(separator: "; ")
+                print("STRIP   \(type(of: s)) \(s.frame) offset \(s.contentOffset) size \(s.contentSize) adjusted \(s.adjustedContentInset) | \(text)")
+            }
+            view.subviews.forEach(walk)
+        }
+        walk(window)
     }
 }

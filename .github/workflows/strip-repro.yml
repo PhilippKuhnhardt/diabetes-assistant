@@ -24,34 +24,29 @@ jobs:
             core/target
           key: cargo-xcode27-${{ runner.os }}-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml') }}
       - run: |
-          python3 core/build_ios.py
-          uv sync --locked
-          uv run python core/build.py
+          python3 core/build_ios.py &
+          (uv sync --locked && uv run python core/build.py) &
+          brew install --quiet xcodegen &
           mkdir -p dist && echo ok > dist/index.html
-          brew install --quiet xcodegen
+          wait
           cd ios && xcodegen
       - run: |
-          xcrun simctl list devices available
-          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
-          echo "SIM=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
+          (uv run python tests/e2e/server.py > /tmp/server.log 2>&1 &)
+          id=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = [(k, x) for k, d in json.load(sys.stdin)['devices'].items() if 'iOS-27' in k for x in d]
+          plain = [x for _, x in sorted(found, key=lambda f: f[0]) if x['name'].startswith('iPhone 1')]
+          print(plain[-1]['udid'])")
+          xcrun simctl list devices | grep "$id"
+          xcrun simctl boot "$id"
+          (cd ios && xcodebuild build -quiet -project DiabetesDiary.xcodeproj -scheme DiabetesDiary \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath /tmp/dd ARCHS=arm64)
+          xcrun simctl bootstatus "$id" -b > /dev/null
           xcrun simctl ui "$id" appearance dark
-          cd ios
-          xcodebuild build-for-testing -quiet -project DiabetesDiary.xcodeproj -scheme DiabetesDiary \
-            -destination "platform=iOS Simulator,id=$id" -derivedDataPath /tmp/dd ARCHS=arm64
-      - run: |
-          mkdir -p /tmp/strip
-          for v in ${{ vars.STRIP_VARIANTS || '0 1 2' }}; do
-            uv run python tests/e2e/server.py > /tmp/strip/server$v.log 2>&1 &
-            curl -fsS --retry 240 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/health 2>/dev/null || { cat /tmp/strip/server$v.log; exit 1; }
+          xcrun simctl install "$id" /tmp/dd/Build/Products/Debug-iphonesimulator/DiabetesDiary.app
+          curl -fsS --retry 100 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/health 2>/dev/null
+          for v in 0 1 2 3; do
             python3 ios/Repro/prep.py
-            (cd ios && TEST_RUNNER_STRIP=$v xcodebuild test-without-building -project DiabetesDiary.xcodeproj -scheme DiabetesDiary \
-              -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath /tmp/dd -only-testing:StripUITests > /tmp/strip/test$v.log 2>&1; grep -E 'error:|Test Case|STRIP' /tmp/strip/test$v.log; cat /tmp/strip/v$v/report.txt; tail -c 12000 /tmp/strip/v$v/scroll.log) || true
-            pkill -f tests/e2e/server.py; sleep 2
+            SIMCTL_CHILD_STRIP=$v perl -e 'alarm 90; exec @ARGV' xcrun simctl launch --console-pty --terminate-running-process "$id" de.diabetesdiary.app \
+              -server http://127.0.0.1:8765 -signedIn YES 2>&1 | grep STRIP || true
           done
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: strip
-          path: /tmp/strip
-          retention-days: 3
