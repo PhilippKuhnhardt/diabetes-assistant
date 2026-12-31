@@ -46,7 +46,7 @@ jobs:
             curl -fsS --retry 240 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/health 2>/dev/null || { cat /tmp/strip/server$v.log; exit 1; }
             python3 ios/Repro/prep.py
             (cd ios && TEST_RUNNER_STRIP=$v xcodebuild test-without-building -project DiabetesDiary.xcodeproj -scheme DiabetesDiary \
-              -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath /tmp/dd -only-testing:StripUITests > /tmp/strip/test$v.log 2>&1; tail -40 /tmp/strip/test$v.log) || true
+              -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath /tmp/dd -only-testing:StripUITests > /tmp/strip/test$v.log 2>&1; grep -E 'error:|Test Case|STRIP' /tmp/strip/test$v.log; cat /tmp/strip/v$v/report.txt; tail -c 12000 /tmp/strip/v$v/scroll.log) || true
             pkill -f tests/e2e/server.py; sleep 2
           done
       - uses: actions/upload-artifact@v7

@@ -42,7 +42,7 @@ final class AppModel {
     private(set) var unsent: [UnsentEntry] = []
     /// Counts saved changes: a screen that shows another day reloads with it.
     private(set) var revision = 0
-    var tab = AppTab.today
+    var tab = ProcessInfo.processInfo.environment["STRIP"] == nil ? AppTab.today : .history
     var historyDay: String?
     var entryKind: EntryKind?
     private(set) var entryStart = EntryStart.carbs
