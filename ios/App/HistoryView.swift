@@ -16,12 +16,18 @@ struct HistoryView: View {
         NavigationStack {
             // Above the list, not a bar over it: iOS 26 blurs the list's edge over a bar that scrolls itself.
             VStack(spacing: 0) {
+                // Keeps the sideways rows off the navigation bar. A scroll view that touches it is stretched under it,
+                // and iOS then at times counts the bar's height twice: the row's space stays, its days are pushed out
+                // of sight (mark 2026-12-31, after "Alle passen" took the row of open days away).
+                Color.clear.frame(height: 1)
                 if !model.openDays.isEmpty { openDays }
                 weekStrip
                 List {
                     if let error { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
                     if let payload, payload.day == day { content(payload) } else if error == nil { ProgressView().frame(maxWidth: .infinity) }
                 }
+                // Only here: around the stack it gave the sideways rows a refresh control too.
+                .refreshable { await load() }
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle(day.isEmpty ? "Verlauf" : Day.title(day))
@@ -30,7 +36,6 @@ struct HistoryView: View {
                 if day != model.todayDay { ToolbarItem(placement: .topBarLeading) { Button("Heute") { day = model.todayDay } } }
                 ToolbarItem { Button("Datum wählen", systemImage: "calendar") { choosing = true } }
             }
-            .refreshable { await load() }
             .sheet(isPresented: $choosing) { dayPicker }
             .sheet(item: $editingWindow) { meal in
                 if let payload, let limits = payload.windowLimits {
