@@ -12,21 +12,22 @@ struct HistoryView: View {
     @State private var busy = false
     @State private var editingWindow: DayMeal?
 
-    private let variant = ProcessInfo.processInfo.environment["STRIP"] ?? "0"
-
     var body: some View {
         NavigationStack {
             // Above the list, not a bar over it: iOS 26 blurs the list's edge over a bar that scrolls itself.
             VStack(spacing: 0) {
-                if ["1", "4"].contains(variant) { Color.clear.frame(height: 1) }
-                if variant != "3", !model.openDays.isEmpty { openDays }
-                if variant == "2" { weekStrip.id(model.openDays.isEmpty) } else { weekStrip }
-                if variant == "3", !model.openDays.isEmpty { openDays }
+                // Keeps the sideways rows off the navigation bar. A scroll view that touches it is stretched under it,
+                // and iOS then at times counts the bar's height twice: the row's space stays, its days are pushed out
+                // of sight (mark 2026-12-31, after "Alle passen" took the row of open days away).
+                Color.clear.frame(height: 1)
+                if !model.openDays.isEmpty { openDays }
+                weekStrip
                 List {
                     if let error { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
                     if let payload, payload.day == day { content(payload) } else if error == nil { ProgressView().frame(maxWidth: .infinity) }
                 }
-                .modifier(Pull(on: ["4", "5"].contains(variant)) { await load() })
+                // Only here: around the stack it gave the sideways rows a refresh control too.
+                .refreshable { await load() }
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle(day.isEmpty ? "Verlauf" : Day.title(day))
@@ -35,8 +36,6 @@ struct HistoryView: View {
                 if day != model.todayDay { ToolbarItem(placement: .topBarLeading) { Button("Heute") { day = model.todayDay } } }
                 ToolbarItem { Button("Datum wählen", systemImage: "calendar") { choosing = true } }
             }
-            .modifier(Pull(on: !["4", "5"].contains(variant)) { await load() })
-            .task { await repro() }
             .sheet(isPresented: $choosing) { dayPicker }
             .sheet(item: $editingWindow) { meal in
                 if let payload, let limits = payload.windowLimits {
@@ -276,65 +275,5 @@ struct CountBadge: View {
             .frame(minWidth: 18, minHeight: 18)
             .background(filled ? color : .clear, in: .capsule)
             .overlay(Capsule().strokeBorder(color, lineWidth: 1.5))
-    }
-}
-
-extension HistoryView {
-    /// Temporary: checks each open day as "Alle passen" does and logs what the top of the screen shows.
-    private func repro() async {
-        guard ProcessInfo.processInfo.environment["STRIP"] != nil else { return }
-        print("STRIP variant \(variant)")
-        for _ in 0..<60 where model.openDays.isEmpty { try? await Task.sleep(for: .seconds(0.5)) }
-        try? await Task.sleep(for: .seconds(2))
-        look("start, open \(model.openDays.map(\.day))")
-        for row in model.openDays {
-            day = row.day
-            try? await Task.sleep(for: .seconds(3))
-            look("\(row.day) before")
-            post("/api/review/day", ["day": .string(row.day), "checked": true])
-            for wait in [1, 4] {
-                try? await Task.sleep(for: .seconds(wait))
-                look("\(row.day) after +\(wait) s, open \(model.openDays.count), monday \(monday ?? "nil")")
-            }
-        }
-        print("STRIP done")
-        exit(0)
-    }
-
-    private func look(_ name: String) {
-        guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows).first(where: \.isKeyWindow) else { return }
-        let (w, h) = (Int(window.bounds.width), 300)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let image = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: format).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
-        }
-        var pixels = [UInt8](repeating: 0, count: w * h)
-        pixels.withUnsafeMutableBytes { raw in
-            let context = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
-                                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
-            if let cg = image.cgImage { context?.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h)) }
-        }
-        print("STRIP \(name), presented \(window.rootViewController?.presentedViewController.map { "\(type(of: $0))" } ?? "nothing")")
-        print("STRIP   bright per 10 pt: " + (0..<30).map { band in
-            String(pixels[(band * 10 * w)..<((band + 1) * 10 * w)].count { $0 > 110 })
-        }.joined(separator: " "))
-        func walk(_ view: UIView) {
-            if let s = view as? UIScrollView {
-                let text = s.subviews.map { "\(type(of: $0)) \($0.frame)" }.prefix(3).joined(separator: "; ")
-                print("STRIP   \(type(of: s)) \(s.frame) offset \(s.contentOffset) size \(s.contentSize) adjusted \(s.adjustedContentInset) | \(text)")
-            }
-            view.subviews.forEach(walk)
-        }
-        walk(window)
-    }
-}
-
-/// Temporary.
-private struct Pull: ViewModifier {
-    let on: Bool
-    let action: @MainActor () async -> Void
-    func body(content: Content) -> some View {
-        if on { content.refreshable { await action() } } else { content }
     }
 }

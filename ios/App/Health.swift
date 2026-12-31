@@ -80,7 +80,6 @@ final class Health {
         defer { running = false }
         do {
             if UIApplication.shared.applicationState == .active {
-                if ProcessInfo.processInfo.environment["STRIP"] != nil { return }
                 try await store.requestAuthorization(toShare: [], read: Self.read)
             }
             let workouts = try await workouts(since: rules.since.addingTimeInterval(-86400))
@@ -132,7 +131,6 @@ final class Health {
         }
         do {
             if UIApplication.shared.applicationState == .active {
-                if ProcessInfo.processInfo.environment["STRIP"] != nil { return }
                 try await store.requestAuthorization(toShare: [], read: Self.read)
             }
             let anchor = all ? nil : (try? Data(contentsOf: anchorFile)).flatMap {

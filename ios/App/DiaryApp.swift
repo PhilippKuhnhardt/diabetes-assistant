@@ -14,7 +14,7 @@ struct DiaryApp: App {
             .environment(model)
             .task(id: phase) { if phase == .active { await model.follow() } }
             .task(id: phase) {
-                if phase == .active, ProcessInfo.processInfo.environment["STRIP"] == nil {
+                if phase == .active {
                     await model.health.enter(model)
                     await model.health.upload(model)
                 }
