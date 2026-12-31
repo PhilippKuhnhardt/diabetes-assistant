@@ -18,7 +18,7 @@ struct HistoryView: View {
         NavigationStack {
             // Above the list, not a bar over it: iOS 26 blurs the list's edge over a bar that scrolls itself.
             VStack(spacing: 0) {
-                if variant == "1" { Color.clear.frame(height: 1) }
+                if ["1", "4"].contains(variant) { Color.clear.frame(height: 1) }
                 if variant != "3", !model.openDays.isEmpty { openDays }
                 if variant == "2" { weekStrip.id(model.openDays.isEmpty) } else { weekStrip }
                 if variant == "3", !model.openDays.isEmpty { openDays }
@@ -26,6 +26,7 @@ struct HistoryView: View {
                     if let error { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
                     if let payload, payload.day == day { content(payload) } else if error == nil { ProgressView().frame(maxWidth: .infinity) }
                 }
+                .modifier(Pull(on: ["4", "5"].contains(variant)) { await load() })
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle(day.isEmpty ? "Verlauf" : Day.title(day))
@@ -34,7 +35,7 @@ struct HistoryView: View {
                 if day != model.todayDay { ToolbarItem(placement: .topBarLeading) { Button("Heute") { day = model.todayDay } } }
                 ToolbarItem { Button("Datum wählen", systemImage: "calendar") { choosing = true } }
             }
-            .refreshable { await load() }
+            .modifier(Pull(on: !["4", "5"].contains(variant)) { await load() })
             .task { await repro() }
             .sheet(isPresented: $choosing) { dayPicker }
             .sheet(item: $editingWindow) { meal in
@@ -314,7 +315,7 @@ extension HistoryView {
                                     space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
             if let cg = image.cgImage { context?.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h)) }
         }
-        print("STRIP \(name)")
+        print("STRIP \(name), presented \(window.rootViewController?.presentedViewController.map { "\(type(of: $0))" } ?? "nothing")")
         print("STRIP   bright per 10 pt: " + (0..<30).map { band in
             String(pixels[(band * 10 * w)..<((band + 1) * 10 * w)].count { $0 > 110 })
         }.joined(separator: " "))
@@ -326,5 +327,14 @@ extension HistoryView {
             view.subviews.forEach(walk)
         }
         walk(window)
+    }
+}
+
+/// Temporary.
+private struct Pull: ViewModifier {
+    let on: Bool
+    let action: @MainActor () async -> Void
+    func body(content: Content) -> some View {
+        if on { content.refreshable { await action() } } else { content }
     }
 }
