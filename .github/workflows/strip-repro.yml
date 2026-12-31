@@ -24,9 +24,10 @@ jobs:
             core/target
           key: cargo-xcode27-${{ runner.os }}-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml') }}
       - run: |
-          python3 core/build_ios.py &
-          (uv sync --locked && uv run python core/build.py) &
           brew install --quiet xcodegen &
+          python3 core/build_ios.py
+          uv sync --locked
+          uv run python core/build.py
           mkdir -p dist && echo ok > dist/index.html
           wait
           cd ios && xcodegen
