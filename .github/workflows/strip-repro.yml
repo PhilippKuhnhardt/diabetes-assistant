@@ -1,0 +1,56 @@
+name: Strip repro (temporary)
+on:
+  push:
+    branches: [claude/project-thread-prf4sh]
+concurrency:
+  group: strip-repro
+  cancel-in-progress: true
+jobs:
+  repro:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            core/target
+          key: cargo-xcode27-${{ runner.os }}-${{ hashFiles('core/Cargo.lock', 'rust-toolchain.toml') }}
+      - run: |
+          python3 core/build_ios.py
+          uv sync --locked
+          uv run python core/build.py
+          mkdir -p dist && echo ok > dist/index.html
+          brew install --quiet xcodegen
+          cd ios && xcodegen
+      - run: |
+          xcrun simctl list devices available
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
+          xcrun simctl ui "$id" appearance dark
+          cd ios
+          xcodebuild build-for-testing -quiet -project DiabetesDiary.xcodeproj -scheme DiabetesDiary \
+            -destination "platform=iOS Simulator,id=$id" -derivedDataPath /tmp/dd ARCHS=arm64
+      - run: |
+          for v in ${{ vars.STRIP_VARIANTS || '0 1 2' }}; do
+            uv run python tests/e2e/server.py > /tmp/server.log 2>&1 &
+            curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/health
+            python3 ios/Repro/prep.py
+            (cd ios && TEST_RUNNER_STRIP=$v xcodebuild test-without-building -project DiabetesDiary.xcodeproj -scheme DiabetesDiary \
+              -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath /tmp/dd -only-testing:StripUITests 2>&1 | tail -40) || true
+            pkill -f tests/e2e/server.py; sleep 2
+          done
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: strip
+          path: /tmp/strip
+          retention-days: 3

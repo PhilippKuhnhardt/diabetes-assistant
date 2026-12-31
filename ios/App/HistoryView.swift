@@ -12,12 +12,15 @@ struct HistoryView: View {
     @State private var busy = false
     @State private var editingWindow: DayMeal?
 
+    private let variant = ProcessInfo.processInfo.environment["STRIP"] ?? "0"
+
     var body: some View {
         NavigationStack {
             // Above the list, not a bar over it: iOS 26 blurs the list's edge over a bar that scrolls itself.
             VStack(spacing: 0) {
+                if variant == "1" { Color.clear.frame(height: 1) }
                 if !model.openDays.isEmpty { openDays }
-                weekStrip
+                if variant == "2" { weekStrip.id(model.openDays.isEmpty) } else { weekStrip }
                 List {
                     if let error { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
                     if let payload, payload.day == day { content(payload) } else if error == nil { ProgressView().frame(maxWidth: .infinity) }
@@ -31,6 +34,7 @@ struct HistoryView: View {
                 ToolbarItem { Button("Datum wählen", systemImage: "calendar") { choosing = true } }
             }
             .refreshable { await load() }
+            .task { await logScrollViews() }
             .sheet(isPresented: $choosing) { dayPicker }
             .sheet(item: $editingWindow) { meal in
                 if let payload, let limits = payload.windowLimits {
@@ -270,5 +274,23 @@ struct CountBadge: View {
             .frame(minWidth: 18, minHeight: 18)
             .background(filled ? color : .clear, in: .capsule)
             .overlay(Capsule().strokeBorder(color, lineWidth: 1.5))
+    }
+}
+
+/// Temporary: every scroll view's geometry, once a second.
+@MainActor private func logScrollViews() async {
+    guard let file = ProcessInfo.processInfo.environment["STRIP_LOG"] else { return }
+    var lines = ""
+    func walk(_ view: UIView) {
+        if let s = view as? UIScrollView {
+            lines += "\(type(of: s)) frame \(s.convert(s.bounds, to: nil)) offset \(s.contentOffset) size \(s.contentSize) inset \(s.contentInset) adjusted \(s.adjustedContentInset) alpha \(s.alpha) hidden \(s.isHidden) subviews \(s.subviews.count)\n"
+        }
+        view.subviews.forEach(walk)
+    }
+    while !Task.isCancelled {
+        lines += "== \(Date.now)\n"
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes { scene.windows.forEach(walk) }
+        try? lines.write(toFile: file, atomically: true, encoding: .utf8)
+        try? await Task.sleep(for: .seconds(1))
     }
 }
