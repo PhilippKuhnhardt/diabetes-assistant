@@ -465,8 +465,7 @@ type DayRow =
   | { t: number; sport: TimelineItem; block?: undefined; item?: undefined }
   | { t: number; item: TimelineItem; block?: undefined; sport?: undefined };
 type ListRow =
-  | Exclude<DayRow, { item: TimelineItem }>
-  | { items: TimelineItem[]; block?: undefined; sport?: undefined };
+  Exclude<DayRow, { item: TimelineItem }> | { items: TimelineItem[]; block?: undefined; sport?: undefined };
 
 function DayList({ data, ctx }: { data: DayPayload; ctx: DayContext }) {
   if (!data.timeline.length && !data.meals.length) return <div class="empty">{t("history.noEntries")}</div>;
