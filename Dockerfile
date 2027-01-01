@@ -18,7 +18,7 @@ RUN pnpm build
 # age encrypts the nightly backup for the public key in BACKUP_AGE_RECIPIENT (app/services/backup.py).
 # Built from the pinned module (checked against Go's checksum database): Debian's age predates the
 # post-quantum recipients (age1pq1…, age 1.3).
-FROM golang:1.26-bookworm AS age
+FROM golang:1.27-bookworm AS age
 RUN CGO_ENABLED=0 GOBIN=/out go install filippo.io/age/cmd/age@v1.3.2
 
 FROM python:3.15-slim
