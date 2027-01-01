@@ -5,7 +5,7 @@ COPY core ./
 RUN PYO3_NO_PYTHON=1 cargo build --release --locked -p diabetes-core-py
 
 # The page (web/) built by Vite into dist/.
-FROM node:26.13.1-bookworm-slim AS web
+FROM node:26.15.1-bookworm-slim AS web
 WORKDIR /web
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # Node 25 dropped corepack: install the pnpm that package.json pins.
