@@ -15,7 +15,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "ruff==0.17.6",
-    "ty==1.0.0",
+    "ty==1.5.0",
 ]
 
 # The app is run as `python -m app.server`, not installed as a package.
